@@ -50,3 +50,16 @@ async def weekly_spent(
     reserved = await db.scalar(reserved_query)
 
     return int(spent or 0) + int(reserved or 0)
+
+
+async def recent_transactions(
+    db: AsyncSession, wallet_id: UUID, *, limit: int = 20
+) -> list[Transaction]:
+    """The most recent transactions of one wallet, newest first."""
+    rows = await db.scalars(
+        select(Transaction)
+        .where(Transaction.wallet_id == wallet_id)
+        .order_by(Transaction.created_at.desc(), Transaction.id.desc())
+        .limit(limit)
+    )
+    return list(rows)
