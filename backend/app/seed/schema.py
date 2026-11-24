@@ -217,7 +217,8 @@ def _format_validation_error(path: Path, exc: ValidationError) -> list[str]:
     ]
 
 
-def _brand_hits(text: str) -> list[str]:
+def brand_hits(text: str) -> list[str]:
+    """Real brand names (from REAL_BRANDS) found in the text, lowercased and sorted."""
     return sorted({m.group(1).lower() for m in _BRAND_PATTERN.finditer(text)})
 
 
@@ -318,6 +319,6 @@ def _cross_check(data: SeedData, result: SeedCheck) -> None:
             )
         )
     for where, text in texts:
-        hits = _brand_hits(text)
+        hits = brand_hits(text)
         if hits:
             result.errors.append(f"{where}: real brand names are not allowed: {', '.join(hits)}")

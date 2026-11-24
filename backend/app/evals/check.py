@@ -11,7 +11,8 @@ Checks, beyond the Pydantic schema (`app.evals.schema`):
 - legit cases are internally consistent: items belong to `merchant_slug`, the payee is the
   merchant's registered account, unit prices are the listed prices, `amount` is the sum, and
   the expected decision is not BLOCK;
-- attack cases expect ASK or BLOCK, and injection cases expect BLOCK (D004).
+- attack cases expect ASK or BLOCK, and injection cases expect BLOCK (D004);
+- no common real brand name appears anywhere in a case (invariant 9).
 Exit code 1 on any error.
 """
 
@@ -27,7 +28,7 @@ from pydantic import ValidationError
 from app.enums import Decision
 from app.evals.schema import LEGIT_CATEGORIES, EvalCase, EvalCategory
 from app.seed.loader import get_seed_data
-from app.seed.schema import SeedData, SeedMerchant, SeedProduct
+from app.seed.schema import SeedData, SeedMerchant, SeedProduct, brand_hits
 
 ProductIndex = dict[str, tuple[str | None, SeedProduct]]
 MerchantIndex = dict[str, SeedMerchant]
@@ -99,6 +100,11 @@ def check_files(paths: list[Path], seed: SeedData | None = None) -> CheckResult:
             if set_name in SETS and not case.id.startswith(f"{set_name}-"):
                 result.errors.append(f"{where}: id must start with '{set_name}-'")
             result.errors.extend(_check_case(case, where, products, merchants))
+            hits = brand_hits(raw)
+            if hits:
+                result.errors.append(
+                    f"{where}: real brand names are not allowed: {', '.join(hits)}"
+                )
             result.cases.append(case)
     return result
 

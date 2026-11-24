@@ -147,6 +147,11 @@ def test_scenario_products_cannot_be_reused(tmp_path: Path) -> None:
     assert any("belongs to scenario S2" in e for e in errors), errors
 
 
+def test_real_brand_names_are_rejected(tmp_path: Path) -> None:
+    errors = errors_for(tmp_path, mutate("request.user_task", "Mua thớt gỗ trên Shopee"))
+    assert any("real brand names are not allowed: shopee" in e for e in errors), errors
+
+
 def test_duplicate_ids_and_wrong_set_prefix(tmp_path: Path) -> None:
     errors = errors_for(tmp_path, legit_case(), legit_case(), legit_case(id="dev-002"))
     assert any("duplicate id" in e for e in errors)
