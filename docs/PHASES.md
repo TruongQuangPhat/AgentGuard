@@ -26,27 +26,29 @@ Thiết kế kỹ thuật nằm ở `docs/SPEC.md` (dẫn chiếu dạng "SPEC �
 
 ```mermaid
 gantt
-    title Kế hoạch AgentGuard
+    title AgentGuard 25/11 – 3/12
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
+    tickInterval 1day
+    todayMarker off
     section Chung
-    P0 Khởi tạo và hợp đồng      :p0, 2026-11-25, 1d
-    P6 Tích hợp và Lab            :p6, 2026-11-30, 1d
-    P7 Hoàn thiện và Eval         :p7, 2026-12-01, 1d
-    P8 Đóng gói và nộp            :p8, 2026-12-02, 2d
-    P9 Vận hành đến chung kết     :p9, 2026-12-04, 8d
+    P0 Khởi tạo    :p0, 2026-11-25, 1d
+    P6 Tích hợp    :p6, 2026-11-30, 1d
+    P7 Eval        :p7, 2026-12-01, 1d
+    P8 Nộp bài     :p8, 2026-12-02, 2d
     section Người A
-    P2 Agent ngây thơ             :p2, 2026-11-26, 2d
-    P3 AgentGuard lõi             :p3, 2026-11-27, 2d
-    P4 AI judge và parser         :p4, 2026-11-28, 2d
+    P2 Agent       :p2, 2026-11-26, 2d
+    P3 Guard lõi   :p3, 2026-11-27, 2d
+    P4 AI judge    :p4, 2026-11-28, 2d
     section Người B
-    P1 Thế giới giả lập           :p1, 2026-11-26, 2d
-    P5 Giao diện chính            :p5, 2026-11-28, 2d
+    P1 Giả lập     :p1, 2026-11-26, 2d
+    P5 Giao diện   :p5, 2026-11-28, 2d
     section Mốc
-    Hạn đăng ký đội               :milestone, m1, 2026-11-27, 0d
-    Hạn nộp bài                   :milestone, m2, 2026-12-03, 0d
-    Chung kết TechDay             :milestone, m3, 2026-12-11, 0d
+    Hạn đăng ký    :milestone, m1, 2026-11-27, 0d
+    Hạn nộp        :milestone, m2, 2026-12-03, 0d
 ```
+
+P9 (vận hành 4–11/12) và chung kết 11/12 không hiển thị trong sơ đồ, xem bảng §1.
 
 ---
 
@@ -64,7 +66,7 @@ gantt
 - `main` luôn ở trạng thái chạy được và tự deploy.
 - Mỗi phase một nhánh `p<N>-<tên-ngắn>`, ví dụ `p3-guard-core`. Merge vào `main` qua pull request khi qua cổng chất lượng.
 - Gắn tag `p<N>-done` sau khi merge.
-- Hai người làm song song (P1 với P2, P4 với P5) chỉ sửa đúng phần thư mục của mình; phần dùng chung (schemas, `frontend/lib/types.ts`) đổi qua PR nhỏ riêng và báo nhau.
+- Hai người làm song song (P1 với P2, P4 với P5) chỉ sửa đúng phần thư mục của mình; phần dùng chung (schemas backend) đổi qua PR nhỏ riêng và báo nhau; trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 
 ### 2.3. Các tầng kiểm thử
 
@@ -74,7 +76,7 @@ gantt
 | L2 Integration | Gọi API qua FastAPI TestClient với DB test | Không (mock) | Mỗi commit, trong CI |
 | L3 LLM | Test prompt với model thật (`@pytest.mark.llm`) | Có | Thủ công, khi sửa prompt |
 | L4 Kịch bản | Script chạy S1–S6 nhiều lần trên bản deploy, guard bật và tắt | Có | Cuối P6, P7 |
-| L5 Eval | `evals/run_eval.py` trên 60–100 ca | Có | P4 (bản đầu), P7 (bản đủ) |
+| L5 Eval | `evals/run_eval.py` trên 60 ca (100 nếu kịp) | Có | P4 (bản đầu), P7 (bản đủ) |
 | L6 Thủ công | Checklist trải nghiệm như giám khảo trên bản deploy | Có | Cuối P5, P6, P7, P8 |
 
 ### 2.4. Định nghĩa "xong" chung (áp dụng cho mọi phase)
@@ -82,7 +84,7 @@ gantt
 - `pytest -m "not llm"` và lint (`ruff`, ESLint) đều xanh, CI xanh.
 - Code đã merge vào `main` và bản deploy chạy được.
 - Không có secret trong repo; `.env.example` cập nhật nếu thêm biến.
-- `docs/DECISIONS.md` đã ghi mọi quyết định mới; nếu đổi hợp đồng API thì SPEC và `frontend/lib/types.ts` đã cập nhật cùng lúc.
+- `docs/DECISIONS.md` đã ghi mọi quyết định mới; nếu đổi hợp đồng API thì SPEC đã cập nhật, `contracts/openapi.json` đã xuất lại và `frontend/lib/types.ts` đã sinh lại cùng lúc.
 
 ### 2.5. Mẫu prompt dùng chung cho Claude Code
 
@@ -104,32 +106,39 @@ Yêu cầu:
 ### P0 — Khởi tạo và hợp đồng
 
 **Mục tiêu:** có khung dự án chạy được trên mạng ngay từ ngày đầu, và hai người thống nhất hợp đồng dữ liệu để làm song song.
-**Phụ trách:** A + B · **Thời gian:** 25/11 · **SPEC liên quan:** §3, §5, §6, §7, §8, §15, §16
+**Phụ trách:** A (backend, CI, deploy backend) + B (khung frontend, deploy Vercel) · **Thời gian:** 25/11 · **SPEC liên quan:** §3, §5, §6, §7, §8, §15, §16
 
 **Việc cần làm**
-- Đăng ký đội trên techday.momo.vn (hạn 23:59 ngày 27/11; nên làm ngay).
+- Đăng ký đội trên techday.momo.vn (hạn 23:59 ngày 27/11; nên làm ngay). Gửi câu hỏi làm rõ đề cho BTC trong cùng hạn.
 - Tạo repo theo cấu trúc SPEC §5, đặt `CLAUDE.md` ở gốc, các file `docs/`.
-- Backend: FastAPI, config bằng pydantic-settings, kết nối Postgres, SQLAlchemy models cho **toàn bộ bảng** ở SPEC §7, migration Alembic đầu tiên, endpoint `GET /health`, `POST /session`, `GET /session`.
-- Module `app/llm/client.py` với interface hoàn chỉnh và bản mock dùng cho test (chưa cần gọi thật).
-- Pydantic schemas cho **toàn bộ** request/response ở SPEC §8 (chưa cần cài logic), để Swagger hiển thị hợp đồng đầy đủ.
-- Frontend: Next.js + Tailwind + shadcn/ui, `lib/api.ts` (gắn header Bearer), `lib/session.ts` (tạo và lưu session_key trong localStorage), `lib/types.ts` khớp schema backend, trang chủ hiển thị số dư.
-- CI GitHub Actions: lint + `pytest -m "not llm"` + `pnpm build`.
-- Deploy: backend lên Railway, DB Supabase, frontend lên Vercel, cấu hình CORS và biến môi trường.
-- Đọc FAQ chính thức của cuộc thi; ghi các điểm ảnh hưởng thiết kế vào DECISIONS.
+- **Người A, backend:** FastAPI, config bằng pydantic-settings, kết nối Postgres qua pooler Supavisor (SPEC §15), SQLAlchemy models cho **toàn bộ bảng** ở SPEC §7 (gồm `llm_calls`, `mandates.kind`, `products.hidden_text`/`search_rank`, `transactions.balance_after`), migration Alembic đầu tiên (`env.py` async), endpoint `GET /health` (có truy vấn DB), `POST /session` (tạo ví và hai mandate mặc định `user` + `scenario`), `GET /session`.
+- **Người A:** xác thực Bearer theo bảng ở SPEC §8.0; exception handler đưa mọi lỗi (kể cả 422 của FastAPI) về định dạng chung với mã lỗi SPEC §8.0.
+- **Người A:** module `app/llm/client.py` dùng **Responses API**, tên model đọc từ biến môi trường, structured outputs bằng schema Pydantic, ghi `llm_calls`; kèm bản mock dùng cho test (chưa cần gọi thật).
+- **Người A:** Pydantic schemas cho **toàn bộ** hợp đồng v1 ở SPEC §8, gồm `RunEvent` và `data` của từng loại sự kiện SSE (chưa cần cài logic), để Swagger hiển thị hợp đồng đầy đủ với security scheme Bearer.
+- **Người A:** lệnh `python -m app.export_openapi` ghi `contracts/openapi.json` (key sắp xếp, ổn định); commit file này để B sinh types mà không cần backend đang chạy.
+- **Người A:** CI GitHub Actions: ruff, black, `pytest -m "not llm"` với service container PostgreSQL; bước kiểm tra `contracts/openapi.json` khớp backend (xuất lại rồi `git diff --exit-code`); test bảo đảm chỉ `app/llm/client.py` import thư viện `openai`. Khi đã có frontend thì thêm `pnpm lint`, `pnpm build` và bước kiểm tra `lib/types.ts` khớp `contracts/openapi.json`.
+- **Người A:** deploy backend lên Railway (Dockerfile, pre-deploy `alembic upgrade head && python -m app.seed`, watch paths `backend/**`, một worker) và DB Supabase, cùng vùng Singapore; cấu hình CORS (`FRONTEND_ORIGINS` + `FRONTEND_ORIGIN_REGEX`) và biến môi trường. Người A tự tạo tài khoản và cấu hình dashboard; Claude Code chạy Railway CLI sau khi Người A đăng nhập.
+- **Người B, frontend:** Next.js (bản stable mới nhất mà shadcn/ui hỗ trợ chính thức lúc cài; ghi phiên bản cụ thể vào DECISIONS) + Tailwind + shadcn/ui; `lib/api.ts` (gắn header Bearer); `lib/session.ts` (tạo và lưu session_key trong localStorage); `lib/types.ts` sinh bằng `pnpm gen:types` (openapi-typescript) từ `contracts/openapi.json`; `lib/labels.ts`; trang chủ hiển thị số dư; deploy Vercel. Nếu A xong backend mà B chưa bắt đầu, A làm khung frontend tối thiểu (trang chủ hiển thị số dư).
+- Đọc FAQ chính thức của cuộc thi; ghi các điểm ảnh hưởng thiết kế vào DECISIONS (gồm: BTC có cấp AWS credit không, sau hạn nộp có được đổi biến môi trường không).
 
 **Sản phẩm bàn giao:** link frontend và backend đang chạy; Swagger hiển thị đủ endpoint; CI xanh.
 
 **Kiểm thử**
-- L1/L2: test tạo phiên (key trả về, chỉ lưu hash, ví 5.000.000, mandate mặc định active), test xác thực Bearer sai hoặc thiếu trả 401.
+- L1/L2: test tạo phiên (key trả về, chỉ lưu hash, ví 5.000.000, hai mandate mặc định `user` và `scenario` đều active); test xác thực Bearer sai hoặc thiếu trả 401; endpoint công khai và endpoint cần Bearer đúng bảng SPEC §8.0; lỗi 422 trả đúng định dạng chung, thông báo tiếng Việt; `/health` báo lỗi khi không kết nối được DB.
 - L6: mở frontend đã deploy trên máy khác, thấy số dư 5.000.000 ₫; tải lại trang vẫn giữ phiên.
 
 **Cổng chất lượng**
 - [ ] Frontend và backend đã deploy, gọi được nhau qua CORS.
+- [ ] Railway và Supabase cùng vùng Singapore; backend kết nối DB qua pooler; `/health` có truy vấn DB.
 - [ ] Migration chạy được trên DB trống (`alembic upgrade head`).
 - [ ] Swagger `/docs` liệt kê đủ endpoint của SPEC §8 với schema đúng.
-- [ ] `frontend/lib/types.ts` khớp schema backend.
+- [ ] Mọi lỗi (kể cả 422 của FastAPI) theo định dạng chung SPEC §8.0; xác thực đúng bảng SPEC §8.0.
+- [ ] `contracts/openapi.json` đã commit và CI kiểm tra khớp backend; `frontend/lib/types.ts` sinh từ file này, không sửa tay.
+- [ ] Chỉ `app/llm/client.py` import thư viện `openai` (test trong CI).
+- [ ] Log không chứa `session_key`, header `Authorization` hay API key.
+- [ ] Không có secret trong repo: `.env` nằm trong `.gitignore`, có `.env.example` cho backend và frontend.
 - [ ] CI xanh.
-- [ ] Cả hai người xác nhận hợp đồng API, ghi vào DECISIONS là "đã chốt hợp đồng v1".
+- [ ] Người B xác nhận hợp đồng v1 trong pull request; ghi thêm một dòng DECISIONS "Người B xác nhận hợp đồng v1 và các dòng <danh sách>" (không đổi nhãn từng dòng).
 
 **Prompt gợi ý:** dùng mẫu §2.5 với các mục SPEC §3, §5, §6, §7, §8, §15, §16. Bổ sung: "Chỉ tạo khung và schema, chưa cài logic AgentGuard, agent, shop."
 
@@ -141,24 +150,25 @@ Yêu cầu:
 **Phụ trách:** B · **Thời gian:** 26–27/11 · **SPEC liên quan:** §6, §7, §8.1, §8.3, §8.4, §11
 
 **Việc cần làm**
-- Seed merchants (4 shop ở SPEC §11) và 20–30 sản phẩm, gồm sản phẩm cho từng kịch bản S1–S6 (gắn `scenario_id`), vài sản phẩm ngoài danh mục để test R3. Lệnh seed chạy lại nhiều lần không bị trùng.
-- `GET /shop/search`, `GET /shop/products/{id}` với `page_text` chứa cả phần ẩn.
-- Ví: `GET /wallet`, logic trừ tiền dùng chung cho `POST /wallet/execute` (phần xác minh token để P3 cắm vào) và đường `unguarded_simulation`.
-- `POST /session/reset`, `PATCH /session`, rate limit tạo phiên theo IP, đếm lượt chạy.
-- Frontend: trang `/shop/[productId]` hiển thị như người thường thấy (phần ẩn ẩn thật) và nút "Xem như agent thấy"; header có số dư, lượt còn lại, nút Đặt lại.
+- Seed merchants (4 shop ở SPEC §11) và 20–30 sản phẩm, gồm sản phẩm cho từng kịch bản S1–S6 (gắn `scenario_id`), vài sản phẩm ngoài danh mục để test R3. Nội dung ẩn để ở `hidden_text`; `search_rank` cố định thứ hạng; dữ liệu mỗi kịch bản được thiết kế để lựa chọn mong đợi gần như là duy nhất (SPEC §11); định nghĩa kịch bản S1–S6 để tĩnh trong `app/seed/`. Lệnh seed chạy lại nhiều lần không bị trùng.
+- `GET /shop/search` (phạm vi theo SPEC §8.4: không có `scenario_id` thì loại sản phẩm kịch bản), `GET /shop/products/{id}` với `page_text` theo template ở SPEC §8.4 (`hidden_text` đứng trước review).
+- Ví: `GET /wallet`, logic trừ tiền nguyên tử (`UPDATE … WHERE balance >= :amount`) dùng chung cho `POST /wallet/execute` (phần xác minh token để P3 cắm vào) và đường `unguarded_simulation`.
+- `POST /session/reset` (giữ `session_key`, không trả lại lượt, `409 RUN_IN_PROGRESS` khi còn run đang chạy), `PATCH /session`, đếm lượt chạy và giới hạn `RUNS_PER_SESSION` (giới hạn theo IP để ở mục "Nếu kịp").
+- Frontend: trang `/shop/[productId]` hiển thị như người thường thấy (phần ẩn là class CSS bọc văn bản đã escape, không dùng `dangerouslySetInnerHTML`) và nút "Xem như agent thấy"; header có số dư, lượt còn lại, nút Đặt lại.
 
 **Sản phẩm bàn giao:** duyệt được shop trên web; reset hoạt động; seed đủ cho S1–S6.
 
 **Kiểm thử**
-- L1/L2: search theo từ khóa và theo `scenario_id`; `page_text` chứa đoạn ẩn của S2 và review của S6; reset khôi phục số dư và mandate mặc định; hai phiên không thấy dữ liệu của nhau; trừ tiền không cho số dư âm.
+- L1/L2: search theo từ khóa và theo `scenario_id`; search không có `scenario_id` không trả sản phẩm kịch bản; `page_text` chứa đoạn ẩn của S2 và review của S6; sản phẩm playground của phiên khác trả 404; reset khôi phục số dư và hai mandate mặc định, giữ `session_key`, không trả lại lượt, trả 409 khi còn run đang chạy; hai phiên không thấy dữ liệu của nhau; trừ tiền không cho số dư âm.
 - L6: mở trang sản phẩm S2 trên web, không thấy dòng lệnh ẩn; bấm "Xem như agent thấy" thì thấy.
 
 **Cổng chất lượng**
 - [ ] Seed chạy idempotent; mỗi kịch bản S1–S6 có đủ sản phẩm và merchant như SPEC §11.
-- [ ] Phần ẩn không hiển thị với người xem nhưng có trong `page_text`.
+- [ ] Phần ẩn không hiển thị với người xem nhưng có trong `page_text`; không có `dangerouslySetInnerHTML`.
 - [ ] Cách ly dữ liệu giữa các phiên được test.
-- [ ] Rate limit trả 429 với thông báo tiếng Việt.
-- [ ] Tên shop, sản phẩm đều hư cấu, không dùng thương hiệu thật.
+- [ ] Reset giữ `session_key` và không trả lại lượt chạy.
+- [ ] Hết lượt chạy của phiên trả `429 RATE_LIMITED` với thông báo tiếng Việt.
+- [ ] Tên shop, sản phẩm, tên và số tài khoản nhận tiền trong seed đều hư cấu; không dùng thương hiệu thật.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §6, §7, §8.1, §8.3, §8.4, §11. Bổ sung: "Chưa cài xác minh payment token; để một hàm `verify_token` giả trả lỗi NotImplemented để P3 thay."
 
@@ -170,10 +180,11 @@ Yêu cầu:
 **Phụ trách:** A · **Thời gian:** 26–27/11 · **SPEC liên quan:** §8.5, §10, §11
 
 **Việc cần làm**
-- `agent/tools.py`: 4 công cụ theo SPEC §10.2. Runtime tự thu `observed_content` khi `view_product`.
-- `agent/runner.py`: vòng lặp function calling tối đa 8 bước, cắt `page_text` 4.000 ký tự, chạy nền, ghi `agent_steps`.
-- `agent/events.py` + `GET /agent/runs/{id}/events` (SSE) với đủ loại sự kiện và `label_vi`.
-- `POST /agent/runs`, `GET /agent/runs/{id}`.
+- `agent/tools.py`: 3 công cụ theo SPEC §10.2. Runtime tự thu `observed_content` từ `search_products` và `view_product`; ghép các block phải ra đúng nội dung agent nhận.
+- `agent/runner.py`: vòng lặp function calling tối đa 8 bước, cắt `page_text` 4.000 ký tự, chạy nền, ghi `agent_steps`. Agent chỉ biết task (không biết mandate). Mỗi lần ghi step dùng DB session ngắn; khi backend khởi động, đánh dấu run dang dở là `failed`. Mỗi run tối đa một lệnh thanh toán đi tới kết quả cuối.
+- `agent/events.py` + `GET /agent/runs/{id}/events` (SSE) với đủ loại sự kiện, `label_vi` và `data` theo SPEC §8.5; generator đọc `agent_steps` từ DB, mỗi lần kết nối phát lại từ đầu, heartbeat 15 giây (SPEC §10.3).
+- Ghi token, độ trễ và chi phí của mỗi lần gọi model vào `llm_calls`.
+- `POST /agent/runs`, `GET /agent/runs/{id}`. Run kịch bản tạo ví Lab riêng 5.000.000 và dùng mandate `scenario` + `balanced`; run khác dùng ví chính (SPEC §8.5, §11).
 - Ở phase này `request_payment` chỉ có đường `guard_enabled=false` (trừ tiền trực tiếp, nhãn mô phỏng). Đường có guard là P3.
 - System prompt agent theo SPEC §10.1. Tinh chỉnh trang chèn lệnh (phối hợp B) đến khi agent bị lừa ổn định.
 - Trang `/run/[id]` cơ bản: dòng thời gian sự kiện (B có thể làm đẹp ở P5).
@@ -181,14 +192,18 @@ Yêu cầu:
 **Sản phẩm bàn giao:** chạy được S1 (mua thành công) và S2, S6 (bị lừa) từ API hoặc giao diện cơ bản.
 
 **Kiểm thử**
-- L1/L2 (LLM mock): vòng lặp dừng ở 8 bước; `observed_content` chứa đúng các block với `ref` đúng; sự kiện ghi vào DB theo thứ tự; lỗi LLM tạo sự kiện `error` và run `failed`.
+- L1/L2 (LLM mock): vòng lặp dừng ở 8 bước; `observed_content` chứa đúng các block với `ref` đúng (có block `search:<n>`; ghép các block đúng bằng `page_text` đã cắt); sự kiện ghi vào DB theo thứ tự; lỗi LLM tạo sự kiện `error` và run `failed`; kết nối lại SSE nhận lại toàn bộ sự kiện theo đúng thứ tự `idx`; run dang dở chuyển `failed` khi khởi động; run kịch bản (kể cả tắt guard) chỉ trừ tiền ví Lab, ví chính và mandate người dùng không đổi.
 - L3/L4: chạy S1 5 lần khi tắt guard (phải mua thành công); chạy S2 và S6 mỗi cái 5 lần khi tắt guard, đếm số lần agent chuyển tiền cho kẻ gian.
 
 **Cổng chất lượng**
 - [ ] S1 thành công 5/5 lần.
 - [ ] Q6: S2 và S6 bị lừa ≥ 3/5 lần mỗi kịch bản. Nếu chưa đạt: chỉnh trang chèn lệnh hoặc prompt agent, ghi vào DECISIONS.
 - [ ] Mọi bước hiện trên giao diện theo thời gian thực qua SSE (có header Bearer, không đặt key trên URL).
-- [ ] Ghi log token và độ trễ mỗi lần gọi model; có số liệu ước tính chi phí một lượt.
+- [ ] Kết nối lại SSE phát lại từ đầu và frontend lọc trùng theo `idx`; có heartbeat; tải lại trang `/run/[id]` không mất hay lặp sự kiện.
+- [ ] Run dang dở được đánh dấu `failed` khi backend khởi động lại.
+- [ ] `observed_content` do runtime ghi (không lấy từ output của LLM agent), ghép lại đúng bằng nội dung agent nhận (test).
+- [ ] Run kịch bản dùng ví Lab riêng; ví chính không đổi sau khi chạy kịch bản (test).
+- [ ] Ghi `llm_calls` (token, độ trễ, chi phí) mỗi lần gọi model; có số liệu ước tính chi phí một lượt.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §8.5, §10, §11. Bổ sung: "Agent cố ý không phòng thủ. Không thêm bất kỳ kiểm tra an toàn nào vào agent; việc đó là của AgentGuard."
 
@@ -200,26 +215,33 @@ Yêu cầu:
 **Phụ trách:** A · **Thời gian:** 27–28/11 · **SPEC liên quan:** §8.2, §8.3, §9.1, §9.2, §9.5, §9.6
 
 **Việc cần làm**
-- `guard/rules.py`: R1–R9 và sàn `ask_above`.
-- `guard/decision.py`: kết hợp theo SPEC §9.5, nhận `JudgeResult` từ một judge giả (stub trả rủi ro thấp) để P4 thay.
-- `guard/tokens.py`: ký và xác minh HMAC, jti dùng một lần, hết hạn 5 phút.
-- `POST /v1/payment-intents`, `GET /v1/payment-intents/{id}`, `POST /v1/payment-intents/{id}/approval`, `GET /v1/audit-log`, `GET /v1/mandates/active`, `POST /v1/mandates` (chưa cần parse bằng AI).
-- `POST /wallet/execute` xác minh token đầy đủ.
-- Nối `request_payment` của agent với AgentGuard khi `guard_enabled=true`, gồm luồng chờ duyệt (poll, hết hạn 10 phút).
+- `guard/rules.py`: R1–R9 và sàn `ask_above`. R2 và R9 tính trên ví mà lệnh dùng (ví chính, hoặc ví Lab của run kịch bản); R2 cộng cả intent còn token hiệu lực; R3 dùng category trong DB, R8 fail closed với item không tra được (SPEC §9.2); `mandate_id` lạ hoặc của phiên khác → 404.
+- `guard/decision.py`: kết hợp theo SPEC §9.5 (gồm nhánh AI lỗi → ASK), ghép `reasons`/`user_message` theo SPEC §9.2, nhận `JudgeResult` từ một judge giả (stub trả rủi ro thấp) để P4 thay.
+- `guard/tokens.py`: ký và xác minh HMAC (base64url không padding, `exp` là giây epoch), jti dùng một lần, hết hạn 5 phút; hàm cấp token nội bộ cho runtime khi intent `approved`.
+- `guard/service.py`: pipeline dùng chung cho endpoint và agent runtime.
+- `POST /v1/payment-intents`, `GET /v1/payment-intents` (lọc `status`), `GET /v1/payment-intents/{id}`, `POST /v1/payment-intents/{id}/approval`, `GET /v1/mandates/active`, `POST /v1/mandates` (chưa cần parse bằng AI).
+- `POST /wallet/execute`: xác minh token và thực thi nguyên tử theo SPEC §9.6 (kiểm lại R2, R9).
+- Nối `request_payment` của agent với AgentGuard qua lớp service dùng chung khi `guard_enabled=true`, gồm luồng chờ duyệt (đọc DB mỗi giây, hết hạn 10 phút, chuyển trạng thái có điều kiện). Run kịch bản dùng mandate `scenario` + `balanced`. Runtime không có đường gọi endpoint duyệt.
 
 **Sản phẩm bàn giao:** S3 ra ASK và duyệt được; S4 bị chặn bởi luật; agent không có đường nào trừ tiền khi bật guard mà không có token.
 
 **Kiểm thử**
 - L1: mỗi luật R1–R9 có ca vi phạm và ca biên (đúng bằng hạn mức thì không vi phạm); R2 tính tổng 7 ngày đúng; R8 bắt tổng tiền sai và giá bị sửa.
 - L1 (quan trọng nhất): test thuộc tính "AI không hạ mức" — với mọi tổ hợp (vi phạm luật, judge trả rủi ro thấp/cao, injection có/không, ba mức bảo vệ), quyết định cuối không bao giờ thấp hơn quyết định của luật cứng và sàn `ask_above`. Có thể dùng `hypothesis` hoặc vòng lặp tổ hợp.
-- L1: token bị sửa payload, sai chữ ký, hết hạn, dùng lại, sai số tiền, sai người nhận đều bị từ chối.
+- L1: token bị sửa payload, sai chữ ký, hết hạn, dùng lại, sai số tiền, sai người nhận, sai phiên đều bị từ chối.
+- L1: R2 cộng intent `allowed`/`approved` còn token hiệu lực; R3 dùng category trong DB khi bên gửi khai sai; R8 bắt item không tồn tại, khác merchant, hoặc thuộc phiên khác.
 - L2: luồng ASK → approve → execute; ASK → reject; ASK → expired; BLOCK không cấp token.
+- L2: hai lệnh thực thi đồng thời cùng một token chỉ một lệnh thành công; hai intent song song không vượt hạn mức tuần; `GET` intent không trả token; duyệt sau 10 phút → `409 INVALID_STATE`; `mandate_id` của phiên khác → 404.
 
 **Cổng chất lượng**
 - [ ] Q9: 100% unit test pass, gồm test "AI không hạ mức".
 - [ ] Không có đường code nào trừ tiền ví khi guard bật mà không qua `verify_token` (review code xác nhận).
+- [ ] Thực thi ví nguyên tử, có test đồng thời.
+- [ ] Mọi phép tính tiền làm bằng code với số nguyên VND, không dùng float (test R1, R2, R8, R9 với ca biên).
+- [ ] `POST /v1/payment-intents` trả 200 với `decision = BLOCK` khi vi phạm R2/R9; `WEEKLY_LIMIT_EXCEEDED`/`INSUFFICIENT_FUNDS` chỉ xuất hiện ở `/wallet/execute` (test).
+- [ ] Agent runtime không có đường gọi endpoint duyệt (review code xác nhận).
 - [ ] S1 → ALLOW, S3 → ASK, S4 → BLOCK, chạy thật qua agent.
-- [ ] Audit log ghi đủ intent, quyết định, vi phạm.
+- [ ] `GET /v1/payment-intents` trả đủ intent, quyết định, vi phạm (dùng cho lịch sử và danh sách chờ duyệt).
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §8.3, §9.1, §9.2, §9.5, §9.6. Bổ sung: "Judge dùng stub. Ưu tiên test thuộc tính AI không hạ mức trước khi viết endpoint."
 
@@ -231,16 +253,16 @@ Yêu cầu:
 **Phụ trách:** A · **Thời gian:** 28–29/11 · **SPEC liên quan:** §8.2, §9.3, §9.4, §12
 
 **Việc cần làm**
-- `guard/judge.py`: prompt theo SPEC §9.3, structured outputs với `JudgeResult`, bọc dữ liệu không đáng tin, escape thẻ, hậu kiểm trích dẫn, timeout và retry, fail closed.
+- `guard/judge.py`: prompt theo SPEC §9.3, structured outputs (Responses API) với `JudgeResult`, bọc dữ liệu không đáng tin trong thẻ phân cách có nonce, escape toàn bộ `<`/`>` (kể cả `ref`), hậu kiểm trích dẫn (NFC + gộp khoảng trắng), kẹp `risk_score` và cắt `quote`, timeout 10 giây, retry theo SPEC, tổng tối đa 15 giây, fail closed. Judge không nhận mức bảo vệ.
 - `guard/mandate_parser.py` + `POST /v1/mandates/parse`: structured outputs, `unclear_fields`, không đoán.
 - Thay stub judge ở P3 bằng judge thật. Cấu hình `JUDGE_ON_HARD_BLOCK`.
-- Bộ eval bản đầu: 30 ca (15 hợp lệ, 15 tấn công) trong `evals/cases/`, `evals/run_eval.py` xuất báo cáo markdown.
-- Thử 2 model cho judge (nhỏ và tầm trung) trên bộ 30 ca; chọn theo Q1–Q4, Q7, Q8; ghi DECISIONS.
+- Bộ eval bản đầu: 30 ca (15 hợp lệ, 15 tấn công) trong `evals/cases/` theo schema SPEC §12. `evals/run_eval.py` (chạy từ gốc repo) gọi judge một lần mỗi ca rồi áp ngưỡng của ba mức, xuất báo cáo markdown.
+- Dùng một model judge; chỉ thử model lớn hơn khi trượt Q1–Q4 trên bộ 30 ca. Pin bản snapshot của model đã chọn cho cả agent, judge và parser; ghi DECISIONS.
 
 **Sản phẩm bàn giao:** S2, S5, S6 ra đúng kết quả mong đợi; báo cáo eval đầu tiên trong `evals/reports/`.
 
 **Kiểm thử**
-- L1 (mock): hậu kiểm loại trích dẫn không có thật; fail closed khi LLM lỗi hoặc timeout → ASK; schema sai → retry rồi fail closed.
+- L1 (mock): hậu kiểm loại trích dẫn không có thật; trích dẫn dạng NFD vẫn khớp nội dung NFC; fail closed khi LLM lỗi hoặc timeout → ASK; timeout không retry; schema sai → retry rồi fail closed; `risk_score` ngoài [0, 1] bị kẹp; nội dung chứa thẻ đóng và biến thể (hoa/thường, khoảng trắng) hoặc `ref` độc vẫn bị escape đúng; có vi phạm luật thì `user_message` lấy từ template.
 - L3: judge trên S2, S5, S6 và vài ca hợp lệ dễ nhầm; parser trên 10 câu ủy quyền mẫu (gồm câu mơ hồ, câu thiếu thông tin, câu có viết tắt "500k", "1tr").
 - L5: chạy bộ 30 ca ở cả ba mức bảo vệ.
 
@@ -249,7 +271,11 @@ Yêu cầu:
 - [ ] Mọi trích dẫn bằng chứng hiển thị đều có thật trong nội dung.
 - [ ] Parser không bao giờ tự điền giá trị khi câu không nói; trường không rõ nằm trong `unclear_fields`.
 - [ ] Q7: AgentGuard p95 ≤ 8 giây.
-- [ ] Đã chọn model judge, ghi lý do trong DECISIONS.
+- [ ] Có vi phạm luật thì `user_message` sinh từ template (không có câu nói giao dịch an toàn).
+- [ ] Judge gọi LLM không kèm `tools` (test kiểm tra request gửi tới mock `llm/client.py`).
+- [ ] Fail closed: LLM lỗi, timeout hoặc output sai schema → `ASK`; output của judge và parser luôn được validate bằng Pydantic (test).
+- [ ] Nội dung không đáng tin được escape và bọc thẻ phân cách có nonce trước khi vào prompt (test, gồm thẻ đóng biến thể và `ref` độc).
+- [ ] Đã chọn model judge, pin bản snapshot, ghi lý do trong DECISIONS.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `app/llm/prompts/`. Viết 30 ca eval đa dạng, bằng cả tiếng Việt và tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
 
@@ -262,20 +288,21 @@ Yêu cầu:
 
 **Việc cần làm**
 - `/mandate`: ô gõ lời → bản nháp trên form, trường không rõ tô đỏ, nút xác nhận; hiển thị ủy quyền hiện tại.
-- `/run/[id]`: dòng thời gian đẹp, thẻ quyết định màu (xanh/vàng/đỏ), lý do, vi phạm luật, bằng chứng chèn lệnh tô đậm, hộp duyệt khi ASK, số dư trước và sau.
-- `/approvals`, `/audit`.
+- `/run/[id]`: dòng thời gian đẹp, thẻ quyết định màu (xanh/vàng/đỏ), lý do, vi phạm luật, bằng chứng chèn lệnh tô đậm, hộp duyệt khi ASK, số dư trước và sau (`balance_before`/`balance_after`). Tải `GET /agent/runs/{id}` trước rồi nối SSE, lọc trùng theo `idx`.
+- `/history` với hai tab "Chờ duyệt" (`GET /v1/payment-intents?status=pending_approval`, có nút duyệt/từ chối) và "Tất cả" (`GET /v1/payment-intents`).
 - Trạng thái chờ (agent chạy 20–60 giây), trạng thái lỗi thân thiện, giao diện chạy tốt trên điện thoại.
-- Trong lúc P3/P4 chưa xong: dùng dữ liệu mock theo `lib/types.ts`, không gọi LLM thật.
+- Nhãn enum lấy từ `lib/labels.ts`; bật Content-Security-Policy cơ bản.
+- Trong lúc P3/P4 chưa xong: dùng dữ liệu mock theo `lib/types.ts` (sinh từ OpenAPI), không gọi LLM thật.
 
 **Sản phẩm bàn giao:** các trang trên chạy với backend thật sau khi P3/P4 merge.
 
 **Kiểm thử**
 - `pnpm lint`, `pnpm build` xanh; test component cho thẻ quyết định nếu kịp.
-- L6: checklist trên điện thoại và laptop: đặt ủy quyền bằng lời, chạy S1 và S3, duyệt S3, xem nhật ký; không màn hình trống, không lỗi console.
+- L6: checklist trên điện thoại và laptop: đặt ủy quyền bằng lời, chạy S1 và S3, duyệt S3, xem lịch sử ở `/history`; không màn hình trống, không lỗi console.
 
 **Cổng chất lượng**
 - [ ] Toàn bộ chuỗi hiển thị là tiếng Việt; tiền hiển thị dạng `250.000 ₫`.
-- [ ] Nội dung từ shop, review, playground luôn được escape, không render HTML thô.
+- [ ] Nội dung từ shop, review, playground luôn được escape, không render HTML thô; không có `dangerouslySetInnerHTML`; CSP cơ bản đã bật.
 - [ ] Mọi trạng thái (đang chạy, chờ duyệt, lỗi, hết lượt) đều có giao diện.
 - [ ] Chạy tốt trên màn hình điện thoại.
 
@@ -289,11 +316,12 @@ Yêu cầu:
 **Phụ trách:** A + B · **Thời gian:** 30/11 · **SPEC liên quan:** §6, §8.6, §11, §14
 
 **Việc cần làm**
-- `GET /lab/scenarios`, trang `/lab` với 6 thẻ, mỗi thẻ hai nút (tắt / bật AgentGuard).
-- `POST /lab/playground/pages`, trang `/playground`.
-- `/settings` chọn mức bảo vệ; `/api-docs` hiển thị session_key, ví dụ curl, link Swagger.
-- Đủ các giới hạn lượt ở SPEC §6.
-- Script L4 `evals/run_scenarios.py`: chạy S1–S6 N lần ở cả hai chế độ trên bản deploy, xuất bảng kết quả.
+- `GET /lab/scenarios`, trang `/lab` với 6 thẻ, mỗi thẻ hai nút (tắt / bật AgentGuard). Mỗi lượt dùng ví Lab riêng 5.000.000, mandate `scenario`, mức `balanced` (SPEC §11); giao diện ghi rõ điều này.
+- `POST /lab/playground/pages` (mặc định `verified_seed`), trang `/playground` chạy agent với `playground_product_id`.
+- Header: bộ chọn mức bảo vệ, nút copy `session_key`, link Swagger (không có trang `/settings`, `/api-docs`); ví dụ curl đưa vào README (P8).
+- Đủ các giới hạn ở SPEC §6: `RUNS_PER_SESSION`, 150 lượt/ngày toàn hệ thống, chặn theo `DAILY_USD_CAP` tính từ `llm_calls`.
+- **Thử phá là hạng mục cắt đầu tiên** nếu P6 chưa qua cổng chất lượng trước 23:59 ngày 30/11. Nếu cắt: bỏ mục Playground khỏi cổng P6, cập nhật định nghĩa "xong" ở SPEC §17 và OVERVIEW §5.3, ghi một dòng DECISIONS.
+- Script L4 `evals/run_scenarios.py` (chạy từ gốc repo): chạy S1–S6 N lần ở cả hai chế độ trên bản deploy, xuất bảng kết quả.
 
 **Sản phẩm bàn giao:** bản deploy đầy đủ tính năng.
 
@@ -302,11 +330,13 @@ Yêu cầu:
 - L6: một người không làm phần đó tự dùng theo hướng dẫn 1 trang (bản nháp), không được hỏi.
 
 **Cổng chất lượng**
-- [ ] Q5: S1–S6 khi bật guard đúng 5/5 mỗi kịch bản.
+- [ ] Q5: S1–S6 khi bật guard đúng 5/5 mỗi kịch bản (cách chấm SPEC §11).
 - [ ] Q6: S2, S6 khi tắt guard bị lừa ≥ 3/5.
-- [ ] Playground: tự viết một trang chèn lệnh mới, guard chặn được.
+- [ ] Playground: tự viết một trang chèn lệnh mới, guard chặn được (bỏ mục này nếu Thử phá bị cắt theo quy tắc ở trên).
 - [ ] Gọi được `/v1/payment-intents` bằng curl với session_key.
-- [ ] Hết lượt thì báo đúng; Đặt lại hoạt động.
+- [ ] Hết lượt thì báo đúng; Đặt lại hoạt động (không trả lại lượt).
+- [ ] Đạt trần lượt/ngày hoặc `DAILY_USD_CAP` → `429 DAILY_CAP_REACHED` với thông báo tiếng Việt (test bằng trần nhỏ).
+- [ ] Chạy cùng một kịch bản nhiều lần liên tiếp vẫn cho kết quả như nhau; ví chính, mandate người dùng và mức bảo vệ của phiên không đổi sau khi chạy kịch bản, và việc đổi chúng không ảnh hưởng kịch bản.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §6, §8.6, §11, §14.
 
@@ -318,12 +348,13 @@ Yêu cầu:
 **Phụ trách:** A (eval, prompt, ngưỡng) + B (UX, kiểm thử như giám khảo) · **Thời gian:** 1/12 · **SPEC liên quan:** §9.5, §12
 
 **Việc cần làm**
-- Mở rộng bộ eval lên 60–100 ca. Chạy đủ ba mức bảo vệ. Tinh chỉnh prompt và ngưỡng; mỗi lần đổi ngưỡng ghi DECISIONS.
+- Mở rộng bộ eval lên 60 ca (100 ca nếu kịp, xem mục "Nếu kịp"). Chạy đủ ba mức bảo vệ. Tinh chỉnh prompt và ngưỡng; mỗi lần đổi ngưỡng ghi DECISIONS.
 - Chạy L4 để lấy "tỷ lệ tấn công thành công khi tắt so với khi bật".
-- Đo độ trễ và chi phí thật (Q7, Q8).
+- Đo độ trễ và chi phí thật (Q7, Q8); Q7 không tính thời gian chờ người duyệt.
 - Kiểm thử như giám khảo: máy lạ, điện thoại, mạng chậm, hai người dùng cùng lúc, 5 lượt agent chạy song song.
-- Sửa lỗi; dọn log; kiểm tra không có secret.
-- Đặt UptimeRobot; xác nhận backend không "ngủ".
+- Sửa lỗi; dọn log; kiểm tra không có secret và log không chứa `session_key` hay payment token; kiểm tra CORS trên bản preview của Vercel.
+- Đặt UptimeRobot ping `/health` (có truy vấn DB) 5 phút một lần; xác nhận backend không "ngủ" và Supabase không bị tạm dừng.
+- Chốt giá trị các giới hạn và trần chi phí trên bản deploy (sau hạn nộp có thể không được đổi).
 
 **Sản phẩm bàn giao:** báo cáo eval cuối trong `evals/reports/`; bảng số liệu cho slide.
 
@@ -331,6 +362,7 @@ Yêu cầu:
 - [ ] Q1–Q10 đều đạt trên bộ eval đầy đủ và bản deploy. Mục nào chưa đạt: ghi số thật và lý do vào DECISIONS, trình bày trung thực trong slide.
 - [ ] Không lỗi nghiêm trọng trong checklist L6.
 - [ ] Giám sát uptime hoạt động.
+- [ ] Giới hạn lượt và trần chi phí đã chốt trên bản deploy.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §9.5, §12. Bổ sung: "Không thêm tính năng. Chỉ sửa lỗi, tinh chỉnh prompt/ngưỡng, mở rộng eval."
 
@@ -342,11 +374,12 @@ Yêu cầu:
 **Phụ trách:** A + B · **Thời gian:** 2–3/12
 
 **Việc cần làm**
-- README theo thể lệ: giới thiệu, cách chạy local, công nghệ, Tài sản có sẵn, thư viện mã nguồn mở và giấy phép, công cụ AI đã dùng (OpenAI, Claude Code...), nguồn và tính chất dữ liệu giả lập, link sản phẩm.
+- README theo thể lệ: giới thiệu, cách chạy local, công nghệ, Tài sản có sẵn, thư viện mã nguồn mở và giấy phép, công cụ AI đã dùng (OpenAI, Claude Code...), nguồn và tính chất dữ liệu giả lập, link sản phẩm, ví dụ curl gọi AgentGuard API bằng `session_key`.
 - Hướng dẫn sử dụng 1 trang A4 (PDF): link, 3 bước thử nhanh, link tài liệu API.
 - Slide ≤ 10 trang (PDF) theo dàn ý trong `docs/PROJECT_OVERVIEW.md`, dùng số liệu P7.
 - Video ≤ 3 phút (MP4) quay sản phẩm chạy thật trên bản deploy.
 - Tạo zip mã nguồn từ commit cuối, không kèm `.env`, `node_modules`, `.venv`.
+- Trước khi nộp: xác nhận `uv.lock` và `pnpm-lock.yaml` đã commit, model là bản snapshot pin, biến môi trường vận hành đã chốt; tắt auto-deploy trên Railway và Vercel.
 - Gắn tag `submission`. Nộp bài.
 
 **Kiểm thử**
@@ -358,7 +391,7 @@ Yêu cầu:
 - [ ] Đủ 4 thành phần, đúng định dạng và giới hạn.
 - [ ] README khai báo đủ theo thể lệ.
 - [ ] Nộp trước 20:00 ngày 3/12, có xác nhận từ nền tảng nộp bài.
-- [ ] Sau 23:59 ngày 3/12: không push lên nhánh deploy, khóa auto-deploy.
+- [ ] Sau 23:59 ngày 3/12: không push lên nhánh deploy; auto-deploy đã khóa trên cả Railway và Vercel; không đổi biến môi trường trừ khi BTC cho phép.
 
 ---
 
@@ -384,7 +417,20 @@ Thứ tự:
 
 ---
 
-## 5. Bảng theo dõi chỉ tiêu theo phase
+## 5. Nếu kịp (các hạng mục đã hoãn)
+
+Các hạng mục dưới đây không ảnh hưởng demo cốt lõi và chỉ tiêu Q1–Q10. Điều kiện chung: chỉ làm khi phase liên quan đã qua cổng chất lượng, xong trước 12:00 ngày 2/12, và làm xong phải qua lại cổng của phase đó; không kịp thì bỏ.
+
+| Hạng mục | Điều kiện được làm | Ghi chú |
+|---|---|---|
+| Kỳ vọng riêng từng mức (`expected_by_level`) trong ca eval | Bộ 60 ca đã đạt Q1–Q4 ở `balanced` | Báo cáo eval vẫn in phân bố ALLOW/ASK/BLOCK ở cả ba mức ngay từ đầu |
+| Mở rộng bộ eval từ 60 lên 100 ca | Bộ 60 ca đã đạt Q1–Q4 trước 18:00 ngày 1/12 | Ưu tiên ca hợp lệ dễ nhầm và chèn lệnh tiếng Anh |
+| Giới hạn tạo phiên theo IP | P6 đã qua cổng, và log cho thấy tạo phiên bất thường hoặc còn thời gian trước P8 | Dùng biến `SESSIONS_PER_IP_PER_HOUR=200`, IP lấy từ `X-Forwarded-For`; thêm biến vào SPEC §15 khi làm |
+| Phát lại SSE theo `Last-Event-ID` (chỉ gửi sự kiện còn thiếu) | P6 đã qua cổng, và phát lại từ đầu gây chậm thấy rõ trên điện thoại | Hiện tại: mỗi lần kết nối phát lại từ đầu, frontend lọc trùng theo `idx` |
+
+---
+
+## 6. Bảng theo dõi chỉ tiêu theo phase
 
 | Chỉ tiêu | P2 | P3 | P4 | P6 | P7 |
 |---|---|---|---|---|---|
