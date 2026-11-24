@@ -1,0 +1,15 @@
+# Railway config-as-code for the backend service.
+# Dashboard: set Root Directory = /backend (this file is then read from there).
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+# Repository-relative: pushes that only touch the frontend do not redeploy the backend.
+watchPatterns = ["/backend/**"]
+
+[deploy]
+preDeployCommand = ["sh scripts/predeploy.sh"]
+healthcheckPath = "/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+numReplicas = 1
