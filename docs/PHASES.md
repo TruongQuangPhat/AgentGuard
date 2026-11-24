@@ -381,6 +381,7 @@ Yêu cầu:
 - Video ≤ 3 phút (MP4) quay sản phẩm chạy thật trên bản deploy.
 - Tạo zip mã nguồn từ commit cuối, không kèm `.env`, `node_modules`, `.venv`.
 - Trước khi nộp: xác nhận `uv.lock` và `pnpm-lock.yaml` đã commit, model là bản snapshot pin, biến môi trường vận hành đã chốt; tắt auto-deploy trên Railway và Vercel.
+- Trước khi nộp: nâng Railway từ gói dùng thử (30 ngày hoặc 5 USD) lên gói trả phí, kiểm tra hạn thanh toán bao trùm đến hết 11/12 (D084).
 - Gắn tag `submission`. Nộp bài.
 
 **Kiểm thử**
@@ -390,6 +391,7 @@ Yêu cầu:
 
 **Cổng chất lượng**
 - [ ] Đủ 4 thành phần, đúng định dạng và giới hạn.
+- [ ] Railway đã ở gói trả phí (không còn gói dùng thử), Supabase không bị tạm dừng.
 - [ ] README khai báo đủ theo thể lệ.
 - [ ] Nộp trước 20:00 ngày 3/12, có xác nhận từ nền tảng nộp bài.
 - [ ] Sau 23:59 ngày 3/12: không push lên nhánh deploy; auto-deploy đã khóa trên cả Railway và Vercel; không đổi biến môi trường (D077).

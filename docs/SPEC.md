@@ -771,8 +771,9 @@ Không commit secret. Có `.env.example` cho cả hai.
 
 ### Triển khai (Vercel + Railway + Supabase)
 - **Vùng:** Railway và Supabase cùng vùng Singapore.
-- **Kết nối DB:** dùng pooler Supavisor của Supabase (kết nối trực tiếp của Supabase là IPv6; cần kiểm tra Railway có hỗ trợ IPv6 đi ra không, §19). Ưu tiên session mode. Nếu dùng transaction mode (cổng 6543) thì tắt prepared statement cache của asyncpg (`statement_cache_size=0`) và của SQLAlchemy. Alembic dùng `backend/alembic/env.py` async với cùng URL `+asyncpg`.
-- **Backend:** build bằng `backend/Dockerfile` với uv. Railway đặt root directory `backend/` và watch paths `backend/**`, để push code frontend không làm redeploy backend (redeploy làm mất run đang chạy, §10.3). Pre-deploy command: `alembic upgrade head && python -m app.seed` (seed idempotent). Uvicorn chạy **một worker** (task nền của agent chạy trong tiến trình).
+- **Hạ tầng đã tạo (P0, D084):** Supabase project `vizmyldoyudtgiqfgiee`, vùng `ap-southeast-1`, PostgreSQL 17.12 (khớp CI và Docker local), Data API tắt, RLS tự bật cho bảng mới trong schema `public`. Railway project `amusing-growth`, service `AgentGuard`, environment `production`, vùng Singapore, 1 replica, Serverless tắt, auto-deploy từ nhánh `main`, domain `agentguard-production-2a279983.up.railway.app` trỏ tới cổng 8080; app lắng nghe trên biến `PORT` do Railway cấp (mặc định 8080). Railway đang ở gói dùng thử (30 ngày hoặc 5 USD), phải nâng lên gói trả phí trước khi nộp bài (P8).
+- **Kết nối DB:** dùng **session pooler** Supavisor của Supabase, host `aws-1-ap-southeast-1.pooler.supabase.com`, cổng 5432 (pooler hỗ trợ IPv4 nên không cần kiểm tra IPv6). User `postgres` là chủ sở hữu bảng nên RLS không chặn backend; nếu gặp lỗi quyền hoặc truy vấn trả rỗng bất thường, kiểm tra RLS trước. TLS bật qua `connect_args` của asyncpg (`ssl="require"`), không đặt `sslmode` trong URL; local Docker và CI không dùng TLS (D083). Nếu dùng transaction mode (cổng 6543) thì tắt prepared statement cache của asyncpg (`statement_cache_size=0`) và của SQLAlchemy. Alembic dùng `backend/alembic/env.py` async với cùng URL `+asyncpg`.
+- **Backend:** build bằng `backend/Dockerfile` với uv, cấu hình trong repo ở `backend/railway.toml` (builder Dockerfile thay cho Railpack, healthcheck `/health`, pre-deploy `sh scripts/predeploy.sh`). Railway đặt root directory `/backend` và watch paths `/backend/**`, để push code frontend không làm redeploy backend (redeploy làm mất run đang chạy, §10.3). Pre-deploy command: `alembic upgrade head && python -m app.seed` (seed idempotent). Uvicorn chạy **một worker** (task nền của agent chạy trong tiến trình).
 - **Frontend:** Vercel đặt root directory `frontend/`; frontend gọi thẳng backend, không proxy qua Vercel.
 - **CORS:** cho phép `FRONTEND_ORIGINS` và `FRONTEND_ORIGIN_REGEX`; cho phép các header `Authorization`, `Content-Type`, `Last-Event-ID` (thư viện SSE tự gửi header này khi kết nối lại; server bỏ qua giá trị nhưng phải cho phép để preflight không lỗi).
 - **Giữ sống:** `GET /health` có một truy vấn DB nhẹ (`SELECT 1`), trả `200 {"status": "ok", "db": "ok"}`, mất DB thì `503 SERVICE_UNAVAILABLE`. UptimeRobot ping 5 phút một lần, vừa để giám sát vừa để Supabase gói free không tạm dừng project vì không hoạt động.
@@ -821,9 +822,9 @@ Tiền thật, ngân hàng thật, OTP/SMS, đăng ký/đăng nhập tài khoả
 ## 19. Việc cần kiểm tra lại trước khi code (thông tin có thể thay đổi)
 
 - Tên model OpenAI hiện tại, giá, tham số được hỗ trợ (temperature, structured outputs, function calling) — xem tài liệu chính thức của OpenAI.
+- ~~Railway có hỗ trợ kết nối IPv6 đi ra không~~ Không cần: dùng session pooler hỗ trợ IPv4 (D084).
 - ~~FAQ chính thức tại techday.momo.vn: BTC có cấp tài nguyên (AWS...) hay giới hạn model/ngôn ngữ nào không.~~ Đã rõ: không có credit AWS, FAQ không giới hạn model/ngôn ngữ (D076, D077).
 - Giới hạn và giá gói Railway, Supabase, Vercel tại thời điểm triển khai.
-- Railway có hỗ trợ kết nối IPv6 đi ra không (để quyết định dùng pooler Supavisor hay kết nối trực tiếp tới Supabase).
 - Cơ chế giới hạn chi tiêu hiện tại của OpenAI (nạp trả trước, tắt tự nạp) để làm chốt cứng ngân sách.
 - ~~Hỏi BTC: sau hạn nộp có được đổi biến môi trường (giới hạn, trần chi phí) không.~~ Đã rõ: không được đổi (D077).
 
