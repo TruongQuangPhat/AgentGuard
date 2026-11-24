@@ -67,14 +67,19 @@ async def test_valid_key_passes_auth(
     app: FastAPI, client: httpx.AsyncClient, session_key: str
 ) -> None:
     """With a valid key every protected route gets past auth: implemented routes answer
-    200/422 (the empty body is invalid), stubs answer 501 with the common error format."""
+    200/422 (the empty body is invalid) or 404 (random resource ID), stubs answer 501, all
+    with the common error format."""
     for method, path in protected_routes(app):
         response = await client.request(
             method, concrete_path(path), headers=auth(session_key), json={}
         )
-        assert response.status_code in (200, 422, 501), (method, path, response.status_code)
+        assert response.status_code in (200, 404, 422, 501), (method, path, response.status_code)
         if response.status_code != 200:
-            assert response.json()["error"]["code"] in ("VALIDATION_ERROR", "NOT_IMPLEMENTED")
+            assert response.json()["error"]["code"] in (
+                "NOT_FOUND",
+                "VALIDATION_ERROR",
+                "NOT_IMPLEMENTED",
+            )
 
 
 async def test_event_stream_stub_is_not_implemented(

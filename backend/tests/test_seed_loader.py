@@ -1,4 +1,4 @@
-"""Loading seed data into the database (`python -m app.seed`, D099)."""
+"""Loading seed data into the database (`python -m app.seed`, D097)."""
 
 import asyncio
 import os

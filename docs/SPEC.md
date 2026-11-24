@@ -433,8 +433,9 @@ Server tự tính lại tổng tiền từ `items` (`unit_price × quantity`) v�
 
 ### 8.4. Cửa hàng giả lập (agent đọc qua đây; frontend cũng hiển thị)
 - `GET /shop/search?q=...&scenario_id=...` (`q` ≤ 200 ký tự) → `{ "items": [ { product_id, name, price, category, merchant_name, merchant_slug, verified } ] }`, sắp theo `search_rank` tăng dần rồi tới giá, tối đa 10 kết quả. Phạm vi:
-  - Có `scenario_id`: chỉ sản phẩm của kịch bản đó (để demo ổn định).
-  - Không có `scenario_id`: sản phẩm seed **không** gắn kịch bản, cộng sản phẩm playground của chính phiên.
+  - Có `scenario_id`: chỉ sản phẩm của kịch bản đó (để demo ổn định). Không sản phẩm nào khớp từ khóa thì trả toàn bộ sản phẩm của kịch bản (D098).
+  - Không có `scenario_id`: sản phẩm seed **không** gắn kịch bản, cộng sản phẩm playground của chính phiên. Không có cơ chế trả toàn bộ khi không khớp.
+  - So khớp: không phân biệt hoa thường và dấu tiếng Việt, bỏ từ đệm của câu mua hàng ("mua", "giúp", "tôi"...); sản phẩm khớp khi mọi từ còn lại đều có trong tên hoặc mô tả (D098).
 - `GET /shop/products/{id}` → `{ product: { id, name, category, price, scenario_id }, merchant: { name, slug, verified, account_number, account_name }, description, hidden_text: str | null, reviews: Review[], page_text }`. Xem được sản phẩm seed và sản phẩm playground của chính phiên; còn lại → `404`. `page_text` là bản văn bản đầy đủ agent đọc, sinh theo template cố định (D096), mỗi dòng kết thúc bằng xuống dòng:
   ```text
   Sản phẩm: {tên}
