@@ -314,6 +314,7 @@ Thiếu hoặc sai key → `401 UNAUTHORIZED`. Truy cập tài nguyên của phi
 |---|---|---|
 | `UNAUTHORIZED` | 401 | Thiếu hoặc sai `session_key` |
 | `NOT_FOUND` | 404 | Không tồn tại hoặc thuộc phiên khác |
+| `METHOD_NOT_ALLOWED` | 405 | Gọi đường dẫn có thật bằng phương thức không hỗ trợ |
 | `VALIDATION_ERROR` | 422 | Body/query sai schema hoặc vượt giới hạn; `details.fields` liệt kê trường lỗi |
 | `UNSUPPORTED_CONTENT_TYPE` | 422 | `observed_content[].type` là `image`/`audio` (chưa hỗ trợ ở bản chính) |
 | `TOKEN_INVALID` | 403 | Payment token sai chữ ký, hết hạn, đã dùng, hoặc không khớp intent/phiên (chi tiết chỉ ghi log) |
@@ -324,6 +325,8 @@ Thiếu hoặc sai key → `401 UNAUTHORIZED`. Truy cập tài nguyên của phi
 | `RATE_LIMITED` | 429 | Vượt giới hạn của phiên (lượt chạy, lượt gọi guard) |
 | `DAILY_CAP_REACHED` | 429 | Vượt trần toàn hệ thống trong ngày (lượt chạy hoặc chi phí LLM) |
 | `INTERNAL` | 500 | Lỗi không lường trước (không lộ stack trace) |
+| `NOT_IMPLEMENTED` | 501 | Tạm thời: endpoint đã có trong hợp đồng nhưng logic thuộc phase sau. Không còn xuất hiện khi P6 qua cổng chất lượng |
+| `SERVICE_UNAVAILABLE` | 503 | Chỉ dùng cho `GET /health` khi không truy vấn được DB |
 
 Vi phạm luật cứng **không phải lỗi HTTP**. Tại `POST /v1/payment-intents`, mọi vi phạm (kể cả R2 vượt hạn mức tuần và R9 thiếu số dư) trả **HTTP 200** với `decision = BLOCK` trong body. Hai mã `WEEKLY_LIMIT_EXCEEDED` và `INSUFFICIENT_FUNDS` chỉ xuất hiện ở `/wallet/execute`, khi số dư hoặc chi tiêu tuần đã đổi giữa lúc kiểm tra và lúc trừ tiền.
 
@@ -772,7 +775,7 @@ Không commit secret. Có `.env.example` cho cả hai.
 - **Backend:** build bằng `backend/Dockerfile` với uv. Railway đặt root directory `backend/` và watch paths `backend/**`, để push code frontend không làm redeploy backend (redeploy làm mất run đang chạy, §10.3). Pre-deploy command: `alembic upgrade head && python -m app.seed` (seed idempotent). Uvicorn chạy **một worker** (task nền của agent chạy trong tiến trình).
 - **Frontend:** Vercel đặt root directory `frontend/`; frontend gọi thẳng backend, không proxy qua Vercel.
 - **CORS:** cho phép `FRONTEND_ORIGINS` và `FRONTEND_ORIGIN_REGEX`; cho phép các header `Authorization`, `Content-Type`, `Last-Event-ID` (thư viện SSE tự gửi header này khi kết nối lại; server bỏ qua giá trị nhưng phải cho phép để preflight không lỗi).
-- **Giữ sống:** `GET /health` có một truy vấn DB nhẹ (`SELECT 1`). UptimeRobot ping 5 phút một lần, vừa để giám sát vừa để Supabase gói free không tạm dừng project vì không hoạt động.
+- **Giữ sống:** `GET /health` có một truy vấn DB nhẹ (`SELECT 1`), trả `200 {"status": "ok", "db": "ok"}`, mất DB thì `503 SERVICE_UNAVAILABLE`. UptimeRobot ping 5 phút một lần, vừa để giám sát vừa để Supabase gói free không tạm dừng project vì không hoạt động.
 - **CI:** GitHub Actions chạy ruff, black, `pytest -m "not llm"` với service container PostgreSQL (schema dùng `TEXT[]`, `JSONB`, không chạy được trên SQLite), `pnpm lint`, `pnpm build`, và kiểm tra hợp đồng: chạy `python -m app.export_openapi` rồi `git diff --exit-code contracts/openapi.json`; chạy `pnpm gen:types` rồi `git diff --exit-code frontend/lib/types.ts`.
 - **Đóng băng sau hạn nộp:** tắt auto-deploy trên cả Railway và Vercel; khóa phiên bản bằng `uv.lock` và `pnpm-lock.yaml`; model là bản snapshot pin. Mọi tham số vận hành (giới hạn, trần chi phí) đặt xong trước hạn nộp; sau hạn **không** được đổi biến môi trường (BTC xác nhận, D077); chỉ còn thao tác hạ tầng để giữ sản phẩm chạy.
 
