@@ -21,8 +21,8 @@ COPY . .
 RUN useradd --create-home --uid 10001 app && chown -R app:app /app
 USER app
 
-EXPOSE 8000
+EXPOSE 8080
 
 # One worker: agent runs are background tasks inside this process (SPEC §10.3).
 # --proxy-headers: Railway terminates TLS in front of the container.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]

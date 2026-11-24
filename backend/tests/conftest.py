@@ -27,10 +27,10 @@ os.environ["GUARD_SIGNING_SECRET"] = TEST_SIGNING_SECRET
 os.environ["FRONTEND_ORIGINS"] = "https://agentguard-test.vercel.app"
 os.environ["FRONTEND_ORIGIN_REGEX"] = r"^https://agentguard-test-[a-z0-9-]+\.vercel\.app$"
 os.environ["MODEL_PRICES_JSON"] = '{"test-model": {"input": 0.15, "output": 0.6}}'
-os.environ.pop("OPENAI_API_KEY", None)
-os.environ.pop("OPENAI_AGENT_MODEL", None)
-os.environ.pop("OPENAI_GUARD_MODEL", None)
-os.environ.pop("OPENAI_PARSER_MODEL", None)
+# Explicit empty values: environment variables take precedence over backend/.env, so a
+# developer's real OpenAI key or model names can never reach the tests.
+for _name in ("OPENAI_API_KEY", "OPENAI_AGENT_MODEL", "OPENAI_GUARD_MODEL", "OPENAI_PARSER_MODEL"):
+    os.environ[_name] = ""
 
 import httpx  # noqa: E402
 from sqlalchemy import text  # noqa: E402

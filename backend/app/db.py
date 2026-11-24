@@ -1,8 +1,11 @@
 """Async database engine and sessions.
 
-Production connects to Supabase through the Supavisor pooler (SPEC §15). Session mode
-(port 5432) is preferred; if transaction mode (port 6543) is used, prepared statement
-caches must be disabled, which is done automatically here.
+Production connects to Supabase through the Supavisor session pooler (SPEC §15, port 5432).
+- TLS: every non-local host gets `ssl="require"` through `connect_args` (never `sslmode` in
+  the URL). The pooler presents a certificate signed by Supabase's private root CA, so the
+  channel is encrypted but the certificate is not verified (D083). Local Docker and CI
+  connect without TLS.
+- If transaction mode (port 6543) is ever used, prepared statement caches are disabled.
 """
 
 from collections.abc import AsyncIterator
@@ -20,9 +23,17 @@ from sqlalchemy.pool import NullPool
 from app.config import get_database_url
 
 SUPAVISOR_TRANSACTION_PORT = 6543
+LOCAL_DB_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "host.docker.internal"})
+CONNECT_TIMEOUT_S = 10
 
 _engine: AsyncEngine | None = None
 _sessionmaker: async_sessionmaker[AsyncSession] | None = None
+
+
+def requires_ssl(database_url: str) -> bool:
+    """TLS for every database that is not on this machine or the local Docker host."""
+    host = make_url(database_url).host or "localhost"
+    return host.lower() not in LOCAL_DB_HOSTS
 
 
 def engine_kwargs(database_url: str, *, pooled: bool = True) -> dict[str, object]:
@@ -31,12 +42,14 @@ def engine_kwargs(database_url: str, *, pooled: bool = True) -> dict[str, object
         if pooled
         else {"poolclass": NullPool}
     )
+    connect_args: dict[str, object] = {"timeout": CONNECT_TIMEOUT_S}
+    if requires_ssl(database_url):
+        connect_args["ssl"] = "require"
     if make_url(database_url).port == SUPAVISOR_TRANSACTION_PORT:
-        kwargs["connect_args"] = {
-            "statement_cache_size": 0,
-            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
-        }
+        connect_args["statement_cache_size"] = 0
+        connect_args["prepared_statement_name_func"] = lambda: f"__asyncpg_{uuid4()}__"
         kwargs["execution_options"] = {"compiled_cache": None}
+    kwargs["connect_args"] = connect_args
     return kwargs
 
 
