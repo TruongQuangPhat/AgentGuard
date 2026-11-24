@@ -139,6 +139,7 @@ Yêu cầu:
 - [ ] Log không chứa `session_key`, header `Authorization` hay API key.
 - [ ] Không có secret trong repo: `.env` nằm trong `.gitignore`, có `.env.example` cho backend và frontend.
 - [ ] CI xanh.
+- [ ] Sau khi merge `p0-bootstrap` vào `main`: Người A đặt Watch Paths `/backend/**` trên dashboard Railway, Claude Code xác nhận qua Railway API (chỉ đọc) rằng `watchPatterns = ["/backend/**"]`, builder Dockerfile, pre-deploy và healthcheck đúng như SPEC §15 (D087).
 - [ ] Người B xác nhận hợp đồng v1 trong pull request; ghi thêm một dòng DECISIONS "Người B xác nhận hợp đồng v1 và các dòng <danh sách>" (không đổi nhãn từng dòng).
 
 **Prompt gợi ý:** dùng mẫu §2.5 với các mục SPEC §3, §5, §6, §7, §8, §15, §16. Bổ sung: "Chỉ tạo khung và schema, chưa cài logic AgentGuard, agent, shop."
@@ -356,6 +357,7 @@ Yêu cầu:
 - Sửa lỗi; dọn log; kiểm tra không có secret và log không chứa `session_key` hay payment token; kiểm tra CORS trên bản preview của Vercel.
 - Đặt UptimeRobot ping `/health` (có truy vấn DB) 5 phút một lần; xác nhận backend không "ngủ" và Supabase không bị tạm dừng.
 - Chốt giá trị các giới hạn và trần chi phí trên bản deploy (sau hạn nộp không được đổi, D077).
+- Bật xác minh đầy đủ chứng chỉ TLS tới Supabase: đưa CA công khai của Supabase (tải từ dashboard, Database Settings → SSL Configuration) vào repo, cấu hình `verify-full` trong `backend/app/db.py`, kiểm tra CA khớp chuỗi chứng chỉ của session pooler, cập nhật D083. Phải xong trước khi bắt đầu P7 (D088).
 
 **Sản phẩm bàn giao:** báo cáo eval cuối trong `evals/reports/`; bảng số liệu cho slide.
 
@@ -364,6 +366,7 @@ Yêu cầu:
 - [ ] Không lỗi nghiêm trọng trong checklist L6.
 - [ ] Giám sát uptime hoạt động.
 - [ ] Giới hạn lượt và trần chi phí đã chốt trên bản deploy.
+- [ ] Kết nối tới Supabase xác minh đầy đủ chứng chỉ (`verify-full` với CA của Supabase), test và bản deploy đều qua.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §9.5, §12. Bổ sung: "Không thêm tính năng. Chỉ sửa lỗi, tinh chỉnh prompt/ngưỡng, mở rộng eval."
 
