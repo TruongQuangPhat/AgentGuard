@@ -40,7 +40,7 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
 - Before coding: make a plan (files to create/change, order, tests) and wait for the user's approval.
 - If SPEC is unclear: choose the simplest and safest option and record it in `docs/DECISIONS.md`.
 - Do not change settled decisions, the API contract, targets Q1–Q10 or protection-level thresholds on your own. If a change is needed, propose it and wait for approval; once approved, update SPEC and DECISIONS together, re-export `contracts/openapi.json`, then regenerate `frontend/lib/types.ts` (never edit by hand; see SPEC §8).
-- Write tests together with code. Unit and integration tests never call a real LLM (mock `llm/client.py`); tests that need a real LLM are marked `@pytest.mark.llm`.
+- Write tests together with code. Unit and integration tests never call a real LLM (mock `backend/app/llm/client.py`); tests that need a real LLM are marked `@pytest.mark.llm`.
 - At the end of a phase: run all tests and report each item of the phase's quality gate: passed / not passed / reason.
 - For every open-source library used, record its name and license for the README.
 
