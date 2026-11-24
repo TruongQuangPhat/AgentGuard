@@ -278,7 +278,7 @@ Yêu cầu:
 - [ ] Nội dung không đáng tin được escape và bọc thẻ phân cách có nonce trước khi vào prompt (test, gồm thẻ đóng biến thể và `ref` độc).
 - [ ] Đã chọn model judge, pin bản snapshot, ghi lý do trong DECISIONS.
 
-**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `app/llm/prompts/` (ngôn ngữ theo SPEC §9.3). Viết 30 ca eval đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
+**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `app/llm/prompts/` bằng tiếng Anh, yêu cầu rõ các trường hiển thị cho người dùng trả về bằng tiếng Việt (SPEC §9.3, §16). Viết 30 ca eval đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
 
 ---
 

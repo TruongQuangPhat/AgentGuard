@@ -29,8 +29,8 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
 11. Never commit secrets. Never log API keys, session_key (including the `Authorization` header) or payment tokens.
 
 ## Language
-- English: this file, all code (identifiers, files, folders, tables, columns, enums, error codes, comments, docstrings, logs, test names, eval case metadata), README, commit messages, branch names, tags, PR titles and descriptions, issues.
-- System prompts sent to LLMs: Vietnamese or English (unless SPEC fixes the language for a specific prompt).
+- English: this file, all code (identifiers, files, folders, tables, columns, enums, error codes, comments, docstrings, logs, test names, system prompts sent to LLMs (judge, agent, parser), eval case metadata), README, commit messages, branch names, tags, PR titles and descriptions, issues.
+- Every system prompt must explicitly require Vietnamese for user-facing fields: `reasons`, `user_message`, mandate draft `notes`, `thinking`, `final_message`. `label_vi` comes from Vietnamese templates in code.
 - Vietnamese: all documents in `docs/` (technical identifiers inside them stay in English); everything end users see (UI strings, display labels in `frontend/lib/labels.ts` and its backend counterpart, `error.message`, AgentGuard `reasons` and `user_message`, SSE `label_vi`); every report, plan and question addressed to the user in conversation.
 - Simulated data content (products, descriptions, reviews, injected text in scenarios and eval cases): Vietnamese or English, depending on the scenario.
 - Full rule: SPEC §16.
