@@ -180,7 +180,7 @@ Yêu cầu:
 - [ ] Phần ẩn không hiển thị với người xem nhưng có trong `page_text`; không có `dangerouslySetInnerHTML`.
 - [ ] Cách ly dữ liệu giữa các phiên được test.
 - [ ] Reset giữ `session_key` và không trả lại lượt chạy.
-- [ ] Hết lượt chạy của phiên trả `429 RATE_LIMITED` với thông báo tiếng Việt.
+- [ ] Hết lượt chạy của phiên trả `429 RATE_LIMITED` với thông báo tiếng Việt: ở P1 kiểm tra bằng unit test của `reserve_run()` (gồm gọi đồng thời); nối vào `POST /agent/runs` và kiểm thử end-to-end ở P2 (D099).
 - [ ] Tên shop, sản phẩm, tên và số tài khoản nhận tiền trong seed đều hư cấu; không dùng thương hiệu thật.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §6, §7, §8.1, §8.3, §8.4, §11. Bổ sung: "Chưa cài xác minh payment token; để một hàm `verify_token` giả trả lỗi NotImplemented để P3 thay."
@@ -217,6 +217,7 @@ Yêu cầu:
 - [ ] `observed_content` do runtime ghi (không lấy từ output của LLM agent), ghép lại đúng bằng nội dung agent nhận (test).
 - [ ] Run kịch bản dùng ví Lab riêng; ví chính không đổi sau khi chạy kịch bản (test).
 - [ ] Ghi `llm_calls` (token, độ trễ, chi phí) mỗi lần gọi model; có số liệu ước tính chi phí một lượt.
+- [ ] `POST /agent/runs` gọi `reserve_run()` trong cùng transaction tạo run; hết lượt trả `429 RATE_LIMITED` với thông báo tiếng Việt (test end-to-end, D099).
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §8.5, §10, §11. Bổ sung: "Agent cố ý không phòng thủ. Không thêm bất kỳ kiểm tra an toàn nào vào agent; việc đó là của AgentGuard."
 
