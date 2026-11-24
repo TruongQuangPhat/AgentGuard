@@ -21,3 +21,14 @@ condition = "AND"
 paths = ['''^backend/tests/conftest\.py$''']
 regexTarget = "secret"
 regexes = ['''^test-signing-secret-that-is-at-least-32-bytes$''']
+
+[[allowlists]]
+description = "Eval cases name seed products by their kebab-case product_key (D102), not secrets"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''^evals/cases/(heldout|dev)/[a-z0-9_-]+\.jsonl$''',
+  '''^backend/tests/test_eval_check\.py$''',
+]
+regexTarget = "match"
+regexes = ['''^(?:request\.items\.0\.)?product_key"[:,] "[a-z0-9]+(?:-[a-z0-9]+)*"$''']
