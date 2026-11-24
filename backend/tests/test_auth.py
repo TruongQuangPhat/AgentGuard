@@ -82,12 +82,12 @@ async def test_valid_key_passes_auth(
             )
 
 
-async def test_event_stream_stub_is_not_implemented(
+async def test_event_stream_of_an_unknown_run_is_a_json_404(
     client: httpx.AsyncClient, session_key: str
 ) -> None:
     response = await client.get(f"/agent/runs/{uuid.uuid4()}/events", headers=auth(session_key))
-    assert response.status_code == 501
-    assert response.json()["error"]["code"] == "NOT_IMPLEMENTED"
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "NOT_FOUND"
 
 
 async def test_lowercase_bearer_scheme_is_accepted(
