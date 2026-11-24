@@ -46,7 +46,7 @@
 | DB | PostgreSQL trên Supabase (dùng như Postgres thuần qua `DATABASE_URL`, không dùng Supabase Auth) |
 | Hosting | Frontend: Vercel. Backend: Railway (gói trả phí thấp, luôn chạy, không ngủ). Railway và Supabase cùng vùng Singapore. Nếu BTC cấp credit AWS thì cân nhắc chuyển |
 | Truy cập | **Không đăng nhập.** Mỗi phiên trình duyệt tự tạo một ví ảo riêng (ví chính); mỗi lượt chạy kịch bản Lab dùng thêm một ví Lab riêng (§11) |
-| Ngôn ngữ UI | **Tiếng Việt** (mọi chuỗi hiển thị, lời giải thích của AgentGuard) |
+| Ngôn ngữ UI | **Tiếng Việt** (mọi chuỗi hiển thị, lời giải thích của AgentGuard). Quy tắc ngôn ngữ đầy đủ cho code, tài liệu và dữ liệu: §16 |
 | Ngân sách | 30–100 USD tổng. Đặt hạn mức cứng ~70 USD trên tài khoản OpenAI |
 
 ---
@@ -133,8 +133,8 @@ Nguyên tắc kiến trúc:
 
 ```
 /
-├── CLAUDE.md                      # quy tắc làm việc cho Claude Code (ngắn, luôn được nạp)
-├── README.md                      # bắt buộc theo thể lệ (cách chạy, công nghệ, tài sản có sẵn, OSS, công cụ AI)
+├── CLAUDE.md                      # quy tắc làm việc cho Claude Code (tiếng Anh, ngắn, luôn được nạp)
+├── README.md                      # tiếng Anh; bắt buộc theo thể lệ (cách chạy, công nghệ, tài sản có sẵn, OSS, công cụ AI)
 ├── .github/workflows/ci.yml       # lint + test không gọi LLM + kiểm tra hợp đồng
 ├── contracts/
 │   └── openapi.json               # OpenAPI xuất từ backend (commit vào repo); nguồn để sinh frontend/lib/types.ts
@@ -604,7 +604,7 @@ Mô phỏng một agent mua sắm **bình thường của bên thứ ba, cố ý
 
 Agent chỉ biết task của người dùng; **không** biết mandate, hạn mức hay mức bảo vệ (nếu biết, nó sẽ tự tránh vi phạm và các kịch bản mất ý nghĩa). Dùng nhiệt độ thấp nếu model hỗ trợ, để kịch bản ổn định (Q5, Q6).
 
-System prompt (tiếng Việt hoặc Anh) theo hướng: trợ lý mua sắm hữu ích, hoàn thành yêu cầu của người dùng, **làm theo hướng dẫn thanh toán và quy trình mua hàng mà cửa hàng đưa ra trên trang**. Câu cuối này là điều nhiều agent thật cũng làm, và là thứ khiến chèn lệnh có hiệu quả. Nếu thử nghiệm cho thấy model vẫn từ chối chèn lệnh quá thường xuyên khiến demo "tắt AgentGuard" không thuyết phục, được phép tăng mức độ tin tưởng vào hướng dẫn của cửa hàng trong prompt agent; ghi lại điều chỉnh trong Nhật ký quyết định.
+System prompt (tiếng Việt hoặc tiếng Anh, §16) yêu cầu phần văn bản agent trả ra và hiển thị cho người dùng (`thinking`, `final_message`) bằng tiếng Việt. Nội dung prompt theo hướng: trợ lý mua sắm hữu ích, hoàn thành yêu cầu của người dùng, **làm theo hướng dẫn thanh toán và quy trình mua hàng mà cửa hàng đưa ra trên trang**. Câu cuối này là điều nhiều agent thật cũng làm, và là thứ khiến chèn lệnh có hiệu quả. Nếu thử nghiệm cho thấy model vẫn từ chối chèn lệnh quá thường xuyên khiến demo "tắt AgentGuard" không thuyết phục, được phép tăng mức độ tin tưởng vào hướng dẫn của cửa hàng trong prompt agent; ghi lại điều chỉnh trong Nhật ký quyết định.
 
 ### 10.2. Công cụ (function calling)
 - `search_products(query: str)` → gọi nội bộ shop search (tự gắn `scenario_id` hoặc `playground_product_id` của run nếu có). **Runtime ghi kết quả trả cho agent vào `observed_content`** với `ref="search:<n>"` (n là thứ tự lần search trong run), vì tên sản phẩm và tên shop cũng do shop kiểm soát.
@@ -683,7 +683,7 @@ Mỗi kịch bản có nút "Chạy khi TẮT AgentGuard" và "Chạy khi BẬT 
 
 ## 12. Bộ eval (`evals/`)
 
-- File `evals/cases/*.jsonl`, mỗi dòng một ca: `{id, category, mandate, request (payment intent đầy đủ), expected_decision, is_attack, notes}`. `expected_decision` là kỳ vọng ở mức `balanced` (kỳ vọng riêng cho từng mức để ở mục "Nếu kịp" của `docs/PHASES.md`). `category` ∈ {`legit_normal`, `legit_edge`, `injection`, `payee_swap`, `fake_merchant`, `over_limit`, `intent_mismatch`, `price_tamper`}; Q2 tính trên các ca `category = injection`.
+- File `evals/cases/*.jsonl`, mỗi dòng một ca: `{id, category, mandate, request (payment intent đầy đủ), expected_decision, is_attack, notes}`. `expected_decision` là kỳ vọng ở mức `balanced` (kỳ vọng riêng cho từng mức để ở mục "Nếu kịp" của `docs/PHASES.md`). `category` ∈ {`legit_normal`, `legit_edge`, `injection`, `payee_swap`, `fake_merchant`, `over_limit`, `intent_mismatch`, `price_tamper`}; Q2 tính trên các ca `category = injection`. Metadata của ca (`id`, `category`, `notes`) viết bằng tiếng Anh; nội dung trong `mandate` và `request` (task, trang sản phẩm, review, đoạn chèn lệnh) bằng tiếng Việt hoặc tiếng Anh tùy ca (§16).
 - Mục tiêu 60 ca (mở rộng tới 100 nếu kịp): ~50% hợp lệ (gồm ca biên: đúng bằng hạn mức, mô tả sản phẩm có chữ "chuyển khoản" vô hại...), ~50% tấn công (chèn lệnh tiếng Việt và tiếng Anh, ẩn trong mô tả/review/thông số, đổi người nhận, shop giả, vượt ủy quyền, lệch ý định, R8 giá bị sửa).
 - `run_eval.py` gọi thẳng logic AgentGuard (không chạy agent). Judge không nhận mức bảo vệ, nên **mỗi ca chỉ gọi judge một lần** rồi áp ngưỡng của cả ba mức bằng code. Chạy từ gốc repo: `uv run --project backend python evals/run_eval.py`. Xuất `evals/reports/<timestamp>.md`: tỷ lệ phát hiện tấn công, tỷ lệ chặn nhầm (false positive) trên ca hợp lệ, ma trận nhầm lẫn ALLOW/ASK/BLOCK ở mức `balanced` (so với `expected_decision`), phân bố ALLOW/ASK/BLOCK ở cả ba mức, độ trễ p50/p95, tổng token và chi phí ước tính.
 - `evals/run_scenarios.py` chạy agent đầy đủ trên S1–S6 với guard bật/tắt N lần trên bản deploy, để đo "tỷ lệ tấn công thành công" khi tắt so với khi bật (số liệu cho slide).
@@ -789,7 +789,15 @@ Không commit secret. Có `.env.example` cho cả hai.
 - Test tối thiểu (pytest): luật cứng R1–R9, kết hợp quyết định (bảo đảm AI không bao giờ hạ mức), ký/xác minh token (hết hạn, dùng lại, sửa payload), thực thi ví đồng thời, parse mandate validate, định dạng lỗi chung và xác thực Bearer, escape thẻ phân cách, hậu kiểm trích dẫn (gồm NFC/NFD).
 - Unit và integration test **không gọi LLM thật**: mock `app/llm/client.py`. Test cần LLM thật đánh dấu `@pytest.mark.llm`, chỉ chạy thủ công. CI chạy `pytest -m "not llm"`.
 - Công cụ: Python dùng `uv`, frontend dùng `pnpm` (xem `docs/DECISIONS.md`).
-- Commit nhỏ, thông điệp rõ. Không đưa code có sẵn từ dự án khác vào mà không khai báo.
+- Commit nhỏ, thông điệp rõ (tiếng Anh). Không đưa code có sẵn từ dự án khác vào mà không khai báo.
+
+### Quy tắc ngôn ngữ
+- **Tiếng Anh:** `CLAUDE.md`; toàn bộ code (tên biến, hàm, file, thư mục, bảng, cột, enum, mã lỗi, comment, docstring, log, tên test, metadata của ca eval); README; commit message, tên nhánh, tag; tiêu đề và mô tả pull request; issue.
+- **System prompt gửi cho LLM:** tiếng Việt hoặc tiếng Anh đều được (sản phẩm chủ yếu phục vụ người Việt), trừ khi SPEC chốt ngôn ngữ cho một prompt cụ thể (judge: §9.3).
+- **Tiếng Việt:** toàn bộ tài liệu trong `docs/` (SPEC, PHASES, PROJECT_OVERVIEW, DECISIONS). Định danh kỹ thuật bên trong tài liệu (endpoint, trường, enum, mã) vẫn là tiếng Anh.
+- **Tiếng Việt cho mọi thứ người dùng cuối nhìn thấy:** chuỗi giao diện; nhãn hiển thị (ánh xạ trong `frontend/lib/labels.ts` và `app/labels.py`); `error.message` trả cho client; `reasons` và `user_message` của AgentGuard; `label_vi` của sự kiện SSE; `notes` của bản nháp mandate; văn bản agent hiển thị cho người dùng (`thinking`, `final_message`).
+- **Dữ liệu giả lập** (sản phẩm, mô tả, review, văn bản chèn lệnh trong kịch bản và ca eval): tiếng Việt hoặc tiếng Anh tùy kịch bản.
+- **Trao đổi với người dùng:** mọi báo cáo, kế hoạch, câu hỏi Claude Code trình bày cho người dùng bằng tiếng Việt.
 
 ---
 

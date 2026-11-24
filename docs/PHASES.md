@@ -64,7 +64,8 @@ P9 (vận hành 4–11/12) và chung kết 11/12 không hiển thị trong sơ �
 
 ### 2.2. Git
 - `main` luôn ở trạng thái chạy được và tự deploy.
-- Mỗi phase một nhánh `p<N>-<tên-ngắn>`, ví dụ `p3-guard-core`. Merge vào `main` qua pull request khi qua cổng chất lượng.
+- Mỗi phase một nhánh `p<N>-<short-name>` (tên tiếng Anh), ví dụ `p3-guard-core`. Merge vào `main` qua pull request khi qua cổng chất lượng.
+- Commit message, tên nhánh, tag, tiêu đề và mô tả pull request, issue viết bằng tiếng Anh (quy tắc ngôn ngữ ở SPEC §16).
 - Gắn tag `p<N>-done` sau khi merge.
 - Hai người làm song song (P1 với P2, P4 với P5) chỉ sửa đúng phần thư mục của mình; phần dùng chung (schemas backend) đổi qua PR nhỏ riêng và báo nhau; trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 
@@ -277,7 +278,7 @@ Yêu cầu:
 - [ ] Nội dung không đáng tin được escape và bọc thẻ phân cách có nonce trước khi vào prompt (test, gồm thẻ đóng biến thể và `ref` độc).
 - [ ] Đã chọn model judge, pin bản snapshot, ghi lý do trong DECISIONS.
 
-**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `app/llm/prompts/`. Viết 30 ca eval đa dạng, bằng cả tiếng Việt và tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
+**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `app/llm/prompts/` (ngôn ngữ theo SPEC §9.3). Viết 30 ca eval đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
 
 ---
 
@@ -374,7 +375,7 @@ Yêu cầu:
 **Phụ trách:** A + B · **Thời gian:** 2–3/12
 
 **Việc cần làm**
-- README theo thể lệ: giới thiệu, cách chạy local, công nghệ, Tài sản có sẵn, thư viện mã nguồn mở và giấy phép, công cụ AI đã dùng (OpenAI, Claude Code...), nguồn và tính chất dữ liệu giả lập, link sản phẩm, ví dụ curl gọi AgentGuard API bằng `session_key`.
+- README (tiếng Anh, theo SPEC §16) theo thể lệ: giới thiệu, cách chạy local, công nghệ, Tài sản có sẵn, thư viện mã nguồn mở và giấy phép, công cụ AI đã dùng (OpenAI, Claude Code...), nguồn và tính chất dữ liệu giả lập, link sản phẩm, ví dụ curl gọi AgentGuard API bằng `session_key`.
 - Hướng dẫn sử dụng 1 trang A4 (PDF): link, 3 bước thử nhanh, link tài liệu API.
 - Slide ≤ 10 trang (PDF) theo dàn ý trong `docs/PROJECT_OVERVIEW.md`, dùng số liệu P7.
 - Video ≤ 3 phút (MP4) quay sản phẩm chạy thật trên bản deploy.
