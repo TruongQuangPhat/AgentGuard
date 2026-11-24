@@ -10,7 +10,7 @@
 # Dashboard: Settings > Source
 #   Root Directory        = /backend
 #   Branch                = main (auto-deploy on)
-#   Watch Paths           = /backend/**
+#   Watch Paths           = (empty: every push to main redeploys the backend, D095)
 # Dashboard: Settings > Build
 #   Builder               = Dockerfile
 #   Dockerfile Path       = /backend/Dockerfile
@@ -28,7 +28,6 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "/backend/Dockerfile"
-watchPatterns = ["/backend/**"]
 
 [deploy]
 preDeployCommand = ["sh scripts/predeploy.sh"]

@@ -70,6 +70,7 @@ Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trướ
 - Mỗi phase một nhánh `p<N>-<short-name>` (tên tiếng Anh), ví dụ `p3-guard-core`. Merge vào `main` qua pull request khi qua cổng chất lượng.
 - Commit message, tên nhánh, tag, tiêu đề và mô tả pull request, issue viết bằng tiếng Anh (quy tắc ngôn ngữ ở SPEC §16).
 - Gắn tag `p<N>-done` sau khi merge.
+- **Bắt buộc sau mỗi lần merge hoặc push vào `main`** (D095): kiểm tra Railway tạo bản deploy mới cho **đúng commit đó** (không `SKIPPED`, không `FAILED`) và `SUCCESS`, `GET /health` trả 200; Vercel production deploy đúng commit đó và trang `https://agentguard-lovat.vercel.app` tải được, hiện số dư. Có sai lệch thì xử lý trước khi làm việc khác.
 - Người A tự duyệt pull request của mỗi phase (D093). Dữ liệu do Claude Code soạn (seed, ca eval, nội dung slide) phải được Người A đọc và duyệt trước khi merge.
 - Mọi thay đổi hợp đồng: trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 
@@ -122,7 +123,7 @@ Yêu cầu:
 - **Người A:** Pydantic schemas cho **toàn bộ** hợp đồng v1 ở SPEC §8, gồm `RunEvent` và `data` của từng loại sự kiện SSE (chưa cần cài logic), để Swagger hiển thị hợp đồng đầy đủ với security scheme Bearer.
 - **Người A:** lệnh `python -m app.export_openapi` ghi `contracts/openapi.json` (key sắp xếp, ổn định); commit file này để frontend sinh types mà không cần backend đang chạy.
 - **Người A:** CI GitHub Actions: ruff, black, `pytest -m "not llm"` với service container PostgreSQL; bước kiểm tra `contracts/openapi.json` khớp backend (xuất lại rồi `git diff --exit-code`); test bảo đảm chỉ `backend/app/llm/client.py` import thư viện `openai`. Khi đã có frontend thì thêm `pnpm lint`, `pnpm build` và bước kiểm tra `frontend/lib/types.ts` khớp `contracts/openapi.json`.
-- **Người A:** deploy backend lên Railway (Dockerfile, pre-deploy `alembic upgrade head && python -m app.seed`, watch paths `backend/**`, một worker) và DB Supabase, cùng vùng Singapore; cấu hình CORS (`FRONTEND_ORIGINS` + `FRONTEND_ORIGIN_REGEX`) và biến môi trường. Người A tự tạo tài khoản và cấu hình dashboard; Claude Code chạy Railway CLI sau khi Người A đăng nhập.
+- **Người A:** deploy backend lên Railway (Dockerfile, pre-deploy `alembic upgrade head && python -m app.seed`, không đặt Watch Paths (D095), một worker) và DB Supabase, cùng vùng Singapore; cấu hình CORS (`FRONTEND_ORIGINS` + `FRONTEND_ORIGIN_REGEX`) và biến môi trường. Người A tự tạo tài khoản và cấu hình dashboard; Claude Code chạy Railway CLI sau khi Người A đăng nhập.
 - **Người A, frontend:** Next.js (bản stable mới nhất mà shadcn/ui hỗ trợ chính thức lúc cài; ghi phiên bản cụ thể vào DECISIONS) + Tailwind + shadcn/ui; `frontend/lib/api.ts` (gắn header Bearer); `frontend/lib/session.ts` (tạo và lưu session_key trong localStorage); `frontend/lib/types.ts` sinh bằng `pnpm gen:types` (openapi-typescript) từ `contracts/openapi.json`; `frontend/lib/labels.ts`; trang chủ hiển thị số dư; deploy Vercel.
 - **Người A:** **định dạng file seed** (file mẫu trong `backend/app/seed/data/` cho merchant, sản phẩm, review và định nghĩa kịch bản, mô tả từng trường ở `docs/SEED_GUIDE.md`, lệnh `python -m app.seed --check`).
 - **Người A:** tự duyệt hợp đồng v1 trong pull request `p0-bootstrap` → `main` (D093 thay quy trình D073).
@@ -145,7 +146,7 @@ Yêu cầu:
 - [ ] Log không chứa `session_key`, header `Authorization` hay API key.
 - [ ] Không có secret trong repo: `.env` nằm trong `.gitignore`, có `.env.example` cho backend và frontend.
 - [ ] CI xanh.
-- [ ] Sau khi merge `p0-bootstrap` vào `main`: Người A đặt Watch Paths `/backend/**` trên dashboard Railway, Claude Code xác nhận qua Railway API (chỉ đọc) rằng `watchPatterns = ["/backend/**"]`, builder Dockerfile, pre-deploy và healthcheck đúng như SPEC §15 (D087).
+- [ ] Sau khi merge `p0-bootstrap` vào `main`: Claude Code xác nhận qua Railway API (chỉ đọc) rằng `watchPatterns` rỗng (D095), Dockerfile path, pre-deploy và healthcheck đúng như SPEC §15 (D087); Railway và Vercel đều deploy đúng merge commit (kiểm tra sau merge ở §2.2).
 - [ ] Định dạng file seed có file mẫu, mô tả trường (`docs/SEED_GUIDE.md`) và lệnh kiểm tra.
 - [ ] Người A duyệt hợp đồng v1 trong pull request `p0-bootstrap` → `main` rồi merge (D093).
 
