@@ -78,6 +78,12 @@ class Settings(DatabaseSettings):
     global_daily_run_cap: int = Field(default=150, ge=0)
     daily_usd_cap: Decimal = Field(default=Decimal(5), ge=0)
     agent_max_steps: int = Field(default=8, ge=1)
+    # D110: per model call and per run; the run budget excludes waiting for approval.
+    agent_llm_timeout_s: float = Field(default=20.0, gt=0)
+    agent_run_timeout_s: float = Field(default=90.0, gt=0)
+    # D107: empty = parameter not sent (a model that rejects temperature).
+    agent_temperature: float | None = Field(default=0.0, ge=0, le=2)
+    agent_reasoning_effort: str | None = "none"
     judge_on_hard_block: bool = True
     judge_timeout_s: float = Field(default=10.0, gt=0)
     judge_total_budget_s: float = Field(default=15.0, gt=0)
@@ -93,6 +99,13 @@ class Settings(DatabaseSettings):
     @field_validator("frontend_origin_regex", mode="before")
     @classmethod
     def _empty_regex_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("agent_temperature", "agent_reasoning_effort", mode="before")
+    @classmethod
+    def _empty_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value

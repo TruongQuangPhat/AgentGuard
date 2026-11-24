@@ -20,6 +20,7 @@ SPEC_TABLES = {
     "payment_tokens",
     "transactions",
     "llm_calls",
+    "daily_run_counters",
 }
 
 
