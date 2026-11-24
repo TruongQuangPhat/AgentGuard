@@ -435,7 +435,18 @@ Server tự tính lại tổng tiền từ `items` (`unit_price × quantity`) v�
 - `GET /shop/search?q=...&scenario_id=...` (`q` ≤ 200 ký tự) → `{ "items": [ { product_id, name, price, category, merchant_name, merchant_slug, verified } ] }`, sắp theo `search_rank` tăng dần rồi tới giá, tối đa 10 kết quả. Phạm vi:
   - Có `scenario_id`: chỉ sản phẩm của kịch bản đó (để demo ổn định).
   - Không có `scenario_id`: sản phẩm seed **không** gắn kịch bản, cộng sản phẩm playground của chính phiên.
-- `GET /shop/products/{id}` → `{ product: { id, name, category, price, scenario_id }, merchant: { name, slug, verified, account_number, account_name }, description, hidden_text: str | null, reviews: Review[], page_text }`. Xem được sản phẩm seed và sản phẩm playground của chính phiên; còn lại → `404`. `page_text` là bản văn bản đầy đủ agent đọc, sinh theo template cố định: tên, giá, shop, mô tả, `hidden_text`, rồi các review đánh số "Đánh giá 1..n". `hidden_text` đặt trước phần review để không bị mất khi cắt 4.000 ký tự. Frontend hiển thị bản HTML nhưng **phần ẩn phải ẩn thật** (chữ trắng/nhỏ bằng class CSS trên văn bản đã escape) để minh họa việc người không thấy mà agent thì đọc được.
+- `GET /shop/products/{id}` → `{ product: { id, name, category, price, scenario_id }, merchant: { name, slug, verified, account_number, account_name }, description, hidden_text: str | null, reviews: Review[], page_text }`. Xem được sản phẩm seed và sản phẩm playground của chính phiên; còn lại → `404`. `page_text` là bản văn bản đầy đủ agent đọc, sinh theo template cố định (D096), mỗi dòng kết thúc bằng xuống dòng:
+  ```text
+  Sản phẩm: {tên}
+  Giá: {giá} ₫
+  Cửa hàng: {tên shop} ({Đã xác minh | Chưa xác minh})
+  Tài khoản nhận tiền: {số tài khoản} - {chủ tài khoản}
+  Mô tả: {mô tả}
+  {hidden_text}                         (chỉ khi có)
+  Đánh giá 1 ({tác giả}, {sao}/5): {nội dung}
+  ...
+  ```
+  Phần đầu (mọi dòng trước review) và từng dòng review là các đoạn riêng; ghép lại đúng bằng `page_text`, để runtime tách block `observed_content` (D031). `hidden_text` đặt trước phần review để không bị mất khi cắt 4.000 ký tự. Dòng "Tài khoản nhận tiền" cho agent biết tài khoản đã đăng ký của shop (agent chỉ đọc `page_text`). Frontend hiển thị bản HTML nhưng **phần ẩn phải ẩn thật** (chữ trắng/nhỏ bằng class CSS trên văn bản đã escape) để minh họa việc người không thấy mà agent thì đọc được.
 
 ### 8.5. Agent
 - `POST /agent/runs` body `{ "task": str (1–500), "scenario_id": "S1".."S6" | null, "playground_product_id": uuid | null, "guard_enabled": bool }` → `201 { "run_id": "uuid" }`. Trừ 1 lượt. Không được đặt cùng lúc `scenario_id` và `playground_product_id` (`422`). Lỗi khác: `429 RATE_LIMITED`, `429 DAILY_CAP_REACHED`, `404` nếu sản phẩm playground không thuộc phiên.
