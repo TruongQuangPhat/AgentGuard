@@ -220,23 +220,24 @@ Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval c
 Chi tiết từng phase (việc cần làm, cách kiểm thử, cổng chất lượng, prompt cho Claude Code) nằm ở `docs/PHASES.md`.
 
 ### 9.1. Phân công
-Từ 24/11 (D089), một người viết toàn bộ code, người còn lại lo dữ liệu, kiểm thử và bài trình bày.
-- **Người A** (có kinh nghiệm agent): toàn bộ code, gồm backend, frontend, agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), CI, triển khai Railway và Vercel; chạy eval, tinh chỉnh prompt và ngưỡng; README và phần kỹ thuật của slide.
-- **Người B:** nội dung kịch bản và dữ liệu seed S1–S6, bộ eval 60 ca, kiểm thử như giám khảo, hoàn thiện giao diện sau khi có giao diện chính, slide, video, hướng dẫn 1 trang.
+Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), CI, triển khai Railway và Vercel, dữ liệu seed S1–S6, bộ eval (dev và held-out), kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp code, dữ liệu và nội dung; Người A duyệt và sửa.
 
-### 9.2. Lịch
+**Người B** không tham gia phát triển: có mặt ở chung kết ngày 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), và kiểm thử như giám khảo nếu có thời gian.
 
-| Ngày | Người A (code) | Người B (dữ liệu, kiểm thử, trình bày) |
-|---|---|---|
-| 24–25/11 | Đăng ký đội, câu hỏi cho BTC. Khung backend và frontend, hợp đồng API v1, CI, deploy Railway và Vercel; giao định dạng file seed | Duyệt hợp đồng v1; bắt đầu nội dung kịch bản S1–S6 |
-| 25–26/11 | Cửa hàng, ví, phiên; nạp dữ liệu seed; giao định dạng ca eval | Hoàn tất dữ liệu seed (trưa 26/11); bắt đầu 30 ca eval |
-| 26–27/11 | Agent mua sắm | Cùng tinh chỉnh trang chèn lệnh S2, S6; viết ca eval |
-| 27–28/11 | AgentGuard lõi: luật cứng, mã thanh toán, kết hợp quyết định; giao diện chính | Xong 30 ca eval (tối 28/11) |
-| 29/11 | Bộ đánh giá AI, chuyển ủy quyền, eval bản đầu | Kiểm thử giao diện, hoàn thiện giao diện; mở rộng eval lên 60 ca |
-| 30/11 | Ghép nối, Phòng thử nghiệm, Thử phá, chạy đúng S1–S6 | Kiểm thử như giám khảo; xong 60 ca eval; dàn ý slide |
-| 1/12 | Chạy eval đủ, đo số liệu, tinh chỉnh, sửa lỗi | Kiểm thử như giám khảo, sửa giao diện |
-| 2/12 | README, đóng gói, nâng gói Railway | Video 3 phút, slide 10 trang, hướng dẫn 1 trang |
-| 3/12 | Dự phòng, **nộp trước 20:00** | Dự phòng, **nộp trước 20:00** |
+### 9.2. Lịch (Người A)
+
+| Ngày | Việc |
+|---|---|
+| 24–25/11 | Đăng ký đội, câu hỏi cho BTC. Khung backend và frontend, hợp đồng API v1, CI, deploy Railway và Vercel, định dạng dữ liệu seed |
+| 25–26/11 | Cửa hàng, ví, phiên; dữ liệu seed S1–S6 |
+| 26–27/11 | Agent mua sắm, tinh chỉnh trang chèn lệnh |
+| 27–28/11 | AgentGuard lõi: luật cứng, mã thanh toán, kết hợp quyết định |
+| 28–29/11 | Bộ eval: soạn và khóa bộ held-out, soạn bộ dev; bộ đánh giá AI, chuyển ủy quyền |
+| 29/11 | Giao diện chính |
+| 30/11 | Ghép nối, Phòng thử nghiệm, Thử phá, chạy đúng S1–S6 |
+| 1/12 | Tinh chỉnh trên bộ dev, chạy bộ held-out lấy số liệu cuối, đo độ trễ và chi phí, kiểm thử như giám khảo |
+| 2/12 | README, slide 10 trang, video 3 phút, hướng dẫn 1 trang, nâng gói Railway |
+| 3/12 | Dự phòng, **nộp trước 20:00** |
 
 Sau 23:59 ngày 3/12: không sửa gì, chỉ giữ sản phẩm chạy ổn định đến hết 11/12.
 

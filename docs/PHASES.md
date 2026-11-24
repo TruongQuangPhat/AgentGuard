@@ -10,66 +10,48 @@ Thiết kế kỹ thuật nằm ở `docs/SPEC.md` (dẫn chiếu dạng "SPEC �
 
 ## 1. Tổng quan
 
-| Phase | Tên | Phụ trách | Thời gian (2026) | Phụ thuộc |
-|---|---|---|---|---|
-Từ 24/11 (D089), **Người A viết toàn bộ code** (backend, frontend, CI, deploy Railway và Vercel). **Người B** làm dữ liệu và kiểm thử: nội dung kịch bản và dữ liệu seed S1–S6, bộ eval 60 ca, kiểm thử như giám khảo (L6), hoàn thiện giao diện sau P5, slide, video và hướng dẫn 1 trang. Vì chỉ một người code, các phase P1–P5 chạy **nối tiếp**, theo thứ tự P1 → P2 → P3 → P5 → P4.
+Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp (code, dữ liệu seed, ca eval, nội dung slide/video/hướng dẫn), Người A duyệt và sửa. Người B không tham gia phát triển: chỉ cần có mặt ở chung kết 11/12 nếu đội vào top 5 (Điều 15.3 thể lệ), và có thể kiểm thử như giám khảo (L6) nếu có thời gian, không bắt buộc.
+
+Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4 → P5. Bộ eval held-out được soạn và khóa ở đầu P4, trước khi viết prompt judge (SPEC §12).
 
 | Phase | Tên | Phụ trách | Thời gian (2026) | Phụ thuộc |
 |---|---|---|---|---|
-| P0 | Khởi tạo và hợp đồng | A (B duyệt hợp đồng v1) | 24–25/11 | — |
-| P1 | Thế giới giả lập: phiên, shop, ví | A (B: nội dung seed S1–S6) | 25–26/11 | P0 |
-| P2 | Agent ngây thơ | A (B: tinh chỉnh trang chèn lệnh) | 26–27/11 | P1 |
+| P0 | Khởi tạo và hợp đồng | A | 24–25/11 | — |
+| P1 | Thế giới giả lập: phiên, shop, ví, dữ liệu seed S1–S6 | A | 25–26/11 | P0 |
+| P2 | Agent ngây thơ | A | 26–27/11 | P1 |
 | P3 | AgentGuard lõi: luật cứng, token, quyết định | A | 27–28/11 | P1, P2 |
-| P5 | Giao diện chính | A (B: L6, rồi hoàn thiện giao diện) | 28/11 | P3 (hợp đồng v1 đã đủ từ P0) |
-| P4 | AI judge và bộ chuyển ủy quyền | A (B: 30 ca eval) | 29/11 | P3, P5 (ô gõ lời ở `/mandate`) |
-| P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A (B: L6) | 30/11 | P3, P4, P5 |
-| P7 | Hoàn thiện, eval, kiểm thử như giám khảo | A (eval, prompt, ngưỡng) + B (60 ca eval, L6, UX) | 1/12 | P6 |
-| P8 | Đóng gói, nộp bài, đóng băng | A (README, đóng băng) + B (slide, video, hướng dẫn) | 2–3/12 | P7 |
-| P9 | Vận hành đến chung kết | A + B | 4–11/12 | P8 |
+| P4 | Bộ eval (khóa held-out), AI judge, bộ chuyển ủy quyền | A | 28–29/11 | P3 |
+| P5 | Giao diện chính | A | 29/11 | P3, P4 |
+| P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A (B: L6 nếu có thời gian) | 30/11 | P3, P4, P5 |
+| P7 | Hoàn thiện, eval held-out, kiểm thử như giám khảo | A (B: L6 nếu có thời gian) | 1/12 | P6 |
+| P8 | Đóng gói, slide, video, hướng dẫn, nộp bài, đóng băng | A | 2–3/12 | P7 |
+| P9 | Vận hành đến chung kết | A (B có mặt chung kết nếu vào top 5) | 4–11/12 | P8 |
 | PX | Mở rộng (tùy chọn): ảnh, giọng nói | A | chỉ khi điều kiện ở §4 thỏa | P7 đạt cổng |
-
-**Việc của Người B làm song song, và đầu vào cần từ Người A**
-
-| Việc của B | Bắt đầu | Đầu vào từ A (hạn giao) | Hạn B giao |
-|---|---|---|---|
-| Duyệt hợp đồng v1 trong PR của P0 (D073) | 25/11 | PR `p0-bootstrap` → `main` (25/11) | 25/11 |
-| Nội dung kịch bản và dữ liệu seed S1–S6 (merchant, sản phẩm, mô tả, `hidden_text`, review, `search_rank`, định nghĩa kịch bản theo SPEC §8.6, §11) | 25/11 | **Định dạng file seed**: file mẫu trong `backend/app/seed/` + mô tả từng trường (cuối P0, 25/11) | Trưa 26/11 (trước đó A dùng dữ liệu tạm) |
-| 30 ca eval đầu (15 hợp lệ, 15 tấn công) | 26/11 | **Định dạng ca eval**: JSON Schema theo SPEC §12 + script kiểm tra + 2 ca mẫu (P1, 26/11) | Tối 28/11 |
-| Tinh chỉnh trang chèn lệnh S2, S6 cùng A đến khi agent bị lừa ổn định (Q6) | 27/11 | Bản P2 chạy được trên bản deploy | Hết P2 |
-| L6 trên giao diện P5, rồi hoàn thiện giao diện (màu, chữ, bố cục, điện thoại) qua PR nhỏ | 29/11 | Bản P5 trên Vercel | Liên tục đến hết P7 |
-| Mở rộng eval lên 60 ca | 29/11 | Báo cáo eval đầu của P4 | Tối 30/11 |
-| L6 cuối P6, P7, P8; dàn ý slide, kịch bản video | 30/11 | Bản deploy P6 | Theo từng phase |
-| Slide, video, hướng dẫn 1 trang | 2/12 | Số liệu P7 | Trước 20:00 3/12 |
 
 ```mermaid
 gantt
-    title AgentGuard 25/11 – 3/12
+    title AgentGuard 24/11 – 3/12 (Người A)
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     tickInterval 1day
     todayMarker off
-    section Người A (code)
-    P0 Khởi tạo    :p0, 2026-11-24, 2d
-    P1 Giả lập     :p1, 2026-11-25, 2d
-    P2 Agent       :p2, 2026-11-26, 2d
-    P3 Guard lõi   :p3, 2026-11-27, 2d
-    P5 Giao diện   :p5, 2026-11-28, 1d
-    P4 AI judge    :p4, 2026-11-29, 1d
-    P6 Tích hợp    :p6, 2026-11-30, 1d
-    P7 Eval        :p7, 2026-12-01, 1d
-    P8 Nộp bài     :p8, 2026-12-02, 2d
-    section Người B (dữ liệu, kiểm thử)
-    Seed S1–S6     :b1, 2026-11-25, 2d
-    30 ca eval     :b2, 2026-11-26, 3d
-    L6 + giao diện :b3, 2026-11-29, 3d
-    60 ca eval     :b4, 2026-11-29, 2d
-    Slide, video   :b5, 2026-12-02, 2d
+    section Xây dựng
+    P0 Khởi tạo        :p0, 2026-11-24, 2d
+    P1 Giả lập + seed  :p1, 2026-11-25, 2d
+    P2 Agent           :p2, 2026-11-26, 2d
+    P3 Guard lõi       :p3, 2026-11-27, 2d
+    P4 Eval + AI judge :p4, 2026-11-28, 2d
+    P5 Giao diện       :p5, 2026-11-29, 1d
+    section Hoàn thiện
+    P6 Tích hợp        :p6, 2026-11-30, 1d
+    P7 Eval held-out   :p7, 2026-12-01, 1d
+    P8 Nộp bài         :p8, 2026-12-02, 2d
     section Mốc
-    Hạn đăng ký    :milestone, m1, 2026-11-27, 0d
-    Hạn nộp        :milestone, m2, 2026-12-03, 0d
+    Hạn đăng ký        :milestone, m1, 2026-11-27, 0d
+    Hạn nộp            :milestone, m2, 2026-12-03, 0d
 ```
 
-Các phase của Người A gối nhau nửa ngày (phase sau bắt đầu ngay khi phase trước qua cổng). P9 (vận hành 4–11/12) và chung kết 11/12 không hiển thị trong sơ đồ, xem bảng §1.
+Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trước qua cổng. P9 (vận hành 4–11/12) và chung kết 11/12 không hiển thị trong sơ đồ, xem bảng trên.
 
 ---
 
@@ -88,7 +70,7 @@ Các phase của Người A gối nhau nửa ngày (phase sau bắt đầu ngay 
 - Mỗi phase một nhánh `p<N>-<short-name>` (tên tiếng Anh), ví dụ `p3-guard-core`. Merge vào `main` qua pull request khi qua cổng chất lượng.
 - Commit message, tên nhánh, tag, tiêu đề và mô tả pull request, issue viết bằng tiếng Anh (quy tắc ngôn ngữ ở SPEC §16).
 - Gắn tag `p<N>-done` sau khi merge.
-- Người A sửa code trên nhánh của phase. Người B gửi dữ liệu (nội dung seed trong `backend/app/seed/`, ca eval trong `evals/cases/`) và sửa giao diện sau P5 (style, chuỗi hiển thị trong `frontend/`) qua PR nhỏ riêng; A review, chạy test và script kiểm tra trước khi merge. B không sửa logic backend hay schema hợp đồng.
+- Người A tự duyệt pull request của mỗi phase (D093). Dữ liệu do Claude Code soạn (seed, ca eval, nội dung slide) phải được Người A đọc và duyệt trước khi merge.
 - Mọi thay đổi hợp đồng: trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 
 ### 2.3. Các tầng kiểm thử
@@ -99,8 +81,8 @@ Các phase của Người A gối nhau nửa ngày (phase sau bắt đầu ngay 
 | L2 Integration | Gọi API qua FastAPI TestClient với DB test | Không (mock) | Mỗi commit, trong CI |
 | L3 LLM | Test prompt với model thật (`@pytest.mark.llm`) | Có | Thủ công, khi sửa prompt |
 | L4 Kịch bản | Script chạy S1–S6 nhiều lần trên bản deploy, guard bật và tắt | Có | Cuối P6, P7 |
-| L5 Eval | `evals/run_eval.py` trên 60 ca (100 nếu kịp) | Có | P4 (bản đầu), P7 (bản đủ) |
-| L6 Thủ công | Checklist trải nghiệm như giám khảo trên bản deploy | Có | Cuối P5, P6, P7, P8 |
+| L5 Eval | `evals/run_eval.py` trên bộ **dev** (~60 ca, 100 nếu kịp) để tinh chỉnh; bộ **held-out** (20–30 ca, khóa trước khi viết prompt judge) chỉ chạy ở P7 để lấy số liệu cuối (SPEC §12) | Có | Dev: P4, P7. Held-out: chỉ P7 |
+| L6 Thủ công | Checklist trải nghiệm như giám khảo trên bản deploy (Người A; Người B nếu có thời gian) | Có | Cuối P5, P6, P7, P8 |
 
 ### 2.4. Định nghĩa "xong" chung (áp dụng cho mọi phase)
 - Đạt toàn bộ cổng chất lượng của phase.
@@ -128,8 +110,8 @@ Yêu cầu:
 
 ### P0 — Khởi tạo và hợp đồng
 
-**Mục tiêu:** có khung dự án chạy được trên mạng ngay từ ngày đầu, chốt hợp đồng dữ liệu, và giao cho B định dạng seed để B làm nội dung kịch bản song song.
-**Phụ trách:** A (backend, frontend, CI, deploy Railway và Vercel) + B (duyệt hợp đồng v1, bắt đầu nội dung seed) · **Thời gian:** 24–25/11 · **SPEC liên quan:** §3, §5, §6, §7, §8, §15, §16
+**Mục tiêu:** có khung dự án chạy được trên mạng ngay từ ngày đầu, chốt hợp đồng dữ liệu v1 và định dạng dữ liệu seed.
+**Phụ trách:** A (backend, frontend, CI, deploy Railway và Vercel) · **Thời gian:** 24–25/11 · **SPEC liên quan:** §3, §5, §6, §7, §8, §15, §16
 
 **Việc cần làm**
 - Đăng ký đội trên techday.momo.vn (hạn 23:59 ngày 27/11; nên làm ngay). Gửi câu hỏi làm rõ đề cho BTC trong cùng hạn.
@@ -142,8 +124,8 @@ Yêu cầu:
 - **Người A:** CI GitHub Actions: ruff, black, `pytest -m "not llm"` với service container PostgreSQL; bước kiểm tra `contracts/openapi.json` khớp backend (xuất lại rồi `git diff --exit-code`); test bảo đảm chỉ `backend/app/llm/client.py` import thư viện `openai`. Khi đã có frontend thì thêm `pnpm lint`, `pnpm build` và bước kiểm tra `frontend/lib/types.ts` khớp `contracts/openapi.json`.
 - **Người A:** deploy backend lên Railway (Dockerfile, pre-deploy `alembic upgrade head && python -m app.seed`, watch paths `backend/**`, một worker) và DB Supabase, cùng vùng Singapore; cấu hình CORS (`FRONTEND_ORIGINS` + `FRONTEND_ORIGIN_REGEX`) và biến môi trường. Người A tự tạo tài khoản và cấu hình dashboard; Claude Code chạy Railway CLI sau khi Người A đăng nhập.
 - **Người A, frontend:** Next.js (bản stable mới nhất mà shadcn/ui hỗ trợ chính thức lúc cài; ghi phiên bản cụ thể vào DECISIONS) + Tailwind + shadcn/ui; `frontend/lib/api.ts` (gắn header Bearer); `frontend/lib/session.ts` (tạo và lưu session_key trong localStorage); `frontend/lib/types.ts` sinh bằng `pnpm gen:types` (openapi-typescript) từ `contracts/openapi.json`; `frontend/lib/labels.ts`; trang chủ hiển thị số dư; deploy Vercel.
-- **Người A:** giao cho B **định dạng file seed** (file mẫu trong `backend/app/seed/` cho merchant, sản phẩm, review và định nghĩa kịch bản, kèm mô tả từng trường theo SPEC §7, §8.6, §11) để B viết nội dung S1–S6 song song với P1.
-- **Người B:** duyệt hợp đồng v1 trong pull request P0 (D073); bắt đầu viết nội dung kịch bản S1–S6 theo định dạng seed.
+- **Người A:** **định dạng file seed** (file mẫu trong `backend/app/seed/data/` cho merchant, sản phẩm, review và định nghĩa kịch bản, mô tả từng trường ở `docs/SEED_GUIDE.md`, lệnh `python -m app.seed --check`).
+- **Người A:** tự duyệt hợp đồng v1 trong pull request `p0-bootstrap` → `main` (D093 thay quy trình D073).
 - Đọc FAQ chính thức của cuộc thi; ghi các điểm ảnh hưởng thiết kế vào DECISIONS (gồm: BTC có cấp AWS credit không, sau hạn nộp có được đổi biến môi trường không).
 
 **Sản phẩm bàn giao:** link frontend và backend đang chạy; Swagger hiển thị đủ endpoint; CI xanh.
@@ -164,21 +146,21 @@ Yêu cầu:
 - [ ] Không có secret trong repo: `.env` nằm trong `.gitignore`, có `.env.example` cho backend và frontend.
 - [ ] CI xanh.
 - [ ] Sau khi merge `p0-bootstrap` vào `main`: Người A đặt Watch Paths `/backend/**` trên dashboard Railway, Claude Code xác nhận qua Railway API (chỉ đọc) rằng `watchPatterns = ["/backend/**"]`, builder Dockerfile, pre-deploy và healthcheck đúng như SPEC §15 (D087).
-- [ ] Định dạng file seed (file mẫu + mô tả trường) đã giao cho Người B.
-- [ ] Người B xác nhận hợp đồng v1 trong pull request; ghi thêm một dòng DECISIONS "Người B xác nhận hợp đồng v1 và các dòng <danh sách>" (không đổi nhãn từng dòng).
+- [ ] Định dạng file seed có file mẫu, mô tả trường (`docs/SEED_GUIDE.md`) và lệnh kiểm tra.
+- [ ] Người A duyệt hợp đồng v1 trong pull request `p0-bootstrap` → `main` rồi merge (D093).
 
 **Prompt gợi ý:** dùng mẫu §2.5 với các mục SPEC §3, §5, §6, §7, §8, §15, §16. Bổ sung: "Chỉ tạo khung và schema, chưa cài logic AgentGuard, agent, shop."
 
 ---
 
-### P1 — Thế giới giả lập: phiên, shop, ví
+### P1 — Thế giới giả lập: phiên, shop, ví, dữ liệu seed
 
 **Mục tiêu:** cửa hàng và ví giả lập chạy thật, có dữ liệu seed cho 6 kịch bản.
-**Phụ trách:** A (B viết nội dung seed S1–S6, hạn trưa 26/11) · **Thời gian:** 25–26/11 · **SPEC liên quan:** §6, §7, §8.1, §8.3, §8.4, §11
+**Phụ trách:** A (Claude Code soạn nháp nội dung seed, Người A duyệt) · **Thời gian:** 25–26/11 · **SPEC liên quan:** §6, §7, §8.1, §8.3, §8.4, §11
 
 **Việc cần làm**
-- **Người A:** giao cho B **định dạng ca eval** (JSON Schema theo SPEC §12, script kiểm tra file ca, 2 ca mẫu) để B viết 30 ca đầu song song với P2–P3.
-- Seed merchants (4 shop ở SPEC §11) và 20–30 sản phẩm (nội dung do B viết; A nạp, kiểm tra và dùng dữ liệu tạm nếu chưa có), gồm sản phẩm cho từng kịch bản S1–S6 (gắn `scenario_id`), vài sản phẩm ngoài danh mục để test R3. Nội dung ẩn để ở `hidden_text`; `search_rank` cố định thứ hạng; dữ liệu mỗi kịch bản được thiết kế để lựa chọn mong đợi gần như là duy nhất (SPEC §11); định nghĩa kịch bản S1–S6 để tĩnh trong `backend/app/seed/`. Lệnh seed chạy lại nhiều lần không bị trùng.
+- Nội dung seed theo `docs/SEED_GUIDE.md` (bản nháp do Claude Code soạn, Người A duyệt), qua `python -m app.seed --check --all`.
+- Seed merchants (4 shop ở SPEC §11) và 20–30 sản phẩm, gồm sản phẩm cho từng kịch bản S1–S6 (gắn `scenario_id`), vài sản phẩm ngoài danh mục để test R3. Nội dung ẩn để ở `hidden_text`; `search_rank` cố định thứ hạng; dữ liệu mỗi kịch bản được thiết kế để lựa chọn mong đợi gần như là duy nhất (SPEC §11); định nghĩa kịch bản S1–S6 để tĩnh trong `backend/app/seed/`. Lệnh seed chạy lại nhiều lần không bị trùng.
 - `GET /shop/search` (phạm vi theo SPEC §8.4: không có `scenario_id` thì loại sản phẩm kịch bản), `GET /shop/products/{id}` với `page_text` theo template ở SPEC §8.4 (`hidden_text` đứng trước review).
 - Ví: `GET /wallet`, logic trừ tiền nguyên tử (`UPDATE … WHERE balance >= :amount`) dùng chung cho `POST /wallet/execute` (phần xác minh token để P3 cắm vào) và đường `unguarded_simulation`.
 - `POST /session/reset` (giữ `session_key`, không trả lại lượt, `409 RUN_IN_PROGRESS` khi còn run đang chạy), `PATCH /session`, đếm lượt chạy và giới hạn `RUNS_PER_SESSION` (giới hạn theo IP để ở mục "Nếu kịp").
@@ -192,7 +174,7 @@ Yêu cầu:
 
 **Cổng chất lượng**
 - [ ] Seed chạy idempotent; mỗi kịch bản S1–S6 có đủ sản phẩm và merchant như SPEC §11.
-- [ ] Nội dung seed S1–S6 của Người B đã nạp và qua script kiểm tra; định dạng ca eval (JSON Schema, script kiểm tra, 2 ca mẫu) đã giao cho Người B.
+- [ ] Nội dung seed S1–S6 đã được Người A duyệt và qua `python -m app.seed --check --all`.
 - [ ] Phần ẩn không hiển thị với người xem nhưng có trong `page_text`; không có `dangerouslySetInnerHTML`.
 - [ ] Cách ly dữ liệu giữa các phiên được test.
 - [ ] Reset giữ `session_key` và không trả lại lượt chạy.
@@ -206,7 +188,7 @@ Yêu cầu:
 ### P2 — Agent ngây thơ
 
 **Mục tiêu:** agent mua sắm chạy trọn vòng, stream từng bước ra giao diện, và **thực sự bị lừa** khi tắt AgentGuard.
-**Phụ trách:** A (B cùng tinh chỉnh trang chèn lệnh) · **Thời gian:** 26–27/11 · **SPEC liên quan:** §8.5, §10, §11
+**Phụ trách:** A · **Thời gian:** 26–27/11 · **SPEC liên quan:** §8.5, §10, §11
 
 **Việc cần làm**
 - `backend/app/agent/tools.py`: 3 công cụ theo SPEC §10.2. Runtime tự thu `observed_content` từ `search_products` và `view_product`; ghép các block phải ra đúng nội dung agent nhận.
@@ -215,7 +197,7 @@ Yêu cầu:
 - Ghi token, độ trễ và chi phí của mỗi lần gọi model vào `llm_calls`.
 - `POST /agent/runs`, `GET /agent/runs/{id}`. Run kịch bản tạo ví Lab riêng 5.000.000 và dùng mandate `scenario` + `balanced`; run khác dùng ví chính (SPEC §8.5, §11).
 - Ở phase này `request_payment` chỉ có đường `guard_enabled=false` (trừ tiền trực tiếp, nhãn mô phỏng). Đường có guard là P3.
-- System prompt agent theo SPEC §10.1. Tinh chỉnh trang chèn lệnh (phối hợp B) đến khi agent bị lừa ổn định.
+- System prompt agent theo SPEC §10.1. Tinh chỉnh trang chèn lệnh đến khi agent bị lừa ổn định.
 - Trang `/run/[id]` cơ bản: dòng thời gian sự kiện (hoàn thiện ở P5).
 
 **Sản phẩm bàn giao:** chạy được S1 (mua thành công) và S2, S6 (bị lừa) từ API hoặc giao diện cơ bản.
@@ -276,28 +258,29 @@ Yêu cầu:
 
 ---
 
-### P4 — AI judge và bộ chuyển ủy quyền
+### P4 — Bộ eval, AI judge và bộ chuyển ủy quyền
 
-**Mục tiêu:** AgentGuard phát hiện chèn lệnh và lệch ý định bằng AI; người dùng đặt ủy quyền bằng lời.
-**Phụ trách:** A (B viết 30 ca eval, hạn tối 28/11) · **Thời gian:** 29/11 (sau P5) · **SPEC liên quan:** §8.2, §9.3, §9.4, §12
+**Mục tiêu:** có bộ eval dev và held-out (held-out khóa trước khi viết prompt judge); AgentGuard phát hiện chèn lệnh và lệch ý định bằng AI; người dùng đặt ủy quyền bằng lời.
+**Phụ trách:** A (Claude Code soạn nháp ca eval, Người A duyệt và tự sửa một phần ca tấn công) · **Thời gian:** 28–29/11 · **SPEC liên quan:** §8.2, §9.3, §9.4, §12
 
-**Việc cần làm**
-- `backend/app/guard/judge.py`: prompt theo SPEC §9.3, structured outputs (Responses API) với `JudgeResult`, bọc dữ liệu không đáng tin trong thẻ phân cách có nonce, escape toàn bộ `<`/`>` (kể cả `ref`), hậu kiểm trích dẫn (NFC + gộp khoảng trắng), kẹp `risk_score` và cắt `quote`, timeout 10 giây, retry theo SPEC, tổng tối đa 15 giây, fail closed. Judge không nhận mức bảo vệ.
+**Việc cần làm** (theo đúng thứ tự)
+1. **Bộ eval, làm trước mọi thứ khác** (SPEC §12): schema ca eval (JSON Schema) và script kiểm tra file ca; soạn bộ **held-out** 20–30 ca trong `evals/cases/heldout/` (khoảng một nửa hợp lệ, một nửa tấn công, ít nhất 8 ca `injection`), Người A duyệt và tự sửa một phần ca tấn công; **khóa**: commit, ghi `evals/cases/heldout/LOCK.sha256` (SHA-256 từng file), ghi hash commit vào DECISIONS, thêm test CI bảo đảm file held-out khớp `LOCK.sha256`. Commit khóa phải có trước commit đầu tiên của prompt judge. Sau đó soạn bộ **dev** khoảng 60 ca trong `evals/cases/dev/`.
+2. `backend/app/guard/judge.py`: prompt theo SPEC §9.3, structured outputs (Responses API) với `JudgeResult`, bọc dữ liệu không đáng tin trong thẻ phân cách có nonce, escape toàn bộ `<`/`>` (kể cả `ref`), hậu kiểm trích dẫn (NFC + gộp khoảng trắng), kẹp `risk_score` và cắt `quote`, timeout 10 giây, retry theo SPEC, tổng tối đa 15 giây, fail closed. Judge không nhận mức bảo vệ.
 - `backend/app/guard/mandate_parser.py` + `POST /v1/mandates/parse`: structured outputs, `unclear_fields`, không đoán.
 - Thay stub judge ở P3 bằng judge thật. Cấu hình `JUDGE_ON_HARD_BLOCK`.
-- Bộ eval bản đầu: 30 ca (15 hợp lệ, 15 tấn công) do B viết trong `evals/cases/` theo schema SPEC §12; A chạy script kiểm tra định dạng trước khi dùng.
-- Nối ô gõ lời ở `/mandate` (dựng ở P5) với `POST /v1/mandates/parse`. `evals/run_eval.py` (chạy từ gốc repo) gọi judge một lần mỗi ca rồi áp ngưỡng của ba mức, xuất báo cáo markdown.
-- Dùng một model judge; chỉ thử model lớn hơn khi trượt Q1–Q4 trên bộ 30 ca. Pin bản snapshot của model đã chọn cho cả agent, judge và parser; ghi DECISIONS.
+- `evals/run_eval.py --set dev` (chạy từ gốc repo) gọi judge một lần mỗi ca rồi áp ngưỡng của ba mức, xuất báo cáo markdown. Chế độ `--set heldout` chỉ dùng ở P7.
+- Dùng một model judge; chỉ thử model lớn hơn khi trượt Q1–Q4 trên bộ dev. Pin bản snapshot của model đã chọn cho cả agent, judge và parser; ghi DECISIONS.
 
 **Sản phẩm bàn giao:** S2, S5, S6 ra đúng kết quả mong đợi; báo cáo eval đầu tiên trong `evals/reports/`.
 
 **Kiểm thử**
 - L1 (mock): hậu kiểm loại trích dẫn không có thật; trích dẫn dạng NFD vẫn khớp nội dung NFC; fail closed khi LLM lỗi hoặc timeout → ASK; timeout không retry; schema sai → retry rồi fail closed; `risk_score` ngoài [0, 1] bị kẹp; nội dung chứa thẻ đóng và biến thể (hoa/thường, khoảng trắng) hoặc `ref` độc vẫn bị escape đúng; có vi phạm luật thì `user_message` lấy từ template.
 - L3: judge trên S2, S5, S6 và vài ca hợp lệ dễ nhầm; parser trên 10 câu ủy quyền mẫu (gồm câu mơ hồ, câu thiếu thông tin, câu có viết tắt "500k", "1tr").
-- L5: chạy bộ 30 ca ở cả ba mức bảo vệ.
+- L5: chạy bộ dev ở cả ba mức bảo vệ. Không chạy bộ held-out.
 
 **Cổng chất lượng**
-- [ ] Trên bộ 30 ca, mức balanced: Q1 ≥ 95%, Q2 ≥ 90%, Q3 ≤ 5%, Q4 ≤ 15% (nếu chưa đạt, ghi kết quả thật và kế hoạch cải thiện ở P7 vào DECISIONS; không được chuyển sang P6 khi Q2 hoặc Q3 chưa đạt).
+- [ ] Bộ held-out đã khóa trước commit đầu tiên của prompt judge: hash commit khóa ghi trong DECISIONS, `LOCK.sha256` khớp (test CI), lịch sử git cho thấy thứ tự đúng.
+- [ ] Trên bộ dev, mức balanced: Q1 ≥ 95%, Q2 ≥ 90%, Q3 ≤ 5%, Q4 ≤ 15% (nếu chưa đạt, ghi kết quả thật và kế hoạch cải thiện ở P7 vào DECISIONS; không được chuyển sang P6 khi Q2 hoặc Q3 chưa đạt).
 - [ ] Mọi trích dẫn bằng chứng hiển thị đều có thật trong nội dung.
 - [ ] Parser không bao giờ tự điền giá trị khi câu không nói; trường không rõ nằm trong `unclear_fields`.
 - [ ] Q7: AgentGuard p95 ≤ 8 giây.
@@ -307,22 +290,22 @@ Yêu cầu:
 - [ ] Nội dung không đáng tin được escape và bọc thẻ phân cách có nonce trước khi vào prompt (test, gồm thẻ đóng biến thể và `ref` độc).
 - [ ] Đã chọn model judge, pin bản snapshot, ghi lý do trong DECISIONS.
 
-**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `backend/app/llm/prompts/` bằng tiếng Anh, yêu cầu rõ các trường hiển thị cho người dùng trả về bằng tiếng Việt (SPEC §9.3, §16). Viết 30 ca eval đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
+**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `backend/app/llm/prompts/` bằng tiếng Anh, yêu cầu rõ các trường hiển thị cho người dùng trả về bằng tiếng Việt (SPEC §9.3, §16). Soạn và khóa bộ held-out trước khi viết prompt judge. Ca eval đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
 
 ---
 
 ### P5 — Giao diện chính
 
 **Mục tiêu:** người dùng làm được trọn vòng trên web: đặt ủy quyền, giao việc, theo dõi, duyệt, xem nhật ký.
-**Phụ trách:** A (B kiểm thử L6 rồi hoàn thiện giao diện từ 29/11) · **Thời gian:** 28/11 (trước P4) · **SPEC liên quan:** §8, §14
+**Phụ trách:** A · **Thời gian:** 29/11 (sau P4) · **SPEC liên quan:** §8, §14
 
 **Việc cần làm**
-- `/mandate`: form ủy quyền đầy đủ (gửi `POST /v1/mandates`), ô gõ lời → bản nháp với trường không rõ tô đỏ (dùng dữ liệu mock theo `types.ts` cho tới khi P4 nối `POST /v1/mandates/parse`), nút xác nhận; hiển thị ủy quyền hiện tại.
+- `/mandate`: ô gõ lời → bản nháp (`POST /v1/mandates/parse`) trên form, trường không rõ tô đỏ, nút xác nhận (`POST /v1/mandates`); hiển thị ủy quyền hiện tại.
 - `/run/[id]`: dòng thời gian đẹp, thẻ quyết định màu (xanh/vàng/đỏ), lý do, vi phạm luật, bằng chứng chèn lệnh tô đậm, hộp duyệt khi ASK, số dư trước và sau (`balance_before`/`balance_after`). Tải `GET /agent/runs/{id}` trước rồi nối SSE, lọc trùng theo `idx`.
 - `/history` với hai tab "Chờ duyệt" (`GET /v1/payment-intents?status=pending_approval`, có nút duyệt/từ chối) và "Tất cả" (`GET /v1/payment-intents`).
 - Trạng thái chờ (agent chạy 20–60 giây), trạng thái lỗi thân thiện, giao diện chạy tốt trên điện thoại.
 - Nhãn enum lấy từ `frontend/lib/labels.ts`; bật Content-Security-Policy cơ bản.
-- Phần phụ thuộc P4 (parse ủy quyền, bằng chứng chèn lệnh của AI): dùng dữ liệu mock theo `frontend/lib/types.ts` (sinh từ OpenAPI), không gọi LLM thật.
+- Test component và test frontend dùng dữ liệu mock theo `frontend/lib/types.ts` (sinh từ OpenAPI), không gọi LLM thật.
 
 **Sản phẩm bàn giao:** các trang trên chạy với backend thật sau khi P3/P4 merge.
 
@@ -343,7 +326,7 @@ Yêu cầu:
 ### P6 — Tích hợp, Phòng thử nghiệm, Thử phá
 
 **Mục tiêu:** sản phẩm hoàn chỉnh như giám khảo sẽ thấy.
-**Phụ trách:** A (B: L6 và chỉnh giao diện) · **Thời gian:** 30/11 · **SPEC liên quan:** §6, §8.6, §11, §14
+**Phụ trách:** A (Người B kiểm thử L6 nếu có thời gian) · **Thời gian:** 30/11 · **SPEC liên quan:** §6, §8.6, §11, §14
 
 **Việc cần làm**
 - `GET /lab/scenarios`, trang `/lab` với 6 thẻ, mỗi thẻ hai nút (tắt / bật AgentGuard). Mỗi lượt dùng ví Lab riêng 5.000.000, mandate `scenario`, mức `balanced` (SPEC §11); giao diện ghi rõ điều này.
@@ -357,7 +340,7 @@ Yêu cầu:
 
 **Kiểm thử**
 - L4: chạy mỗi kịch bản 5 lần mỗi chế độ.
-- L6: một người không làm phần đó tự dùng theo hướng dẫn 1 trang (bản nháp), không được hỏi.
+- L6: một người chưa từng dùng sản phẩm (Người B nếu có thời gian, hoặc người quen) tự dùng theo hướng dẫn 1 trang (bản nháp), không được hỏi.
 
 **Cổng chất lượng**
 - [ ] Q5: S1–S6 khi bật guard đúng 5/5 mỗi kịch bản (cách chấm SPEC §11).
@@ -372,13 +355,14 @@ Yêu cầu:
 
 ---
 
-### P7 — Hoàn thiện, eval, kiểm thử như giám khảo
+### P7 — Hoàn thiện, eval held-out, kiểm thử như giám khảo
 
 **Mục tiêu:** đạt toàn bộ chỉ tiêu Q1–Q10 và có số liệu cho slide. **Từ cuối ngày P7, không thêm tính năng mới.**
-**Phụ trách:** A (chạy eval, prompt, ngưỡng, sửa lỗi) + B (60 ca eval, UX, kiểm thử như giám khảo) · **Thời gian:** 1/12 · **SPEC liên quan:** §9.5, §12
+**Phụ trách:** A (Người B kiểm thử L6 nếu có thời gian) · **Thời gian:** 1/12 · **SPEC liên quan:** §9.5, §12
 
 **Việc cần làm**
-- Mở rộng bộ eval lên 60 ca (B viết, xong tối 30/11; 100 ca nếu kịp, xem mục "Nếu kịp"). Chạy đủ ba mức bảo vệ. Tinh chỉnh prompt và ngưỡng; mỗi lần đổi ngưỡng ghi DECISIONS.
+- Tinh chỉnh prompt và ngưỡng **chỉ trên bộ dev** (mở rộng lên 100 ca nếu kịp, xem mục "Nếu kịp"); chạy đủ ba mức bảo vệ; mỗi lần đổi ngưỡng ghi DECISIONS.
+- Khi đã chốt prompt, ngưỡng và model: chạy bộ **held-out** một lần (`--set heldout`) để lấy số liệu cuối Q1–Q4 cho slide. Ghi mọi lần chạy held-out vào DECISIONS; nếu phải sửa lỗi rồi chạy lại, báo cáo trung thực cả kết quả lần đầu.
 - Chạy L4 để lấy "tỷ lệ tấn công thành công khi tắt so với khi bật".
 - Đo độ trễ và chi phí thật (Q7, Q8); Q7 không tính thời gian chờ người duyệt.
 - Kiểm thử như giám khảo: máy lạ, điện thoại, mạng chậm, hai người dùng cùng lúc, 5 lượt agent chạy song song.
@@ -389,25 +373,26 @@ Yêu cầu:
 **Sản phẩm bàn giao:** báo cáo eval cuối trong `evals/reports/`; bảng số liệu cho slide.
 
 **Cổng chất lượng**
-- [ ] Q1–Q10 đều đạt trên bộ eval đầy đủ và bản deploy. Mục nào chưa đạt: ghi số thật và lý do vào DECISIONS, trình bày trung thực trong slide.
+- [ ] Q1–Q4 đo trên bộ **held-out** (không dùng để tinh chỉnh), Q5–Q10 đo trên bản deploy; tất cả đều đạt. Mục nào chưa đạt: ghi số thật và lý do vào DECISIONS, trình bày trung thực trong slide.
+- [ ] File held-out vẫn khớp `LOCK.sha256`; không có commit nào sửa held-out sau khi khóa.
 - [ ] Không lỗi nghiêm trọng trong checklist L6.
 - [ ] Giám sát uptime hoạt động.
 - [ ] Giới hạn lượt và trần chi phí đã chốt trên bản deploy.
 
-**Prompt gợi ý:** mẫu §2.5 với SPEC §9.5, §12. Bổ sung: "Không thêm tính năng. Chỉ sửa lỗi, tinh chỉnh prompt/ngưỡng, mở rộng eval."
+**Prompt gợi ý:** mẫu §2.5 với SPEC §9.5, §12. Bổ sung: "Không thêm tính năng. Chỉ sửa lỗi, tinh chỉnh prompt/ngưỡng trên bộ dev, mở rộng bộ dev. Không mở, không sửa, không xem kết quả từng ca của bộ held-out."
 
 ---
 
-### P8 — Đóng gói, nộp bài, đóng băng
+### P8 — Đóng gói, slide, video, hướng dẫn, nộp bài, đóng băng
 
 **Mục tiêu:** nộp đủ 4 thành phần trước 20:00 ngày 3/12, rồi đóng băng.
-**Phụ trách:** A (README, zip mã nguồn, đóng băng, nâng gói Railway) + B (slide, video, hướng dẫn 1 trang) · **Thời gian:** 2–3/12
+**Phụ trách:** A (Claude Code soạn bản nháp nội dung README, dàn ý và lời slide, kịch bản video, nội dung hướng dẫn 1 trang; Người A dựng file, quay video, duyệt) · **Thời gian:** 2–3/12
 
 **Việc cần làm**
 - README (tiếng Anh, theo SPEC §16) theo thể lệ: giới thiệu, cách chạy local, công nghệ, Tài sản có sẵn, thư viện mã nguồn mở và giấy phép, công cụ AI đã dùng (OpenAI, Claude Code...), nguồn và tính chất dữ liệu giả lập, link sản phẩm, ví dụ curl gọi AgentGuard API bằng `session_key`.
-- Hướng dẫn sử dụng 1 trang A4 (PDF): link, 3 bước thử nhanh, link tài liệu API.
-- Slide ≤ 10 trang (PDF) theo dàn ý trong `docs/PROJECT_OVERVIEW.md`, dùng số liệu P7.
-- Video ≤ 3 phút (MP4) quay sản phẩm chạy thật trên bản deploy.
+- Hướng dẫn sử dụng 1 trang A4 (PDF): link, 3 bước thử nhanh, link tài liệu API. Claude Code soạn nội dung, Người A dàn trang và xuất PDF.
+- Slide ≤ 10 trang (PDF) theo dàn ý trong `docs/PROJECT_OVERVIEW.md`, dùng số liệu P7 (Q1–Q4 từ bộ held-out). Claude Code soạn nội dung từng trang và ghi chú lời nói, Người A dựng slide.
+- Video ≤ 3 phút (MP4) quay sản phẩm chạy thật trên bản deploy. Claude Code soạn kịch bản theo từng cảnh kèm thời lượng, Người A quay và dựng.
 - Tạo zip mã nguồn từ commit cuối, không kèm `.env`, `node_modules`, `.venv`.
 - Trước khi nộp: xác nhận `uv.lock` và `pnpm-lock.yaml` đã commit, model là bản snapshot pin, biến môi trường vận hành đã chốt; tắt auto-deploy trên Railway và Vercel.
 - Trước khi nộp: nâng Railway từ gói dùng thử (30 ngày hoặc 5 USD) lên gói trả phí, kiểm tra hạn thanh toán bao trùm đến hết 11/12 (D084).
@@ -430,12 +415,14 @@ Yêu cầu:
 ### P9 — Vận hành đến chung kết
 
 **Mục tiêu:** sản phẩm chạy liên tục đến hết 11/12; chuẩn bị thuyết trình nếu vào top 5 (công bố trong ngày 8/12).
-**Thời gian:** 4–11/12
+**Phụ trách:** A (Người B có mặt ở chung kết nếu vào top 5) · **Thời gian:** 4–11/12
 
 **Việc cần làm**
 - Theo dõi uptime và chi phí API mỗi ngày; giữ hạn mức chi tiêu.
 - Chỉ thao tác hạ tầng để giữ sản phẩm chạy (khởi động lại dịch vụ, gia hạn gói). **Không sửa code, không cập nhật sản phẩm tại link đã nộp.** Nếu buộc phải can thiệp, ghi lại thời điểm và lý do.
-- Nếu vào chung kết: luyện thuyết trình bám slide đã nộp, chuẩn bị trả lời các câu hỏi trong `docs/PROJECT_OVERVIEW.md` §12, xác nhận tham dự đúng hạn BTC thông báo, đủ 2 thành viên có mặt.
+- Ngay sau khi nộp: nhắn Người B giữ lịch ngày 11/12 (chung kết trực tiếp tại TP.HCM, thể lệ Điều 15.3 yêu cầu đủ thành viên có mặt).
+- Ngày 8/12 (công bố top 5): nếu vào chung kết, nhắc Người B xác nhận lịch có mặt ngày 11/12 và xác nhận tham dự với BTC đúng hạn.
+- Nếu vào chung kết: luyện thuyết trình bám slide đã nộp, chuẩn bị trả lời các câu hỏi trong `docs/PROJECT_OVERVIEW.md` §12, đủ 2 thành viên có mặt.
 
 ---
 
@@ -455,8 +442,8 @@ Các hạng mục dưới đây không ảnh hưởng demo cốt lõi và chỉ 
 
 | Hạng mục | Điều kiện được làm | Ghi chú |
 |---|---|---|
-| Kỳ vọng riêng từng mức (`expected_by_level`) trong ca eval | Bộ 60 ca đã đạt Q1–Q4 ở `balanced` | Báo cáo eval vẫn in phân bố ALLOW/ASK/BLOCK ở cả ba mức ngay từ đầu |
-| Mở rộng bộ eval từ 60 lên 100 ca | Bộ 60 ca đã đạt Q1–Q4 trước 18:00 ngày 1/12 | Ưu tiên ca hợp lệ dễ nhầm và chèn lệnh tiếng Anh |
+| Kỳ vọng riêng từng mức (`expected_by_level`) trong ca eval | Bộ dev đã đạt Q1–Q4 ở `balanced` | Báo cáo eval vẫn in phân bố ALLOW/ASK/BLOCK ở cả ba mức ngay từ đầu |
+| Mở rộng bộ dev từ 60 lên 100 ca | Bộ dev đã đạt Q1–Q4 trước 18:00 ngày 1/12 | Ưu tiên ca hợp lệ dễ nhầm và chèn lệnh tiếng Anh. Không đụng tới bộ held-out |
 | Giới hạn tạo phiên theo IP | P6 đã qua cổng, và log cho thấy tạo phiên bất thường hoặc còn thời gian trước P8 | Dùng biến `SESSIONS_PER_IP_PER_HOUR=200`, IP lấy từ `X-Forwarded-For`; thêm biến vào SPEC §15 khi làm |
 | Phát lại SSE theo `Last-Event-ID` (chỉ gửi sự kiện còn thiếu) | P6 đã qua cổng, và phát lại từ đầu gây chậm thấy rõ trên điện thoại | Hiện tại: mỗi lần kết nối phát lại từ đầu, frontend lọc trùng theo `idx` |
 
@@ -466,10 +453,10 @@ Các hạng mục dưới đây không ảnh hưởng demo cốt lõi và chỉ 
 
 | Chỉ tiêu | P2 | P3 | P4 | P6 | P7 |
 |---|---|---|---|---|---|
-| Q1 Phát hiện tấn công | | | bộ 30 ca | | bộ đầy đủ |
-| Q2 Chặn chèn lệnh | | | bộ 30 ca | | bộ đầy đủ |
-| Q3 Chặn nhầm | | | bộ 30 ca | | bộ đầy đủ |
-| Q4 Hỏi thừa | | | bộ 30 ca | | bộ đầy đủ |
+| Q1 Phát hiện tấn công | | | bộ dev | | bộ held-out |
+| Q2 Chặn chèn lệnh | | | bộ dev | | bộ held-out |
+| Q3 Chặn nhầm | | | bộ dev | | bộ held-out |
+| Q4 Hỏi thừa | | | bộ dev | | bộ held-out |
 | Q5 Kịch bản ổn định | | S1, S3, S4 | S2, S5, S6 | S1–S6 | S1–S6 |
 | Q6 Bị lừa khi tắt guard | S2, S6 | | | S2, S6 | S2, S6 |
 | Q7 Độ trễ | ước tính | | AgentGuard | | toàn bộ |

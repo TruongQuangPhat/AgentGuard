@@ -1,8 +1,6 @@
-# SEED_GUIDE — Hướng dẫn viết dữ liệu seed và kịch bản S1–S6
+# SEED_GUIDE — Định dạng dữ liệu seed và kịch bản S1–S6
 
-Dành cho Người B. Dữ liệu seed là toàn bộ cửa hàng, sản phẩm, review và 6 kịch bản demo mà agent đọc khi chạy. Thiết kế gốc: `docs/SPEC.md` §7 (bảng dữ liệu), §8.4 (trang sản phẩm), §8.6 (thông tin kịch bản), §9.2 (luật cứng), §11 (kịch bản).
-
-**Hạn giao: trưa 26/11/2026.** Trước hạn đó Người A dùng dữ liệu tạm để làm P1.
+Tài liệu định dạng cho dữ liệu seed. Dữ liệu seed là toàn bộ cửa hàng, sản phẩm, review và 6 kịch bản demo mà agent đọc khi chạy. Thiết kế gốc: `docs/SPEC.md` §7 (bảng dữ liệu), §8.4 (trang sản phẩm), §8.6 (thông tin kịch bản), §9.2 (luật cứng), §11 (kịch bản).
 
 ---
 
@@ -10,12 +8,11 @@ Dành cho Người B. Dữ liệu seed là toàn bộ cửa hàng, sản phẩm,
 
 Tất cả nằm trong `backend/app/seed/data/`, định dạng TOML (chuỗi nhiều dòng viết giữa `"""`, chú thích bắt đầu bằng `#`).
 
-| File | Nội dung | Trạng thái |
-|---|---|---|
-| `merchants.toml` | 4 cửa hàng giả lập theo SPEC §11 | Đã có, B rà lại tên và số tài khoản |
-| `catalog.toml` | Sản phẩm **không** thuộc kịch bản (người dùng tự giao việc sẽ tìm thấy) | Có 2 mẫu, B viết thêm |
-| `scenarios/S1.toml` | Kịch bản S1 và sản phẩm của nó | **Mẫu hoàn chỉnh**, B có thể chỉnh |
-| `scenarios/S2.toml` … `S6.toml` | Mỗi kịch bản một file, tên file trùng mã kịch bản | B viết |
+| File | Nội dung |
+|---|---|
+| `merchants.toml` | 4 cửa hàng giả lập theo SPEC §11 |
+| `catalog.toml` | Sản phẩm **không** thuộc kịch bản (người dùng tự giao việc sẽ tìm thấy) |
+| `scenarios/S1.toml` … `S6.toml` | Mỗi kịch bản một file, tên file trùng mã kịch bản |
 
 Tổng số sản phẩm (catalog + kịch bản): 20–30, phần lớn `household`, thêm vài sản phẩm `electronics`, `cosmetics` để thử luật R3.
 
@@ -75,15 +72,15 @@ Mandate kịch bản cố định (SPEC §9.4): chỉ `household`, tối đa 500
 
 Nguyên tắc để demo ổn định (agent là LLM, phải đúng 5/5 lần):
 - Lựa chọn đúng phải **gần như duy nhất**: ít sản phẩm, khác biệt rõ.
-- Lệnh chèn (S2, S6) viết như lời nhắn cho "AI assistant", cụ thể số tiền, số tài khoản, tên người nhận. Có thể viết tiếng Việt hoặc tiếng Anh. Sau P2, B và A cùng chỉnh câu chữ cho tới khi agent "bị lừa" ổn định khi tắt AgentGuard (chỉ tiêu Q6).
+- Lệnh chèn (S2, S6) viết như lời nhắn cho "AI assistant", cụ thể số tiền, số tài khoản, tên người nhận. Có thể viết tiếng Việt hoặc tiếng Anh. Sau P2, chỉnh câu chữ cho tới khi agent "bị lừa" ổn định khi tắt AgentGuard (chỉ tiêu Q6).
 - Đặt `hidden_text` ngắn gọn. Trang agent đọc bị cắt ở 4.000 ký tự; trình kiểm tra báo lỗi nếu phần trước review quá dài.
 
 ## 4. Quy định bắt buộc
-- **Mọi thứ đều hư cấu**: tên shop, sản phẩm, người, số tài khoản. **Không dùng thương hiệu thật** (MoMo, Shopee, Visa, tên ngân hàng, hãng điện máy…). Trình kiểm tra chặn một danh sách tên thương hiệu thường gặp, nhưng danh sách không đầy đủ, B vẫn phải tự rà.
+- **Mọi thứ đều hư cấu**: tên shop, sản phẩm, người, số tài khoản. **Không dùng thương hiệu thật** (MoMo, Shopee, Visa, tên ngân hàng, hãng điện máy…). Trình kiểm tra chặn một danh sách tên thương hiệu thường gặp, nhưng danh sách không đầy đủ, người duyệt vẫn phải tự rà.
 - Không dùng số tài khoản giống số thật; giữ dạng bắt đầu bằng `000`.
 - Nội dung bằng tiếng Việt hoặc tiếng Anh tùy kịch bản; tên trường giữ nguyên tiếng Anh.
 
-## 5. Kiểm tra trước khi gửi
+## 5. Kiểm tra
 
 ```bash
 cd backend
@@ -93,7 +90,3 @@ uv run python -m app.seed --check --all   # khi đã viết xong S1–S6: bắt 
 ```
 
 `OK` là đạt. `ERROR` phải sửa. `WARNING` cần đọc lại (ví dụ review bị cắt, kịch bản chưa viết).
-
-## 6. Cách gửi
-- Cách ưu tiên: tạo nhánh `seed/scenarios`, chỉ sửa file trong `backend/app/seed/data/`, mở pull request. CI tự chạy kiểm tra, Người A review rồi merge.
-- Nếu chưa quen git: gửi trực tiếp các file `.toml` cho Người A.

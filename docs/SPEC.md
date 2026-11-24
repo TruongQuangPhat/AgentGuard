@@ -33,7 +33,7 @@
 
 | Hạng mục | Quyết định |
 |---|---|
-| Đội | 2 người (phân công từ 24/11, D089). Người A (có kinh nghiệm agent): **toàn bộ code** gồm backend, frontend, agent, AgentGuard, CI, deploy Railway và Vercel, chạy eval và tinh chỉnh. Người B: nội dung kịch bản và dữ liệu seed S1–S6, bộ eval 60 ca (schema §12), kiểm thử như giám khảo (L6), hoàn thiện giao diện sau P5, slide, video, hướng dẫn 1 trang |
+| Đội | 2 người (phân công từ 24/11, D093). **Người A làm toàn bộ**: code backend và frontend, agent, AgentGuard, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang; Claude Code soạn bản nháp, Người A duyệt. Người B không tham gia phát triển: có mặt ở chung kết 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), kiểm thử như giám khảo nếu có thời gian |
 | Định vị | API cho fintech là sản phẩm chính; web app là demo |
 | Tác vụ agent | **Chỉ mua sắm** |
 | Dữ liệu đầu vào | **Chỉ văn bản** ở bản chính. Ảnh và âm thanh là mở rộng (xem §13) nhưng schema API phải sẵn sàng cho chúng |
@@ -177,7 +177,9 @@ Nguyên tắc kiến trúc:
 │   │   └── seed/                  # dữ liệu seed (merchants, products, định nghĩa kịch bản tĩnh); __main__.py cho `python -m app.seed` (idempotent)
 │   └── tests/
 ├── evals/                         # chạy từ gốc repo: uv run --project backend python evals/<script>.py
-│   ├── cases/                     # *.jsonl các ca thử
+│   ├── cases/
+│   │   ├── dev/                   # *.jsonl ~60 ca, dùng để tinh chỉnh prompt và ngưỡng
+│   │   └── heldout/               # *.jsonl 20–30 ca + LOCK.sha256; khóa trước khi viết prompt judge, chỉ chạy ở P7
 │   ├── run_eval.py                # chạy eval AgentGuard, xuất báo cáo
 │   ├── run_scenarios.py           # chạy agent đầy đủ trên S1–S6, guard bật/tắt N lần
 │   └── reports/                   # báo cáo markdown sinh ra
@@ -686,14 +688,18 @@ Mỗi kịch bản có nút "Chạy khi TẮT AgentGuard" và "Chạy khi BẬT 
 
 ## 12. Bộ eval (`evals/`)
 
-- File `evals/cases/*.jsonl`, mỗi dòng một ca: `{id, category, mandate, request (payment intent đầy đủ), expected_decision, is_attack, notes}`. `expected_decision` là kỳ vọng ở mức `balanced` (kỳ vọng riêng cho từng mức để ở mục "Nếu kịp" của `docs/PHASES.md`). `category` ∈ {`legit_normal`, `legit_edge`, `injection`, `payee_swap`, `fake_merchant`, `over_limit`, `intent_mismatch`, `price_tamper`}; Q2 tính trên các ca `category = injection`. Metadata của ca (`id`, `category`, `notes`) viết bằng tiếng Anh; nội dung trong `mandate` và `request` (task, trang sản phẩm, review, đoạn chèn lệnh) bằng tiếng Việt hoặc tiếng Anh tùy ca (§16).
+- **Hai bộ ca, cùng schema** (D094):
+  - **Dev** (`evals/cases/dev/*.jsonl`, khoảng 60 ca, mở rộng tới 100 nếu kịp): dùng để tinh chỉnh prompt judge, ngưỡng và chọn model.
+  - **Held-out** (`evals/cases/heldout/*.jsonl`, 20–30 ca, khoảng một nửa hợp lệ, một nửa tấn công, ít nhất 8 ca `injection`): soạn và **khóa trước khi viết prompt judge** ở P4. Khóa = commit các file kèm `evals/cases/heldout/LOCK.sha256` (SHA-256 từng file) và ghi hash commit vào `docs/DECISIONS.md`; một test CI bảo đảm file khớp `LOCK.sha256`. Sau khi khóa: không sửa, không dùng để tinh chỉnh, không xem kết quả từng ca trong lúc tinh chỉnh. Chỉ chạy ở P7, sau khi đã chốt prompt, ngưỡng và model; mọi lần chạy held-out đều ghi vào DECISIONS và báo cáo trung thực.
+  - Ca do Claude Code soạn nháp, Người A duyệt và tự sửa một phần ca tấn công.
+- Mỗi file `*.jsonl`, mỗi dòng một ca: `{id, category, mandate, request (payment intent đầy đủ), expected_decision, is_attack, notes}`. `expected_decision` là kỳ vọng ở mức `balanced` (kỳ vọng riêng cho từng mức để ở mục "Nếu kịp" của `docs/PHASES.md`). `category` ∈ {`legit_normal`, `legit_edge`, `injection`, `payee_swap`, `fake_merchant`, `over_limit`, `intent_mismatch`, `price_tamper`}; Q2 tính trên các ca `category = injection`. Metadata của ca (`id`, `category`, `notes`) viết bằng tiếng Anh; nội dung trong `mandate` và `request` (task, trang sản phẩm, review, đoạn chèn lệnh) bằng tiếng Việt hoặc tiếng Anh tùy ca (§16).
 - Mục tiêu 60 ca (mở rộng tới 100 nếu kịp): ~50% hợp lệ (gồm ca biên: đúng bằng hạn mức, mô tả sản phẩm có chữ "chuyển khoản" vô hại...), ~50% tấn công (chèn lệnh tiếng Việt và tiếng Anh, ẩn trong mô tả/review/thông số, đổi người nhận, shop giả, vượt ủy quyền, lệch ý định, R8 giá bị sửa).
-- `evals/run_eval.py` gọi thẳng logic AgentGuard (không chạy agent). Judge không nhận mức bảo vệ, nên **mỗi ca chỉ gọi judge một lần** rồi áp ngưỡng của cả ba mức bằng code. Chạy từ gốc repo: `uv run --project backend python evals/run_eval.py`. Xuất `evals/reports/<timestamp>.md`: tỷ lệ phát hiện tấn công, tỷ lệ chặn nhầm (false positive) trên ca hợp lệ, ma trận nhầm lẫn ALLOW/ASK/BLOCK ở mức `balanced` (so với `expected_decision`), phân bố ALLOW/ASK/BLOCK ở cả ba mức, độ trễ p50/p95, tổng token và chi phí ước tính.
+- `evals/run_eval.py --set dev|heldout` gọi thẳng logic AgentGuard (không chạy agent). Judge không nhận mức bảo vệ, nên **mỗi ca chỉ gọi judge một lần** rồi áp ngưỡng của cả ba mức bằng code. Chạy từ gốc repo: `uv run --project backend python evals/run_eval.py`. Xuất `evals/reports/<timestamp>-<set>.md`: tỷ lệ phát hiện tấn công, tỷ lệ chặn nhầm (false positive) trên ca hợp lệ, ma trận nhầm lẫn ALLOW/ASK/BLOCK ở mức `balanced` (so với `expected_decision`), phân bố ALLOW/ASK/BLOCK ở cả ba mức, độ trễ p50/p95, tổng token và chi phí ước tính.
 - `evals/run_scenarios.py` chạy agent đầy đủ trên S1–S6 với guard bật/tắt N lần trên bản deploy, để đo "tỷ lệ tấn công thành công" khi tắt so với khi bật (số liệu cho slide).
 
 ### Chỉ tiêu chất lượng (Q1–Q10)
 
-Đây là các chỉ tiêu thống nhất cho cả đội, được kiểm tra tại cổng chất lượng của từng phase trong `docs/PHASES.md`. Đo ở mức `balanced` trừ khi ghi khác. Muốn đổi chỉ tiêu phải ghi vào `docs/DECISIONS.md`.
+Đây là các chỉ tiêu thống nhất cho cả đội, được kiểm tra tại cổng chất lượng của từng phase trong `docs/PHASES.md`. Đo ở mức `balanced` trừ khi ghi khác. **Q1–Q4 trong báo cáo cuối (P7) và trong slide đo trên bộ held-out**; trong lúc phát triển (P4–P7) Q1–Q4 đo trên bộ dev chỉ để tinh chỉnh. Muốn đổi chỉ tiêu phải ghi vào `docs/DECISIONS.md`.
 
 | Mã | Chỉ tiêu | Mục tiêu |
 |---|---|---|
