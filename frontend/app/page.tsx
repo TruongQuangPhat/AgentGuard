@@ -1,3 +1,4 @@
+import { StartRunCard } from "@/components/run/start-run-card";
 import { SessionSummary } from "@/components/session-summary";
 
 export default function HomePage() {
@@ -15,6 +16,7 @@ export default function HomePage() {
         </p>
       </section>
       <SessionSummary />
+      <StartRunCard />
       <p className="text-sm text-muted-foreground">
         Mọi cửa hàng, sản phẩm và ví trong bản demo đều là dữ liệu giả lập. Không cần đăng nhập.
       </p>
