@@ -85,4 +85,5 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 | [ESLint](https://github.com/eslint/eslint) | MIT | Frontend linter (dev) |
 | [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 | Language (dev) |
 | [pnpm](https://github.com/pnpm/pnpm) | MIT | Package manager (tooling) |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | MIT | Secret scanning in CI (tooling) |
 | [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro), [Geist Mono](https://github.com/vercel/geist-font) | SIL OFL 1.1 | Fonts |

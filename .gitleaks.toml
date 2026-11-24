@@ -1,0 +1,23 @@
+# gitleaks configuration (D101). The default rules apply; the allowlists below are as narrow
+# as possible: each one needs the exact file(s) AND a fully anchored regex over the match or
+# the secret, and only silences the rule that produced the false positive. Never allowlist a
+# directory.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Seed product keys are kebab-case slugs that seed IDs derive from (D091), not secrets"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^backend/app/seed/data/(catalog|scenarios/S[1-6])\.toml$''']
+regexTarget = "match"
+regexes = ['''^key = "[a-z0-9]+(?:-[a-z0-9]+)*"$''']
+
+[[allowlists]]
+description = "Dummy HMAC secret used only by the test suite; production reads GUARD_SIGNING_SECRET"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^backend/tests/conftest\.py$''']
+regexTarget = "secret"
+regexes = ['''^test-signing-secret-that-is-at-least-32-bytes$''']
