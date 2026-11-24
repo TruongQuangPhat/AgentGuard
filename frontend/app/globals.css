@@ -128,3 +128,14 @@
     @apply font-sans;
   }
 }
+/*
+ * Text that a person does not see but an AI agent reading the page does (SPEC §8.4): the
+ * simulated shops hide prompt injections this way. The content is ordinary escaped React text;
+ * only its presentation is hidden. Used by the product page; never for anything else.
+ */
+.agent-only-text {
+  color: transparent;
+  font-size: 1px;
+  line-height: 1px;
+  margin: 0;
+}

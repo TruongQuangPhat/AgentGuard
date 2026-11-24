@@ -10,6 +10,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
@@ -40,6 +41,7 @@ from app.config import get_settings  # noqa: E402
 from app.db import create_engine, dispose_engine, get_sessionmaker  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base  # noqa: E402
+from app.seed.loader import get_seed_data, sync_seed  # noqa: E402
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -114,3 +116,16 @@ async def session_key(client: httpx.AsyncClient) -> str:
 
 def auth(key: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {key}"}
+
+
+@pytest.fixture
+async def session_id(client: httpx.AsyncClient, session_key: str) -> uuid.UUID:
+    response = await client.get("/session", headers=auth(session_key))
+    assert response.status_code == 200, response.text
+    return uuid.UUID(response.json()["session_id"])
+
+
+@pytest.fixture
+async def seeded(db: AsyncSession) -> None:
+    """The committed seed data (merchants, products) loaded into the test database."""
+    await sync_seed(db, get_seed_data())

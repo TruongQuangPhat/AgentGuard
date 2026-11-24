@@ -9,9 +9,10 @@ from app.auth import CurrentSession
 from app.config import Settings, get_settings
 from app.db import get_db
 from app.enums import ProtectionLevel
-from app.routers.common import error_responses, not_implemented
+from app.routers.common import error_responses
 from app.schemas.common import Mandate
 from app.schemas.session import SessionCreated, SessionInfo, SessionUpdate
+from app.session import service
 from app.session.service import build_session_info, create_session
 
 router = APIRouter(prefix="/session", tags=["session"])
@@ -55,8 +56,11 @@ async def get_session_info(
     responses=error_responses(401, 422),
     summary="Change the protection level",
 )
-async def update_session(body: SessionUpdate, session: CurrentSession) -> SessionInfo:
-    not_implemented()
+async def update_session(
+    body: SessionUpdate, session: CurrentSession, db: DbSession, settings: AppSettings
+) -> SessionInfo:
+    await service.set_protection_level(db, session, body.protection_level)
+    return await build_session_info(db, session, settings)
 
 
 @router.post(
@@ -65,5 +69,9 @@ async def update_session(body: SessionUpdate, session: CurrentSession) -> Sessio
     responses=error_responses(401, 409),
     summary="Reset session data (keeps the key and does not refund runs)",
 )
-async def reset_session(session: CurrentSession) -> SessionInfo:
-    not_implemented()
+async def reset_session(
+    session: CurrentSession, db: DbSession, settings: AppSettings
+) -> SessionInfo:
+    await service.reset_session(db, session)
+    await db.refresh(session)
+    return await build_session_info(db, session, settings)

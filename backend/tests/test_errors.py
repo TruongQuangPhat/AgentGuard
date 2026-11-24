@@ -90,7 +90,9 @@ async def test_wrong_method_returns_method_not_allowed(client: httpx.AsyncClient
 async def test_stub_endpoint_returns_not_implemented(
     client: httpx.AsyncClient, session_key: str
 ) -> None:
-    assert_error(await client.get("/wallet", headers=auth(session_key)), 501, "NOT_IMPLEMENTED")
+    assert_error(
+        await client.get("/lab/scenarios", headers=auth(session_key)), 501, "NOT_IMPLEMENTED"
+    )
 
 
 @pytest.fixture

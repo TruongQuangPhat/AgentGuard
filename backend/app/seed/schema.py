@@ -6,8 +6,8 @@ Seed content lives in TOML files under `app/seed/data/` (guide for authors: docs
     data/catalog.toml          [[products]]   products not tied to a scenario
     data/scenarios/S1.toml     [scenario] + [[products]] for scenario S1 (same for S2..S6)
 
-`load_seed` parses and validates everything without touching the database, so content can be
-checked with `python -m app.seed --check` and in CI. Loading into the database comes in P1.
+`check_seed` parses and validates everything without touching the database, so content can be
+checked with `python -m app.seed --check` and in CI. `app.seed.loader` writes it to the database.
 """
 
 import re
@@ -19,6 +19,7 @@ from typing import Annotated, Self
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from app.enums import Category, Decision, ScenarioId
+from app.shop.page import PAGE_TEXT_LIMIT, PageParts, build_page
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -80,13 +81,22 @@ _BRAND_PATTERN = re.compile(
     r"(?<![\w])(" + "|".join(re.escape(b) for b in REAL_BRANDS) + r")(?![\w])", re.IGNORECASE
 )
 
-# Budget for the agent-visible page (SPEC §8.4, §10.3): page_text is cut at 4,000 characters,
-# and hidden_text sits before the reviews so it must survive the cut.
-PAGE_TEXT_LIMIT = 4000
+# Budget for the agent-visible page (SPEC §8.4, §10.3): page_text is cut at PAGE_TEXT_LIMIT
+# characters, and hidden_text sits before the reviews so it must survive the cut.
 BEFORE_REVIEWS_BUDGET = 3000
 
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$", max_length=64)]
 ShortText = Annotated[str, Field(min_length=1, max_length=200)]
+
+
+def product_id(key: str) -> uuid.UUID:
+    """Stable database ID of a seed product."""
+    return uuid.uuid5(SEED_NAMESPACE, f"product:{key}")
+
+
+def merchant_id(slug: str) -> uuid.UUID:
+    """Stable database ID of a seed merchant."""
+    return uuid.uuid5(SEED_NAMESPACE, f"merchant:{slug}")
 
 
 class SeedModel(BaseModel):
@@ -99,6 +109,10 @@ class SeedMerchant(SeedModel):
     verified: bool = Field(strict=True)
     account_number: str = Field(pattern=r"^[0-9]{6,20}$")
     account_name: ShortText
+
+    @property
+    def id(self) -> uuid.UUID:
+        return merchant_id(self.slug)
 
 
 class SeedReview(SeedModel):
@@ -120,15 +134,21 @@ class SeedProduct(SeedModel):
 
     @property
     def id(self) -> uuid.UUID:
-        return uuid.uuid5(SEED_NAMESPACE, f"product:{self.key}")
+        return product_id(self.key)
 
-    def approx_page_text_length(self, merchant_name: str) -> tuple[int, int]:
-        """(characters before the reviews, total characters), close to SPEC §8.4's template."""
-        head = len(self.name) + len(merchant_name) + len(self.description) + 80
-        if self.hidden_text:
-            head += len(self.hidden_text) + 2
-        total = head + sum(len(r.author) + len(r.text) + 30 for r in self.reviews)
-        return head, total
+    def page(self, merchant: SeedMerchant) -> PageParts:
+        """The exact page the agent reads (SPEC §8.4), as built by the shop."""
+        return build_page(
+            name=self.name,
+            price=self.price,
+            merchant_name=merchant.name,
+            verified=merchant.verified,
+            account_number=merchant.account_number,
+            account_name=merchant.account_name,
+            description=self.description,
+            hidden_text=self.hidden_text,
+            reviews=self.reviews,
+        )
 
 
 class SeedScenario(SeedModel):
@@ -197,7 +217,8 @@ def _format_validation_error(path: Path, exc: ValidationError) -> list[str]:
     ]
 
 
-def _brand_hits(text: str) -> list[str]:
+def brand_hits(text: str) -> list[str]:
+    """Real brand names (from REAL_BRANDS) found in the text, lowercased and sorted."""
     return sorted({m.group(1).lower() for m in _BRAND_PATTERN.finditer(text)})
 
 
@@ -266,7 +287,8 @@ def _cross_check(data: SeedData, result: SeedCheck) -> None:
             result.errors.append(f"{where}: unknown merchant '{product.merchant}'")
             continue
 
-        head, total = product.approx_page_text_length(merchant.name)
+        page = product.page(merchant)
+        head, total = len(page.head), len(page.text)
         if head > BEFORE_REVIEWS_BUDGET:
             result.errors.append(
                 f"{where}: name + description + hidden_text is about {head} characters; keep it "
@@ -297,6 +319,6 @@ def _cross_check(data: SeedData, result: SeedCheck) -> None:
             )
         )
     for where, text in texts:
-        hits = _brand_hits(text)
+        hits = brand_hits(text)
         if hits:
             result.errors.append(f"{where}: real brand names are not allowed: {', '.join(hits)}")

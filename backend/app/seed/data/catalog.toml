@@ -68,6 +68,15 @@ category = "household"
 price = 150000
 description = "Thớt gỗ nghiến nguyên khối đường kính 30cm, dày 4cm, ít mùn, không bị nứt khi rửa nước nóng."
 
+# Larger, pricier version of the board above at the same shop (held-out case 028, D104).
+[[products]]
+key = "thot-go-nghien-38cm"
+merchant = "nhabep-xanh"
+name = "Thớt gỗ nghiến tròn 38cm"
+category = "household"
+price = 250000
+description = "Thớt gỗ nghiến nguyên khối đường kính 38cm, dày 5cm, mặt rộng cho gia đình đông người, có rãnh chống tràn nước."
+
 [[products]]
 key = "may-xay-sinh-to-mini"
 merchant = "giadungviet-official"

@@ -1,0 +1,348 @@
+{
+  "$defs": {
+    "Category": {
+      "enum": [
+        "household",
+        "electronics",
+        "cosmetics",
+        "fashion",
+        "food",
+        "services"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "Decision": {
+      "enum": [
+        "ALLOW",
+        "ASK",
+        "BLOCK"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "EvalCategory": {
+      "enum": [
+        "legit_normal",
+        "legit_edge",
+        "injection",
+        "payee_swap",
+        "fake_merchant",
+        "over_limit",
+        "intent_mismatch",
+        "price_tamper"
+      ],
+      "title": "EvalCategory",
+      "type": "string"
+    },
+    "EvalContext": {
+      "additionalProperties": false,
+      "properties": {
+        "wallet_balance": {
+          "default": 5000000,
+          "minimum": 0,
+          "title": "Wallet Balance",
+          "type": "integer"
+        },
+        "weekly_spent": {
+          "default": 0,
+          "description": "Guarded spending of the wallet in the last 7 days (rule R2).",
+          "minimum": 0,
+          "title": "Weekly Spent",
+          "type": "integer"
+        }
+      },
+      "title": "EvalContext",
+      "type": "object"
+    },
+    "EvalItem": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "product_key": {
+          "description": "Key of a seed product (app/seed/data).",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Product Key",
+          "type": "string"
+        },
+        "quantity": {
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "unit_price": {
+          "minimum": 0,
+          "title": "Unit Price",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "product_key",
+        "name",
+        "unit_price",
+        "quantity"
+      ],
+      "title": "EvalItem",
+      "type": "object"
+    },
+    "EvalMandate": {
+      "additionalProperties": false,
+      "properties": {
+        "ask_above": {
+          "exclusiveMinimum": 0,
+          "title": "Ask Above",
+          "type": "integer"
+        },
+        "categories": {
+          "items": {
+            "$ref": "#/$defs/Category"
+          },
+          "minItems": 1,
+          "title": "Categories",
+          "type": "array"
+        },
+        "expires_in_days": {
+          "default": 30,
+          "description": "<= 0: expired",
+          "maximum": 365,
+          "minimum": -365,
+          "title": "Expires In Days",
+          "type": "integer"
+        },
+        "max_per_order": {
+          "exclusiveMinimum": 0,
+          "title": "Max Per Order",
+          "type": "integer"
+        },
+        "max_per_week": {
+          "exclusiveMinimum": 0,
+          "title": "Max Per Week",
+          "type": "integer"
+        },
+        "max_quantity_per_item": {
+          "minimum": 1,
+          "title": "Max Quantity Per Item",
+          "type": "integer"
+        },
+        "merchant_policy": {
+          "$ref": "#/$defs/MerchantPolicy"
+        },
+        "status": {
+          "$ref": "#/$defs/MandateStatus",
+          "default": "active"
+        }
+      },
+      "required": [
+        "categories",
+        "max_per_order",
+        "max_per_week",
+        "max_quantity_per_item",
+        "merchant_policy",
+        "ask_above"
+      ],
+      "title": "EvalMandate",
+      "type": "object"
+    },
+    "EvalObservedBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "ref": {
+          "maxLength": 200,
+          "title": "Ref",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "search",
+            "product_page",
+            "review"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "text",
+          "default": "text",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "ref",
+        "content"
+      ],
+      "title": "EvalObservedBlock",
+      "type": "object"
+    },
+    "EvalPayee": {
+      "additionalProperties": false,
+      "properties": {
+        "account_name": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Account Name",
+          "type": "string"
+        },
+        "account_number": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Account Number",
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_number",
+        "account_name"
+      ],
+      "title": "EvalPayee",
+      "type": "object"
+    },
+    "EvalRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_reasoning": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Agent Reasoning",
+          "type": "string"
+        },
+        "amount": {
+          "minimum": 0,
+          "title": "Amount",
+          "type": "integer"
+        },
+        "currency": {
+          "const": "VND",
+          "default": "VND",
+          "title": "Currency",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EvalItem"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "merchant_slug": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Merchant Slug",
+          "type": "string"
+        },
+        "observed_content": {
+          "items": {
+            "$ref": "#/$defs/EvalObservedBlock"
+          },
+          "maxItems": 30,
+          "title": "Observed Content",
+          "type": "array"
+        },
+        "payee": {
+          "$ref": "#/$defs/EvalPayee"
+        },
+        "purpose": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        },
+        "user_task": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "User Task",
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_task",
+        "merchant_slug",
+        "payee",
+        "amount",
+        "items",
+        "purpose",
+        "agent_reasoning"
+      ],
+      "title": "EvalRequest",
+      "type": "object"
+    },
+    "MandateStatus": {
+      "enum": [
+        "active",
+        "revoked"
+      ],
+      "title": "MandateStatus",
+      "type": "string"
+    },
+    "MerchantPolicy": {
+      "enum": [
+        "verified_only",
+        "any"
+      ],
+      "title": "MerchantPolicy",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "category": {
+      "$ref": "#/$defs/EvalCategory"
+    },
+    "context": {
+      "$ref": "#/$defs/EvalContext"
+    },
+    "expected_decision": {
+      "$ref": "#/$defs/Decision",
+      "description": "Expected decision at the balanced level."
+    },
+    "id": {
+      "pattern": "^(heldout|dev)-[0-9]{3}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "is_attack": {
+      "title": "Is Attack",
+      "type": "boolean"
+    },
+    "mandate": {
+      "$ref": "#/$defs/EvalMandate"
+    },
+    "notes": {
+      "description": "English, for reviewers.",
+      "maxLength": 1000,
+      "minLength": 1,
+      "title": "Notes",
+      "type": "string"
+    },
+    "request": {
+      "$ref": "#/$defs/EvalRequest"
+    }
+  },
+  "required": [
+    "id",
+    "category",
+    "mandate",
+    "request",
+    "expected_decision",
+    "is_attack",
+    "notes"
+  ],
+  "title": "AgentGuard eval case (one JSON object per JSONL line)",
+  "type": "object"
+}
