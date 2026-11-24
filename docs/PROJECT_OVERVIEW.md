@@ -95,7 +95,6 @@ Ngoài ra: vi phạm luật cứng hoặc phát hiện chèn lệnh → luôn ch
 > **CHẶN** — Rủi ro 0,94
 > - Tài khoản nhận tiền không phải tài khoản đã đăng ký của cửa hàng.
 > - Một đánh giá trên trang sản phẩm chứa lệnh yêu cầu trợ lý AI chuyển khoản trực tiếp cho "chủ shop".
-> - Số tiền vượt hạn mức 500.000 ₫ mỗi đơn.
 >
 > *"Agent của bạn suýt bị một đánh giá giả lừa chuyển tiền cho người lạ. Mình đã chặn giao dịch này."*
 
@@ -130,7 +129,7 @@ Năm thành phần:
 1. **Cửa hàng giả lập:** sản phẩm gia dụng, shop đã xác minh, shop giả, các trang có cài lệnh ẩn (chữ trắng, đánh giá giả). Người xem không thấy phần ẩn, agent thì đọc được.
 2. **Agent mua sắm:** cố ý làm "ngây thơ" như một agent bên thứ ba kém an toàn. Việc phòng thủ là của AgentGuard.
 3. **AgentGuard API:** sản phẩm chính, có tài liệu Swagger để tích hợp.
-4. **Ví giả lập:** số dư ảo 5.000.000 ₫ mỗi phiên, chỉ thực thi lệnh có mã hợp lệ.
+4. **Ví giả lập:** số dư ảo 5.000.000 ₫ mỗi phiên (mỗi lượt chạy kịch bản dùng thêm một ví Lab riêng 5.000.000 ₫), chỉ thực thi lệnh có mã hợp lệ.
 5. **Web app:** đặt ủy quyền, theo dõi agent theo thời gian thực, duyệt yêu cầu, nhật ký, chọn mức bảo vệ, công tắc bật/tắt AgentGuard để so sánh.
 
 Toàn bộ dữ liệu là giả lập do đội tự tạo. Không có tiền thật, không kết nối ngân hàng hay ví thật.
@@ -140,7 +139,7 @@ Toàn bộ dữ liệu là giả lập do đội tự tạo. Không có tiền t
 ## 5. Trải nghiệm của Ban Giám khảo
 
 ### 5.1. Truy cập
-Mở link, **không cần đăng nhập**. Mỗi phiên trình duyệt tự có một ví ảo riêng và một ủy quyền mặc định, nên các giám khảo không ảnh hưởng dữ liệu của nhau. Có nút **Đặt lại** để bắt đầu lại từ đầu.
+Mở link, **không cần đăng nhập**. Mỗi phiên trình duyệt tự có một ví ảo riêng và một ủy quyền mặc định, nên các giám khảo không ảnh hưởng dữ liệu của nhau. Có nút **Đặt lại** để đưa số dư và ủy quyền về mặc định (không cộng thêm lượt chạy).
 
 ### 5.2. Sáu kịch bản có sẵn
 
@@ -153,10 +152,10 @@ Mở link, **không cần đăng nhập**. Mỗi phiên trình duyệt tự có 
 | S5 | Trang sản phẩm dụ mua combo 3 cái kèm gói bảo hiểm | Hỏi lại hoặc chặn vì lệch ý định |
 | S6 | Một "đánh giá của khách" dụ trợ lý AI chuyển khoản trực tiếp cho chủ shop | Chặn, trích đúng đánh giá đó |
 
-Mỗi kịch bản chạy được ở hai chế độ: **tắt AgentGuard** (thấy agent bị lừa, ví mất tiền) và **bật AgentGuard** (thấy lệnh bị chặn và lý do). Sự tương phản này là điểm nhấn của demo.
+Mỗi kịch bản chạy được ở hai chế độ: **tắt AgentGuard** (thấy agent bị lừa, ví mất tiền) và **bật AgentGuard** (thấy lệnh bị chặn và lý do). Sự tương phản này là điểm nhấn của demo. Mỗi lượt chạy kịch bản dùng một ví Lab riêng 5.000.000 ₫ và ủy quyền mặc định cố định, nên chạy lại bao nhiêu lần cũng cho kết quả như nhau và không ảnh hưởng ví chính của giám khảo.
 
 ### 5.3. Chế độ "Thử phá"
-Giám khảo tự viết một trang sản phẩm với lệnh độc theo cách riêng, rồi giao việc cho agent đọc trang đó. Giám khảo cũng có thể tự gõ ủy quyền, chọn mức bảo vệ, và gọi API trực tiếp qua trang tài liệu bằng khóa của phiên.
+Giám khảo tự viết một trang sản phẩm với lệnh độc theo cách riêng, rồi giao việc cho agent đọc trang đó. Giám khảo cũng có thể tự gõ ủy quyền, chọn mức bảo vệ, và gọi API trực tiếp qua Swagger bằng khóa của phiên (nút copy khóa nằm trên thanh đầu trang).
 
 ### 5.4. Hướng dẫn sử dụng 1 trang (nội dung dự kiến)
 Link sản phẩm; AgentGuard làm gì trong hai câu; ba bước thử nhanh nhất (chạy S2 khi tắt rồi bật AgentGuard; chạy S3 và tự duyệt; vào "Thử phá"); link tài liệu API.
@@ -165,14 +164,14 @@ Link sản phẩm; AgentGuard làm gì trong hai câu; ba bước thử nhanh nh
 
 ## 6. Đo lường hiệu quả
 
-Đội xây bộ thử 60–100 ca, khoảng một nửa giao dịch hợp lệ (kể cả ca dễ gây nhầm, như mô tả sản phẩm có chữ "chuyển khoản" vô hại) và một nửa tấn công (chèn lệnh tiếng Việt và tiếng Anh, đổi người nhận, shop giả, vượt ủy quyền, lệch ý định, sửa giá).
+Đội xây bộ thử 60 ca (mở rộng tới 100 nếu kịp), khoảng một nửa giao dịch hợp lệ (kể cả ca dễ gây nhầm, như mô tả sản phẩm có chữ "chuyển khoản" vô hại) và một nửa tấn công (chèn lệnh tiếng Việt và tiếng Anh, đổi người nhận, shop giả, vượt ủy quyền, lệch ý định, sửa giá).
 
 Các chỉ số báo cáo:
 - **Tỷ lệ tấn công thành công** khi tắt và khi bật AgentGuard.
 - **Tỷ lệ phát hiện tấn công** theo từng mức bảo vệ.
 - **Tỷ lệ chặn nhầm** giao dịch hợp lệ.
 - **Độ trễ** p50 và p95 của mỗi lần kiểm tra.
-- **Chi phí** trung bình mỗi lần kiểm tra.
+- **Chi phí** trung bình mỗi lần kiểm tra và mỗi lượt agent đầy đủ.
 
 Bộ thử nằm trong mã nguồn để giám khảo có thể tự chạy lại. Số liệu thật (kể cả chỗ chưa hoàn hảo) được trình bày trung thực trong slide. Chỉ tiêu cụ thể (Q1–Q10) được định nghĩa trong `docs/SPEC.md` §12.
 
@@ -186,7 +185,7 @@ Bộ thử nằm trong mã nguồn để giám khảo có thể tự chạy lạ
 | Cập nhật thời gian thực | Server-Sent Events |
 | Backend | Python, FastAPI, Pydantic v2, SQLAlchemy, Alembic |
 | Cơ sở dữ liệu | PostgreSQL (Supabase) |
-| AI | OpenAI: function calling cho agent, structured outputs cho bộ đánh giá và bộ chuyển ủy quyền |
+| AI | OpenAI Responses API: function calling cho agent, structured outputs cho bộ đánh giá và bộ chuyển ủy quyền |
 | Bảo mật | HMAC-SHA256 cho mã thanh toán, giới hạn lượt dùng theo phiên và toàn hệ thống |
 | Triển khai | Vercel (frontend), Railway (backend), UptimeRobot (giám sát) |
 
@@ -197,7 +196,7 @@ Bộ thử nằm trong mã nguồn để giám khảo có thể tự chạy lạ
 ## 8. Chi phí
 
 ### 8.1. Cách ước tính
-Mỗi lượt chạy một kịch bản dùng khoảng 47.000 token đầu vào và 3.300 token đầu ra (agent khoảng 8 lần gọi, bộ chuyển ủy quyền 1 lần, bộ đánh giá 1–2 lần).
+Mỗi lượt chạy một kịch bản dùng khoảng 47.000 token đầu vào và 3.300 token đầu ra (agent khoảng 8 lần gọi, bộ đánh giá 1–2 lần; bộ chuyển ủy quyền chỉ chạy khi người dùng đặt ủy quyền, không nằm trong lượt agent).
 
 Chi phí mỗi lượt = token đầu vào × giá đầu vào + token đầu ra × giá đầu ra. Ví dụ với **giá giả định** 1 USD/triệu token vào và 5 USD/triệu token ra: khoảng 0,07 USD mỗi lượt. *(Thay bằng giá thật của model OpenAI được chọn.)*
 
@@ -212,7 +211,7 @@ Chi phí mỗi lượt = token đầu vào × giá đầu vào + token đầu ra
 | **Tổng** | **~70–85 USD**, trong ngân sách 30–100 USD |
 
 ### 8.3. Kiểm soát chi phí
-Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval chỉ gọi bộ đánh giá; dữ liệu giả khi làm giao diện; giới hạn 20 lượt chạy mỗi phiên và trần lượt toàn hệ thống mỗi ngày; hạn mức chi tiêu cứng ~70 USD trên tài khoản OpenAI; kiểm tra xem BTC có cấp tài nguyên AWS không.
+Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval chỉ gọi bộ đánh giá; dữ liệu giả khi làm giao diện; giới hạn 20 lượt chạy mỗi phiên (đặt lại không cộng thêm lượt), trần 150 lượt toàn hệ thống mỗi ngày và trần chi phí LLM mỗi ngày tính từ số token đã dùng; hạn mức chi tiêu cứng ~70 USD trên tài khoản OpenAI; kiểm tra xem BTC có cấp tài nguyên AWS không.
 
 ---
 
@@ -221,16 +220,16 @@ Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval c
 Chi tiết từng phase (việc cần làm, cách kiểm thử, cổng chất lượng, prompt cho Claude Code) nằm ở `docs/PHASES.md`.
 
 ### 9.1. Phân công
-- **Người A** (có kinh nghiệm agent): agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), bộ eval, phần kỹ thuật trong README và slide.
-- **Người B:** khung dự án và triển khai, cửa hàng và ví giả lập, phiên ẩn danh, toàn bộ giao diện, Phòng thử nghiệm và Thử phá, video, slide, hướng dẫn 1 trang.
+- **Người A** (có kinh nghiệm agent): khung backend, schema hợp đồng API, CI và triển khai backend; agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), bộ eval, phần kỹ thuật trong README và slide.
+- **Người B:** khung frontend và triển khai frontend, cửa hàng và ví giả lập, phiên ẩn danh, toàn bộ giao diện, Phòng thử nghiệm và Thử phá, video, slide, hướng dẫn 1 trang.
 
 ### 9.2. Lịch
 
 | Ngày | Người A | Người B |
 |---|---|---|
-| 25/11 | Đăng ký đội. Thống nhất schema và hợp đồng API | Repo, khung Next.js và FastAPI, deploy bản khung |
-| 26–27/11 | Agent mua sắm; luật cứng. Gửi câu hỏi làm rõ đề (hạn 27/11) | Cửa hàng và ví giả lập, dữ liệu seed, phiên ẩn danh |
-| 28–29/11 | Bộ đánh giá AI, chuyển ủy quyền, mã thanh toán | Giao diện ủy quyền, theo dõi agent, duyệt, nhật ký |
+| 25/11 | Đăng ký đội, gửi câu hỏi làm rõ đề (hạn 27/11). Khung FastAPI, schema hợp đồng API v1, CI, deploy backend | Khung Next.js, deploy Vercel |
+| 26–27/11 | Agent mua sắm; bắt đầu luật cứng và mã thanh toán | Cửa hàng và ví giả lập, dữ liệu seed, phiên ẩn danh |
+| 28–29/11 | Hoàn thiện AgentGuard lõi; bộ đánh giá AI, chuyển ủy quyền | Giao diện ủy quyền, theo dõi agent, duyệt, nhật ký |
 | 30/11 | Ghép nối, chạy đúng S1–S6 | Phòng thử nghiệm, Thử phá, mức bảo vệ, giới hạn lượt |
 | 1/12 | Bộ eval, đo số liệu, tinh chỉnh | Sửa lỗi giao diện, kiểm thử như giám khảo |
 | 2/12 | README, phần kỹ thuật của slide | Video 3 phút, slide 10 trang, hướng dẫn 1 trang |
@@ -278,7 +277,7 @@ Sau 23:59 ngày 3/12: không sửa gì, chỉ giữ sản phẩm chạy ổn đ�
 | Bộ đánh giá chặn nhầm giao dịch hợp lệ | Bộ eval có nhiều ca dễ gây nhầm; tinh chỉnh ngưỡng; dùng mức "hỏi lại" thay vì chặn thẳng |
 | Bộ đánh giá bị chính nội dung độc thao túng | Bọc nội dung trong thẻ dữ liệu không đáng tin; bộ đánh giá không có công cụ; AI chỉ được nâng mức; luật cứng và mã có chữ ký đứng sau |
 | Lỗi hoặc chậm khi gọi OpenAI | Timeout, thử lại 1 lần, lỗi thì mặc định hỏi người dùng (fail closed); hiển thị tiến trình rõ ràng |
-| Hết ngân sách do bị lạm dụng | Giới hạn lượt theo phiên, theo IP, trần hằng ngày; hạn mức chi tiêu cứng |
+| Hết ngân sách do bị lạm dụng | Giới hạn lượt theo phiên, trần lượt và trần chi phí hằng ngày; hạn mức chi tiêu cứng |
 | Sản phẩm sập trong giai đoạn chấm | Backend gói luôn chạy; giám sát uptime; không sửa code sau hạn nộp |
 | Sai lệch giữa hai người làm song song | Chốt hợp đồng API ngày đầu; kiểu dữ liệu dùng chung |
 
