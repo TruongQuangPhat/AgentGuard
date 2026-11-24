@@ -229,10 +229,10 @@ Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, ag
 | Ngày | Việc |
 |---|---|
 | 24–25/11 | Đăng ký đội, câu hỏi cho BTC. Khung backend và frontend, hợp đồng API v1, CI, deploy Railway và Vercel, định dạng dữ liệu seed |
-| 25–26/11 | Cửa hàng, ví, phiên; dữ liệu seed S1–S6 |
+| 25–26/11 | Cửa hàng, ví, phiên; dữ liệu seed S1–S6; soạn bộ eval held-out (khóa ngay sau khi duyệt, trong P1–P3) |
 | 26–27/11 | Agent mua sắm, tinh chỉnh trang chèn lệnh |
 | 27–28/11 | AgentGuard lõi: luật cứng, mã thanh toán, kết hợp quyết định |
-| 28–29/11 | Bộ eval: soạn và khóa bộ held-out, soạn bộ dev; bộ đánh giá AI, chuyển ủy quyền |
+| 28–29/11 | Bộ eval dev; bộ đánh giá AI, chuyển ủy quyền |
 | 29/11 | Giao diện chính |
 | 30/11 | Ghép nối, Phòng thử nghiệm, Thử phá, chạy đúng S1–S6 |
 | 1/12 | Tinh chỉnh trên bộ dev, chạy bộ held-out lấy số liệu cuối, đo độ trễ và chi phí, kiểm thử như giám khảo |

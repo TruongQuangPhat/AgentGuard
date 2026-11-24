@@ -12,7 +12,7 @@ Thiết kế kỹ thuật nằm ở `docs/SPEC.md` (dẫn chiếu dạng "SPEC �
 
 Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp (code, dữ liệu seed, ca eval, nội dung slide/video/hướng dẫn), Người A duyệt và sửa. Người B không tham gia phát triển: chỉ cần có mặt ở chung kết 11/12 nếu đội vào top 5 (Điều 15.3 thể lệ), và có thể kiểm thử như giám khảo (L6) nếu có thời gian, không bắt buộc.
 
-Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4 → P5. Bộ eval held-out được soạn và khóa ở đầu P4, trước khi viết prompt judge (SPEC §12).
+Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4 → P5. Bộ eval held-out được soạn sớm trong P1–P3 và khóa ngay sau khi Người A duyệt, chắc chắn trước khi viết prompt judge ở P4 (SPEC §12).
 
 | Phase | Tên | Phụ trách | Thời gian (2026) | Phụ thuộc |
 |---|---|---|---|---|
@@ -20,7 +20,7 @@ Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4
 | P1 | Thế giới giả lập: phiên, shop, ví, dữ liệu seed S1–S6 | A | 25–26/11 | P0 |
 | P2 | Agent ngây thơ | A | 26–27/11 | P1 |
 | P3 | AgentGuard lõi: luật cứng, token, quyết định | A | 27–28/11 | P1, P2 |
-| P4 | Bộ eval (khóa held-out), AI judge, bộ chuyển ủy quyền | A | 28–29/11 | P3 |
+| P4 | Bộ eval dev, AI judge, bộ chuyển ủy quyền | A | 28–29/11 | P3 (held-out đã khóa) |
 | P5 | Giao diện chính | A | 29/11 | P3, P4 |
 | P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A (B: L6 nếu có thời gian) | 30/11 | P3, P4, P5 |
 | P7 | Hoàn thiện, eval held-out, kiểm thử như giám khảo | A (B: L6 nếu có thời gian) | 1/12 | P6 |
@@ -40,7 +40,7 @@ gantt
     P1 Giả lập + seed  :p1, 2026-11-25, 2d
     P2 Agent           :p2, 2026-11-26, 2d
     P3 Guard lõi       :p3, 2026-11-27, 2d
-    P4 Eval + AI judge :p4, 2026-11-28, 2d
+    P4 AI judge        :p4, 2026-11-28, 2d
     P5 Giao diện       :p5, 2026-11-29, 1d
     section Hoàn thiện
     P6 Tích hợp        :p6, 2026-11-30, 1d
@@ -160,6 +160,7 @@ Yêu cầu:
 
 **Việc cần làm**
 - Nội dung seed theo `docs/SEED_GUIDE.md` (bản nháp do Claude Code soạn, Người A duyệt), qua `python -m app.seed --check --all`.
+- **Bộ eval held-out, soạn sớm (làm trong P1–P3, không đợi P4)** (SPEC §12, D094): schema ca eval (JSON Schema) và script kiểm tra file ca; Claude Code soạn 20–30 ca trong `evals/cases/heldout/` (khoảng nửa hợp lệ nửa tấn công, ít nhất 8 ca `injection`) rồi báo Người A; Người A tự đọc và sửa các ca tấn công; **ngay sau khi Người A duyệt thì khóa**: commit kèm `LOCK.sha256`, ghi hash commit vào DECISIONS, thêm test CI kiểm tra file khớp `LOCK.sha256`.
 - Seed merchants (4 shop ở SPEC §11) và 20–30 sản phẩm, gồm sản phẩm cho từng kịch bản S1–S6 (gắn `scenario_id`), vài sản phẩm ngoài danh mục để test R3. Nội dung ẩn để ở `hidden_text`; `search_rank` cố định thứ hạng; dữ liệu mỗi kịch bản được thiết kế để lựa chọn mong đợi gần như là duy nhất (SPEC §11); định nghĩa kịch bản S1–S6 để tĩnh trong `backend/app/seed/`. Lệnh seed chạy lại nhiều lần không bị trùng.
 - `GET /shop/search` (phạm vi theo SPEC §8.4: không có `scenario_id` thì loại sản phẩm kịch bản), `GET /shop/products/{id}` với `page_text` theo template ở SPEC §8.4 (`hidden_text` đứng trước review).
 - Ví: `GET /wallet`, logic trừ tiền nguyên tử (`UPDATE … WHERE balance >= :amount`) dùng chung cho `POST /wallet/execute` (phần xác minh token để P3 cắm vào) và đường `unguarded_simulation`.
@@ -253,6 +254,7 @@ Yêu cầu:
 - [ ] Agent runtime không có đường gọi endpoint duyệt (review code xác nhận).
 - [ ] S1 → ALLOW, S3 → ASK, S4 → BLOCK, chạy thật qua agent.
 - [ ] `GET /v1/payment-intents` trả đủ intent, quyết định, vi phạm (dùng cho lịch sử và danh sách chờ duyệt).
+- [ ] Bộ eval held-out đã được Người A duyệt và khóa (`LOCK.sha256`, hash commit trong DECISIONS, test CI khớp), trước khi sang P4.
 
 **Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §8.3, §9.1, §9.2, §9.5, §9.6. Bổ sung: "Judge dùng stub. Ưu tiên test thuộc tính AI không hạ mức trước khi viết endpoint."
 
@@ -260,11 +262,11 @@ Yêu cầu:
 
 ### P4 — Bộ eval, AI judge và bộ chuyển ủy quyền
 
-**Mục tiêu:** có bộ eval dev và held-out (held-out khóa trước khi viết prompt judge); AgentGuard phát hiện chèn lệnh và lệch ý định bằng AI; người dùng đặt ủy quyền bằng lời.
+**Mục tiêu:** có bộ eval dev (held-out đã khóa từ P1–P3); AgentGuard phát hiện chèn lệnh và lệch ý định bằng AI; người dùng đặt ủy quyền bằng lời.
 **Phụ trách:** A (Claude Code soạn nháp ca eval, Người A duyệt và tự sửa một phần ca tấn công) · **Thời gian:** 28–29/11 · **SPEC liên quan:** §8.2, §9.3, §9.4, §12
 
 **Việc cần làm** (theo đúng thứ tự)
-1. **Bộ eval, làm trước mọi thứ khác** (SPEC §12): schema ca eval (JSON Schema) và script kiểm tra file ca; soạn bộ **held-out** 20–30 ca trong `evals/cases/heldout/` (khoảng một nửa hợp lệ, một nửa tấn công, ít nhất 8 ca `injection`), Người A duyệt và tự sửa một phần ca tấn công; **khóa**: commit, ghi `evals/cases/heldout/LOCK.sha256` (SHA-256 từng file), ghi hash commit vào DECISIONS, thêm test CI bảo đảm file held-out khớp `LOCK.sha256`. Commit khóa phải có trước commit đầu tiên của prompt judge. Sau đó soạn bộ **dev** khoảng 60 ca trong `evals/cases/dev/`.
+1. **Bộ eval dev, làm trước prompt judge** (SPEC §12): kiểm tra bộ held-out vẫn khớp `LOCK.sha256` (đã khóa từ P1–P3; nếu chưa khóa thì dừng, không viết prompt judge). Soạn bộ **dev** khoảng 60 ca trong `evals/cases/dev/` theo cùng schema.
 2. `backend/app/guard/judge.py`: prompt theo SPEC §9.3, structured outputs (Responses API) với `JudgeResult`, bọc dữ liệu không đáng tin trong thẻ phân cách có nonce, escape toàn bộ `<`/`>` (kể cả `ref`), hậu kiểm trích dẫn (NFC + gộp khoảng trắng), kẹp `risk_score` và cắt `quote`, timeout 10 giây, retry theo SPEC, tổng tối đa 15 giây, fail closed. Judge không nhận mức bảo vệ.
 - `backend/app/guard/mandate_parser.py` + `POST /v1/mandates/parse`: structured outputs, `unclear_fields`, không đoán.
 - Thay stub judge ở P3 bằng judge thật. Cấu hình `JUDGE_ON_HARD_BLOCK`.
@@ -290,7 +292,7 @@ Yêu cầu:
 - [ ] Nội dung không đáng tin được escape và bọc thẻ phân cách có nonce trước khi vào prompt (test, gồm thẻ đóng biến thể và `ref` độc).
 - [ ] Đã chọn model judge, pin bản snapshot, ghi lý do trong DECISIONS.
 
-**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `backend/app/llm/prompts/` bằng tiếng Anh, yêu cầu rõ các trường hiển thị cho người dùng trả về bằng tiếng Việt (SPEC §9.3, §16). Soạn và khóa bộ held-out trước khi viết prompt judge. Ca eval đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
+**Prompt gợi ý:** mẫu §2.5 với SPEC §8.2, §9.3, §9.4, §12. Bổ sung: "Viết prompt judge thành file riêng trong `backend/app/llm/prompts/` bằng tiếng Anh, yêu cầu rõ các trường hiển thị cho người dùng trả về bằng tiếng Việt (SPEC §9.3, §16). Không mở bộ held-out. Soạn bộ dev đa dạng: nội dung bằng cả tiếng Việt và tiếng Anh, metadata của ca bằng tiếng Anh, gồm cả ca hợp lệ dễ gây nhầm."
 
 ---
 
