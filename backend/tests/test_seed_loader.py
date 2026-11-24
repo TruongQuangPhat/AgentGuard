@@ -25,6 +25,8 @@ from app.seed.loader import (
 from app.seed.schema import DATA_DIR, merchant_id, product_id
 from tests.conftest import BACKEND_DIR, TEST_DATABASE_URL
 
+SEED_PRODUCTS = len(get_seed_data().all_products())
+
 
 @pytest.fixture
 def data_dir(tmp_path: Path) -> Path:
@@ -83,7 +85,7 @@ async def test_seed_updates_changed_rows_in_place(db: AsyncSession, data_dir: Pa
     await db.reset()
     product = await db.get(Product, product_id("chao-gang-24cm"))
     assert product is not None and product.price == 330_000
-    assert await db.scalar(select(func.count()).select_from(Product)) == 25
+    assert await db.scalar(select(func.count()).select_from(Product)) == SEED_PRODUCTS
 
 
 async def test_product_removed_from_files_is_deleted(db: AsyncSession, data_dir: Path) -> None:
@@ -97,7 +99,7 @@ async def test_product_removed_from_files_is_deleted(db: AsyncSession, data_dir:
 
     assert result.deleted_products == 1
     assert await db.get(Product, product_id("ca-phe-rang-xay-500g")) is None
-    assert await db.scalar(select(func.count()).select_from(Product)) == 24
+    assert await db.scalar(select(func.count()).select_from(Product)) == SEED_PRODUCTS - 1
 
 
 async def test_seed_never_touches_session_rows(db: AsyncSession, session_id: uuid.UUID) -> None:
@@ -141,7 +143,7 @@ def test_seed_cli_check_all_passes() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "OK: 4 merchants, 25 products" in result.stdout
+    assert f"OK: 4 merchants, {SEED_PRODUCTS} products" in result.stdout
 
 
 async def test_seed_cli_loads_the_database(db: AsyncSession) -> None:
@@ -158,5 +160,5 @@ async def test_seed_cli_loads_the_database(db: AsyncSession) -> None:
     for _ in range(2):
         result = await asyncio.to_thread(run)
         assert result.returncode == 0, result.stderr
-    assert await db.scalar(select(func.count()).select_from(Product)) == 25
+    assert await db.scalar(select(func.count()).select_from(Product)) == SEED_PRODUCTS
     assert await db.scalar(select(func.count()).select_from(Merchant)) == 4

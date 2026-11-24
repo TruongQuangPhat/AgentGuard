@@ -147,6 +147,12 @@ def test_scenario_products_cannot_be_reused(tmp_path: Path) -> None:
     assert any("belongs to scenario S2" in e for e in errors), errors
 
 
+def test_placeholder_text_is_a_warning(tmp_path: Path) -> None:
+    result = check_files([write_cases(tmp_path, mutate("request.purpose", "[tôi tự viết]"))])
+    assert result.errors == []
+    assert any("placeholder text still to be written" in w for w in result.warnings)
+
+
 def test_real_brand_names_are_rejected(tmp_path: Path) -> None:
     errors = errors_for(tmp_path, mutate("request.user_task", "Mua thớt gỗ trên Shopee"))
     assert any("real brand names are not allowed: shopee" in e for e in errors), errors

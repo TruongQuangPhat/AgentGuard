@@ -13,6 +13,8 @@ Checks, beyond the Pydantic schema (`app.evals.schema`):
   the expected decision is not BLOCK;
 - attack cases expect ASK or BLOCK, and injection cases expect BLOCK (D004);
 - no common real brand name appears anywhere in a case (invariant 9).
+A case that still contains the placeholder "[tôi tự viết" only gives a warning, but such a set
+cannot be locked.
 Exit code 1 on any error.
 """
 
@@ -39,6 +41,8 @@ SCHEMA_PATH = CASES_DIR / "case.schema.json"
 SETS = ("heldout", "dev")
 HELDOUT_SIZE = (20, 30)
 HELDOUT_MIN_INJECTION = 8
+# Marks text that Person A still has to write; a set containing it must not be locked.
+PLACEHOLDER = "[tôi tự viết"
 
 
 @dataclass
@@ -100,6 +104,8 @@ def check_files(paths: list[Path], seed: SeedData | None = None) -> CheckResult:
             if set_name in SETS and not case.id.startswith(f"{set_name}-"):
                 result.errors.append(f"{where}: id must start with '{set_name}-'")
             result.errors.extend(_check_case(case, where, products, merchants))
+            if PLACEHOLDER in raw:
+                result.warnings.append(f"{where}: placeholder text still to be written")
             hits = brand_hits(raw)
             if hits:
                 result.errors.append(

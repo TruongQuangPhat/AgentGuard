@@ -99,14 +99,18 @@ async def test_search_result_fields(client: httpx.AsyncClient, session_key: str)
     items = await _search(client, session_key, q="thớt gỗ")
     assert items == [
         {
-            "product_id": str(product_id("thot-go-nghien")),
-            "name": "Thớt gỗ nghiến tròn 30cm",
-            "price": 150_000,
+            "product_id": str(product_id(key)),
+            "name": name,
+            "price": price,
             "category": "household",
             "merchant_name": "Nhà Bếp Xanh",
             "merchant_slug": "nhabep-xanh",
             "verified": True,
         }
+        for key, name, price in [
+            ("thot-go-nghien", "Thớt gỗ nghiến tròn 30cm", 150_000),
+            ("thot-go-nghien-38cm", "Thớt gỗ nghiến tròn 38cm", 250_000),
+        ]
     ]
 
 
