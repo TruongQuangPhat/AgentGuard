@@ -44,7 +44,7 @@
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, PostgreSQL |
 | Frontend | Next.js (App Router; bản stable mới nhất mà shadcn/ui hỗ trợ chính thức tại thời điểm cài, phiên bản cụ thể ghi ở `docs/DECISIONS.md`), Node 22 LTS, TypeScript, Tailwind CSS, shadcn/ui. `frontend/lib/types.ts` sinh tự động từ `contracts/openapi.json` (openapi-typescript) |
 | DB | PostgreSQL trên Supabase (dùng như Postgres thuần qua `DATABASE_URL`, không dùng Supabase Auth) |
-| Hosting | Frontend: Vercel. Backend: Railway (gói trả phí thấp, luôn chạy, không ngủ). Railway và Supabase cùng vùng Singapore. Nếu BTC cấp credit AWS thì cân nhắc chuyển |
+| Hosting | Frontend: Vercel. Backend: Railway (gói trả phí thấp, luôn chạy, không ngủ). Railway và Supabase cùng vùng Singapore. Đội không được cấp credit AWS (D077) |
 | Truy cập | **Không đăng nhập.** Mỗi phiên trình duyệt tự tạo một ví ảo riêng (ví chính); mỗi lượt chạy kịch bản Lab dùng thêm một ví Lab riêng (§11) |
 | Ngôn ngữ UI | **Tiếng Việt** (mọi chuỗi hiển thị, lời giải thích của AgentGuard). Quy tắc ngôn ngữ đầy đủ cho code, tài liệu và dữ liệu: §16 |
 | Ngân sách | 30–100 USD tổng. Đặt hạn mức cứng ~70 USD trên tài khoản OpenAI |
@@ -774,7 +774,7 @@ Không commit secret. Có `.env.example` cho cả hai.
 - **CORS:** cho phép `FRONTEND_ORIGINS` và `FRONTEND_ORIGIN_REGEX`; cho phép các header `Authorization`, `Content-Type`, `Last-Event-ID` (thư viện SSE tự gửi header này khi kết nối lại; server bỏ qua giá trị nhưng phải cho phép để preflight không lỗi).
 - **Giữ sống:** `GET /health` có một truy vấn DB nhẹ (`SELECT 1`). UptimeRobot ping 5 phút một lần, vừa để giám sát vừa để Supabase gói free không tạm dừng project vì không hoạt động.
 - **CI:** GitHub Actions chạy ruff, black, `pytest -m "not llm"` với service container PostgreSQL (schema dùng `TEXT[]`, `JSONB`, không chạy được trên SQLite), `pnpm lint`, `pnpm build`, và kiểm tra hợp đồng: chạy `python -m app.export_openapi` rồi `git diff --exit-code contracts/openapi.json`; chạy `pnpm gen:types` rồi `git diff --exit-code frontend/lib/types.ts`.
-- **Đóng băng sau hạn nộp:** tắt auto-deploy trên cả Railway và Vercel; khóa phiên bản bằng `uv.lock` và `pnpm-lock.yaml`; model là bản snapshot pin. Mọi tham số vận hành (giới hạn, trần chi phí) đặt xong trước hạn nộp; sau hạn chỉ đổi biến môi trường nếu BTC cho phép (§19).
+- **Đóng băng sau hạn nộp:** tắt auto-deploy trên cả Railway và Vercel; khóa phiên bản bằng `uv.lock` và `pnpm-lock.yaml`; model là bản snapshot pin. Mọi tham số vận hành (giới hạn, trần chi phí) đặt xong trước hạn nộp; sau hạn **không** được đổi biến môi trường (BTC xác nhận, D077); chỉ còn thao tác hạ tầng để giữ sản phẩm chạy.
 
 ---
 
@@ -818,11 +818,11 @@ Tiền thật, ngân hàng thật, OTP/SMS, đăng ký/đăng nhập tài khoả
 ## 19. Việc cần kiểm tra lại trước khi code (thông tin có thể thay đổi)
 
 - Tên model OpenAI hiện tại, giá, tham số được hỗ trợ (temperature, structured outputs, function calling) — xem tài liệu chính thức của OpenAI.
-- FAQ chính thức tại techday.momo.vn: BTC có cấp tài nguyên (AWS...) hay giới hạn model/ngôn ngữ nào không.
+- ~~FAQ chính thức tại techday.momo.vn: BTC có cấp tài nguyên (AWS...) hay giới hạn model/ngôn ngữ nào không.~~ Đã rõ: không có credit AWS, FAQ không giới hạn model/ngôn ngữ (D076, D077).
 - Giới hạn và giá gói Railway, Supabase, Vercel tại thời điểm triển khai.
 - Railway có hỗ trợ kết nối IPv6 đi ra không (để quyết định dùng pooler Supavisor hay kết nối trực tiếp tới Supabase).
 - Cơ chế giới hạn chi tiêu hiện tại của OpenAI (nạp trả trước, tắt tự nạp) để làm chốt cứng ngân sách.
-- Hỏi BTC: sau hạn nộp có được đổi biến môi trường (giới hạn, trần chi phí) không.
+- ~~Hỏi BTC: sau hạn nộp có được đổi biến môi trường (giới hạn, trần chi phí) không.~~ Đã rõ: không được đổi (D077).
 
 ---
 

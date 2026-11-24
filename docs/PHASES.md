@@ -355,7 +355,7 @@ Yêu cầu:
 - Kiểm thử như giám khảo: máy lạ, điện thoại, mạng chậm, hai người dùng cùng lúc, 5 lượt agent chạy song song.
 - Sửa lỗi; dọn log; kiểm tra không có secret và log không chứa `session_key` hay payment token; kiểm tra CORS trên bản preview của Vercel.
 - Đặt UptimeRobot ping `/health` (có truy vấn DB) 5 phút một lần; xác nhận backend không "ngủ" và Supabase không bị tạm dừng.
-- Chốt giá trị các giới hạn và trần chi phí trên bản deploy (sau hạn nộp có thể không được đổi).
+- Chốt giá trị các giới hạn và trần chi phí trên bản deploy (sau hạn nộp không được đổi, D077).
 
 **Sản phẩm bàn giao:** báo cáo eval cuối trong `evals/reports/`; bảng số liệu cho slide.
 
@@ -392,7 +392,7 @@ Yêu cầu:
 - [ ] Đủ 4 thành phần, đúng định dạng và giới hạn.
 - [ ] README khai báo đủ theo thể lệ.
 - [ ] Nộp trước 20:00 ngày 3/12, có xác nhận từ nền tảng nộp bài.
-- [ ] Sau 23:59 ngày 3/12: không push lên nhánh deploy; auto-deploy đã khóa trên cả Railway và Vercel; không đổi biến môi trường trừ khi BTC cho phép.
+- [ ] Sau 23:59 ngày 3/12: không push lên nhánh deploy; auto-deploy đã khóa trên cả Railway và Vercel; không đổi biến môi trường (D077).
 
 ---
 

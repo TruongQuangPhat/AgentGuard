@@ -211,7 +211,7 @@ Chi phí mỗi lượt = token đầu vào × giá đầu vào + token đầu ra
 | **Tổng** | **~70–85 USD**, trong ngân sách 30–100 USD |
 
 ### 8.3. Kiểm soát chi phí
-Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval chỉ gọi bộ đánh giá; dữ liệu giả khi làm giao diện; giới hạn 20 lượt chạy mỗi phiên (đặt lại không cộng thêm lượt), trần 150 lượt toàn hệ thống mỗi ngày và trần chi phí LLM mỗi ngày tính từ số token đã dùng; hạn mức chi tiêu cứng ~70 USD trên tài khoản OpenAI; kiểm tra xem BTC có cấp tài nguyên AWS không.
+Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval chỉ gọi bộ đánh giá; dữ liệu giả khi làm giao diện; giới hạn 20 lượt chạy mỗi phiên (đặt lại không cộng thêm lượt), trần 150 lượt toàn hệ thống mỗi ngày và trần chi phí LLM mỗi ngày tính từ số token đã dùng; hạn mức chi tiêu cứng ~70 USD trên tài khoản OpenAI; đội không được cấp tài nguyên AWS (D077).
 
 ---
 
