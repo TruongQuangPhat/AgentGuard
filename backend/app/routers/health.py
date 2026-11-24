@@ -2,13 +2,11 @@
 
 import asyncio
 import logging
-from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import get_db
+from app.db import get_sessionmaker
 from app.errors import AppError, ErrorCode
 from app.routers.common import error_responses
 from app.schemas.health import HealthStatus
@@ -25,9 +23,12 @@ DB_CHECK_TIMEOUT_S = 5.0
     responses=error_responses(503),
     summary="Health check (queries the database)",
 )
-async def health(db: Annotated[AsyncSession, Depends(get_db)]) -> HealthStatus:
+async def health() -> HealthStatus:
+    # Engine creation is inside the try block too: a misconfigured DATABASE_URL must report
+    # 503, not 500.
     try:
-        await asyncio.wait_for(db.execute(text("SELECT 1")), timeout=DB_CHECK_TIMEOUT_S)
+        async with get_sessionmaker()() as db:
+            await asyncio.wait_for(db.execute(text("SELECT 1")), timeout=DB_CHECK_TIMEOUT_S)
     except Exception as exc:
         logger.error("Health check failed: database unreachable (%s)", type(exc).__name__)
         raise AppError(ErrorCode.SERVICE_UNAVAILABLE) from exc

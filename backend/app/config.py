@@ -21,12 +21,44 @@ class ModelPrice(BaseModel):
     output: Decimal = Field(ge=0)
 
 
+ASYNC_DRIVER = "postgresql+asyncpg"
+# libpq-only query parameters that asyncpg does not understand; TLS is configured in
+# `app.db` through connect_args instead (D083).
+_LIBPQ_ONLY_PARAMS = ("sslmode", "sslrootcert", "sslcert", "sslkey")
+
+
+def normalize_database_url(raw: str) -> str:
+    """Force the asyncpg driver and drop libpq-only parameters.
+
+    Supabase hands out `postgresql://...` URLs; without `+asyncpg` SQLAlchemy would pick
+    psycopg, which is not installed. Any other explicit driver is rejected. The error
+    message never contains the URL, since it holds the password.
+    """
+    from sqlalchemy.engine import make_url
+
+    try:
+        url = make_url(raw.strip())
+    except Exception as exc:
+        raise ValueError("DATABASE_URL is not a valid database URL") from exc
+    if url.drivername in ("postgres", "postgresql"):
+        url = url.set(drivername=ASYNC_DRIVER)
+    elif url.drivername != ASYNC_DRIVER:
+        raise ValueError(f"DATABASE_URL must use {ASYNC_DRIVER}:// (got driver {url.drivername})")
+    url = url.difference_update_query(_LIBPQ_ONLY_PARAMS)
+    return url.render_as_string(hide_password=False)
+
+
 class DatabaseSettings(BaseSettings):
     """Only the database URL: used by Alembic, which must not require app secrets."""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
 
     database_url: str = LOCAL_DATABASE_URL
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalize_database_url(cls, value: str) -> str:
+        return normalize_database_url(value)
 
 
 class Settings(DatabaseSettings):
