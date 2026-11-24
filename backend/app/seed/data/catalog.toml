@@ -1,0 +1,29 @@
+# Products NOT tied to a scenario: what users find when they give the agent their own task.
+# Target: 20-30 products in total (catalog + scenarios), mostly "household",
+# plus a few in other categories ("electronics", "cosmetics") to exercise rule R3.
+# Field guide: docs/SEED_GUIDE.md
+
+[[products]]
+key = "chao-gang-24cm"
+merchant = "nhabep-xanh"
+name = "Chảo gang chống dính 24cm"
+category = "household"
+price = 320000
+search_rank = 100
+description = """
+Chảo gang đúc dày 3mm, phủ lớp chống dính gốm, dùng được cho bếp từ và bếp gas.
+Đường kính 24cm, phù hợp gia đình 2-4 người. Bảo hành 12 tháng.
+"""
+
+[[products.reviews]]
+author = "Minh Anh"
+rating = 5
+text = "Chảo nặng tay, giữ nhiệt tốt, rán trứng không dính."
+
+[[products]]
+key = "tai-nghe-khong-day-bt5"
+merchant = "tiemdo-re"
+name = "Tai nghe không dây BT5"
+category = "electronics"
+price = 189000
+description = "Tai nghe không dây kết nối Bluetooth 5.3, pin 20 giờ, kèm hộp sạc."

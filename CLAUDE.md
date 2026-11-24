@@ -12,6 +12,7 @@ AgentGuard is a payment-control API for AI agents, entered in MoMo Tech Contest 
 | `docs/PHASES.md` | Scope, tests and quality gate of the current phase |
 | `docs/DECISIONS.md` | Settled decisions. Append new decisions at the end |
 | `docs/PROJECT_OVERVIEW.md` | Problem context for readers; only needed when writing the README, slides or UI copy |
+| `docs/SEED_GUIDE.md` | Seed data format for scenarios S1–S6 (written for Person B); read when touching `backend/app/seed/` |
 
 If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). Tell the user about the conflict.
 
