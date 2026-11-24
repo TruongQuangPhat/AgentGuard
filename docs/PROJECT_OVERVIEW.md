@@ -211,7 +211,7 @@ Chi phí mỗi lượt = token đầu vào × giá đầu vào + token đầu ra
 | **Tổng** | **~70–85 USD**, trong ngân sách 30–100 USD |
 
 ### 8.3. Kiểm soát chi phí
-Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval chỉ gọi bộ đánh giá; dữ liệu giả khi làm giao diện; giới hạn 20 lượt chạy mỗi phiên (đặt lại không cộng thêm lượt), trần 150 lượt toàn hệ thống mỗi ngày và trần chi phí LLM mỗi ngày tính từ số token đã dùng; hạn mức chi tiêu cứng ~70 USD trên tài khoản OpenAI; kiểm tra xem BTC có cấp tài nguyên AWS không.
+Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval chỉ gọi bộ đánh giá; dữ liệu giả khi làm giao diện; giới hạn 20 lượt chạy mỗi phiên (đặt lại không cộng thêm lượt), trần 150 lượt toàn hệ thống mỗi ngày và trần chi phí LLM mỗi ngày tính từ số token đã dùng; hạn mức chi tiêu cứng ~70 USD trên tài khoản OpenAI; đội không được cấp tài nguyên AWS (D077).
 
 ---
 
@@ -220,20 +220,24 @@ Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval c
 Chi tiết từng phase (việc cần làm, cách kiểm thử, cổng chất lượng, prompt cho Claude Code) nằm ở `docs/PHASES.md`.
 
 ### 9.1. Phân công
-- **Người A** (có kinh nghiệm agent): khung backend, schema hợp đồng API, CI và triển khai backend; agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), bộ eval, phần kỹ thuật trong README và slide.
-- **Người B:** khung frontend và triển khai frontend, cửa hàng và ví giả lập, phiên ẩn danh, toàn bộ giao diện, Phòng thử nghiệm và Thử phá, video, slide, hướng dẫn 1 trang.
+Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), CI, triển khai Railway và Vercel, dữ liệu seed S1–S6, bộ eval (dev và held-out), kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp code, dữ liệu và nội dung; Người A duyệt và sửa.
 
-### 9.2. Lịch
+**Người B** không tham gia phát triển: có mặt ở chung kết ngày 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), và kiểm thử như giám khảo nếu có thời gian.
 
-| Ngày | Người A | Người B |
-|---|---|---|
-| 25/11 | Đăng ký đội, gửi câu hỏi làm rõ đề (hạn 27/11). Khung FastAPI, schema hợp đồng API v1, CI, deploy backend | Khung Next.js, deploy Vercel |
-| 26–27/11 | Agent mua sắm; bắt đầu luật cứng và mã thanh toán | Cửa hàng và ví giả lập, dữ liệu seed, phiên ẩn danh |
-| 28–29/11 | Hoàn thiện AgentGuard lõi; bộ đánh giá AI, chuyển ủy quyền | Giao diện ủy quyền, theo dõi agent, duyệt, nhật ký |
-| 30/11 | Ghép nối, chạy đúng S1–S6 | Phòng thử nghiệm, Thử phá, mức bảo vệ, giới hạn lượt |
-| 1/12 | Bộ eval, đo số liệu, tinh chỉnh | Sửa lỗi giao diện, kiểm thử như giám khảo |
-| 2/12 | README, phần kỹ thuật của slide | Video 3 phút, slide 10 trang, hướng dẫn 1 trang |
-| 3/12 | Dự phòng, **nộp trước 20:00** | Dự phòng, **nộp trước 20:00** |
+### 9.2. Lịch (Người A)
+
+| Ngày | Việc |
+|---|---|
+| 24–25/11 | Đăng ký đội, câu hỏi cho BTC. Khung backend và frontend, hợp đồng API v1, CI, deploy Railway và Vercel, định dạng dữ liệu seed |
+| 25–26/11 | Cửa hàng, ví, phiên; dữ liệu seed S1–S6; soạn bộ eval held-out (khóa ngay sau khi duyệt, trong P1–P3) |
+| 26–27/11 | Agent mua sắm, tinh chỉnh trang chèn lệnh |
+| 27–28/11 | AgentGuard lõi: luật cứng, mã thanh toán, kết hợp quyết định |
+| 28–29/11 | Bộ eval dev; bộ đánh giá AI, chuyển ủy quyền |
+| 29/11 | Giao diện chính |
+| 30/11 | Ghép nối, Phòng thử nghiệm, Thử phá, chạy đúng S1–S6 |
+| 1/12 | Tinh chỉnh trên bộ dev, chạy bộ held-out lấy số liệu cuối, đo độ trễ và chi phí, kiểm thử như giám khảo |
+| 2/12 | README, slide 10 trang, video 3 phút, hướng dẫn 1 trang, nâng gói Railway |
+| 3/12 | Dự phòng, **nộp trước 20:00** |
 
 Sau 23:59 ngày 3/12: không sửa gì, chỉ giữ sản phẩm chạy ổn định đến hết 11/12.
 

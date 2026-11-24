@@ -12,6 +12,7 @@ AgentGuard is a payment-control API for AI agents, entered in MoMo Tech Contest 
 | `docs/PHASES.md` | Scope, tests and quality gate of the current phase |
 | `docs/DECISIONS.md` | Settled decisions. Append new decisions at the end |
 | `docs/PROJECT_OVERVIEW.md` | Problem context for readers; only needed when writing the README, slides or UI copy |
+| `docs/SEED_GUIDE.md` | Seed data format for the shop and scenarios S1–S6; read when touching `backend/app/seed/` |
 
 If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). Tell the user about the conflict.
 
@@ -40,6 +41,7 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
 - Before coding: make a plan (files to create/change, order, tests) and wait for the user's approval.
 - If SPEC is unclear: choose the simplest and safest option and record it in `docs/DECISIONS.md`.
 - Do not change settled decisions, the API contract, targets Q1–Q10 or protection-level thresholds on your own. If a change is needed, propose it and wait for approval; once approved, update SPEC and DECISIONS together, re-export `contracts/openapi.json`, then regenerate `frontend/lib/types.ts` (never edit by hand; see SPEC §8).
+- Eval held-out set (`evals/cases/heldout/`): never edit it after it is locked, never tune prompts or thresholds on it, never open its per-case results while tuning (SPEC §12).
 - Write tests together with code. Unit and integration tests never call a real LLM (mock `backend/app/llm/client.py`); tests that need a real LLM are marked `@pytest.mark.llm`.
 - At the end of a phase: run all tests and report each item of the phase's quality gate: passed / not passed / reason.
 - For every open-source library used, record its name and license for the README.
@@ -64,7 +66,8 @@ pnpm gen:types        # generates lib/types.ts from ../contracts/openapi.json; b
 pnpm lint && pnpm build
 
 # Eval and scenarios (run from the repo root; call the real LLM and cost money)
-uv run --project backend python evals/run_eval.py --level balanced
+uv run --project backend python evals/run_eval.py --set dev      # tuning set
+# evals/run_eval.py --set heldout only in P7, after prompt/thresholds/model are final (SPEC §12)
 uv run --project backend python evals/run_scenarios.py --runs 5
 ```
 

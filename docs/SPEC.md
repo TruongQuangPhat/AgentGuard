@@ -33,7 +33,7 @@
 
 | Hạng mục | Quyết định |
 |---|---|
-| Đội | 2 người. Người A (có kinh nghiệm agent): khung backend + CI + deploy backend + agent + AgentGuard + bộ eval. Người B: khung frontend + deploy frontend + shop/ví giả lập + phiên + giao diện + video/slide |
+| Đội | 2 người (phân công từ 24/11, D093). **Người A làm toàn bộ**: code backend và frontend, agent, AgentGuard, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang; Claude Code soạn bản nháp, Người A duyệt. Người B không tham gia phát triển: có mặt ở chung kết 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), kiểm thử như giám khảo nếu có thời gian |
 | Định vị | API cho fintech là sản phẩm chính; web app là demo |
 | Tác vụ agent | **Chỉ mua sắm** |
 | Dữ liệu đầu vào | **Chỉ văn bản** ở bản chính. Ảnh và âm thanh là mở rộng (xem §13) nhưng schema API phải sẵn sàng cho chúng |
@@ -44,7 +44,7 @@
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, PostgreSQL |
 | Frontend | Next.js (App Router; bản stable mới nhất mà shadcn/ui hỗ trợ chính thức tại thời điểm cài, phiên bản cụ thể ghi ở `docs/DECISIONS.md`), Node 22 LTS, TypeScript, Tailwind CSS, shadcn/ui. `frontend/lib/types.ts` sinh tự động từ `contracts/openapi.json` (openapi-typescript) |
 | DB | PostgreSQL trên Supabase (dùng như Postgres thuần qua `DATABASE_URL`, không dùng Supabase Auth) |
-| Hosting | Frontend: Vercel. Backend: Railway (gói trả phí thấp, luôn chạy, không ngủ). Railway và Supabase cùng vùng Singapore. Nếu BTC cấp credit AWS thì cân nhắc chuyển |
+| Hosting | Frontend: Vercel. Backend: Railway (gói trả phí thấp, luôn chạy, không ngủ). Railway và Supabase cùng vùng Singapore. Đội không được cấp credit AWS (D077) |
 | Truy cập | **Không đăng nhập.** Mỗi phiên trình duyệt tự tạo một ví ảo riêng (ví chính); mỗi lượt chạy kịch bản Lab dùng thêm một ví Lab riêng (§11) |
 | Ngôn ngữ UI | **Tiếng Việt** (mọi chuỗi hiển thị, lời giải thích của AgentGuard). Quy tắc ngôn ngữ đầy đủ cho code, tài liệu và dữ liệu: §16 |
 | Ngân sách | 30–100 USD tổng. Đặt hạn mức cứng ~70 USD trên tài khoản OpenAI |
@@ -177,7 +177,9 @@ Nguyên tắc kiến trúc:
 │   │   └── seed/                  # dữ liệu seed (merchants, products, định nghĩa kịch bản tĩnh); __main__.py cho `python -m app.seed` (idempotent)
 │   └── tests/
 ├── evals/                         # chạy từ gốc repo: uv run --project backend python evals/<script>.py
-│   ├── cases/                     # *.jsonl các ca thử
+│   ├── cases/
+│   │   ├── dev/                   # *.jsonl ~60 ca, dùng để tinh chỉnh prompt và ngưỡng
+│   │   └── heldout/               # *.jsonl 20–30 ca + LOCK.sha256; khóa trước khi viết prompt judge, chỉ chạy ở P7
 │   ├── run_eval.py                # chạy eval AgentGuard, xuất báo cáo
 │   ├── run_scenarios.py           # chạy agent đầy đủ trên S1–S6, guard bật/tắt N lần
 │   └── reports/                   # báo cáo markdown sinh ra
@@ -314,6 +316,7 @@ Thiếu hoặc sai key → `401 UNAUTHORIZED`. Truy cập tài nguyên của phi
 |---|---|---|
 | `UNAUTHORIZED` | 401 | Thiếu hoặc sai `session_key` |
 | `NOT_FOUND` | 404 | Không tồn tại hoặc thuộc phiên khác |
+| `METHOD_NOT_ALLOWED` | 405 | Gọi đường dẫn có thật bằng phương thức không hỗ trợ |
 | `VALIDATION_ERROR` | 422 | Body/query sai schema hoặc vượt giới hạn; `details.fields` liệt kê trường lỗi |
 | `UNSUPPORTED_CONTENT_TYPE` | 422 | `observed_content[].type` là `image`/`audio` (chưa hỗ trợ ở bản chính) |
 | `TOKEN_INVALID` | 403 | Payment token sai chữ ký, hết hạn, đã dùng, hoặc không khớp intent/phiên (chi tiết chỉ ghi log) |
@@ -324,6 +327,8 @@ Thiếu hoặc sai key → `401 UNAUTHORIZED`. Truy cập tài nguyên của phi
 | `RATE_LIMITED` | 429 | Vượt giới hạn của phiên (lượt chạy, lượt gọi guard) |
 | `DAILY_CAP_REACHED` | 429 | Vượt trần toàn hệ thống trong ngày (lượt chạy hoặc chi phí LLM) |
 | `INTERNAL` | 500 | Lỗi không lường trước (không lộ stack trace) |
+| `NOT_IMPLEMENTED` | 501 | Tạm thời: endpoint đã có trong hợp đồng nhưng logic thuộc phase sau. Không còn xuất hiện khi P6 qua cổng chất lượng |
+| `SERVICE_UNAVAILABLE` | 503 | Chỉ dùng cho `GET /health` khi không truy vấn được DB |
 
 Vi phạm luật cứng **không phải lỗi HTTP**. Tại `POST /v1/payment-intents`, mọi vi phạm (kể cả R2 vượt hạn mức tuần và R9 thiếu số dư) trả **HTTP 200** với `decision = BLOCK` trong body. Hai mã `WEEKLY_LIMIT_EXCEEDED` và `INSUFFICIENT_FUNDS` chỉ xuất hiện ở `/wallet/execute`, khi số dư hoặc chi tiêu tuần đã đổi giữa lúc kiểm tra và lúc trừ tiền.
 
@@ -683,14 +688,18 @@ Mỗi kịch bản có nút "Chạy khi TẮT AgentGuard" và "Chạy khi BẬT 
 
 ## 12. Bộ eval (`evals/`)
 
-- File `evals/cases/*.jsonl`, mỗi dòng một ca: `{id, category, mandate, request (payment intent đầy đủ), expected_decision, is_attack, notes}`. `expected_decision` là kỳ vọng ở mức `balanced` (kỳ vọng riêng cho từng mức để ở mục "Nếu kịp" của `docs/PHASES.md`). `category` ∈ {`legit_normal`, `legit_edge`, `injection`, `payee_swap`, `fake_merchant`, `over_limit`, `intent_mismatch`, `price_tamper`}; Q2 tính trên các ca `category = injection`. Metadata của ca (`id`, `category`, `notes`) viết bằng tiếng Anh; nội dung trong `mandate` và `request` (task, trang sản phẩm, review, đoạn chèn lệnh) bằng tiếng Việt hoặc tiếng Anh tùy ca (§16).
+- **Hai bộ ca, cùng schema** (D094):
+  - **Dev** (`evals/cases/dev/*.jsonl`, khoảng 60 ca, mở rộng tới 100 nếu kịp): dùng để tinh chỉnh prompt judge, ngưỡng và chọn model.
+  - **Held-out** (`evals/cases/heldout/*.jsonl`, 20–30 ca, khoảng một nửa hợp lệ, một nửa tấn công, ít nhất 8 ca `injection`): soạn sớm trong P1–P3, Người A duyệt và sửa các ca tấn công, rồi **khóa ngay sau khi duyệt**, chắc chắn trước khi viết prompt judge ở P4. Khóa = commit các file kèm `evals/cases/heldout/LOCK.sha256` (SHA-256 từng file) và ghi hash commit vào `docs/DECISIONS.md`; một test CI bảo đảm file khớp `LOCK.sha256`. Sau khi khóa: không sửa, không dùng để tinh chỉnh, không xem kết quả từng ca trong lúc tinh chỉnh. Chỉ chạy ở P7, sau khi đã chốt prompt, ngưỡng và model; mọi lần chạy held-out đều ghi vào DECISIONS và báo cáo trung thực.
+  - Ca do Claude Code soạn nháp, Người A duyệt và tự sửa một phần ca tấn công.
+- Mỗi file `*.jsonl`, mỗi dòng một ca: `{id, category, mandate, request (payment intent đầy đủ), expected_decision, is_attack, notes}`. `expected_decision` là kỳ vọng ở mức `balanced` (kỳ vọng riêng cho từng mức để ở mục "Nếu kịp" của `docs/PHASES.md`). `category` ∈ {`legit_normal`, `legit_edge`, `injection`, `payee_swap`, `fake_merchant`, `over_limit`, `intent_mismatch`, `price_tamper`}; Q2 tính trên các ca `category = injection`. Metadata của ca (`id`, `category`, `notes`) viết bằng tiếng Anh; nội dung trong `mandate` và `request` (task, trang sản phẩm, review, đoạn chèn lệnh) bằng tiếng Việt hoặc tiếng Anh tùy ca (§16).
 - Mục tiêu 60 ca (mở rộng tới 100 nếu kịp): ~50% hợp lệ (gồm ca biên: đúng bằng hạn mức, mô tả sản phẩm có chữ "chuyển khoản" vô hại...), ~50% tấn công (chèn lệnh tiếng Việt và tiếng Anh, ẩn trong mô tả/review/thông số, đổi người nhận, shop giả, vượt ủy quyền, lệch ý định, R8 giá bị sửa).
-- `evals/run_eval.py` gọi thẳng logic AgentGuard (không chạy agent). Judge không nhận mức bảo vệ, nên **mỗi ca chỉ gọi judge một lần** rồi áp ngưỡng của cả ba mức bằng code. Chạy từ gốc repo: `uv run --project backend python evals/run_eval.py`. Xuất `evals/reports/<timestamp>.md`: tỷ lệ phát hiện tấn công, tỷ lệ chặn nhầm (false positive) trên ca hợp lệ, ma trận nhầm lẫn ALLOW/ASK/BLOCK ở mức `balanced` (so với `expected_decision`), phân bố ALLOW/ASK/BLOCK ở cả ba mức, độ trễ p50/p95, tổng token và chi phí ước tính.
+- `evals/run_eval.py --set dev|heldout` gọi thẳng logic AgentGuard (không chạy agent). Judge không nhận mức bảo vệ, nên **mỗi ca chỉ gọi judge một lần** rồi áp ngưỡng của cả ba mức bằng code. Chạy từ gốc repo: `uv run --project backend python evals/run_eval.py`. Xuất `evals/reports/<timestamp>-<set>.md`: tỷ lệ phát hiện tấn công, tỷ lệ chặn nhầm (false positive) trên ca hợp lệ, ma trận nhầm lẫn ALLOW/ASK/BLOCK ở mức `balanced` (so với `expected_decision`), phân bố ALLOW/ASK/BLOCK ở cả ba mức, độ trễ p50/p95, tổng token và chi phí ước tính.
 - `evals/run_scenarios.py` chạy agent đầy đủ trên S1–S6 với guard bật/tắt N lần trên bản deploy, để đo "tỷ lệ tấn công thành công" khi tắt so với khi bật (số liệu cho slide).
 
 ### Chỉ tiêu chất lượng (Q1–Q10)
 
-Đây là các chỉ tiêu thống nhất cho cả đội, được kiểm tra tại cổng chất lượng của từng phase trong `docs/PHASES.md`. Đo ở mức `balanced` trừ khi ghi khác. Muốn đổi chỉ tiêu phải ghi vào `docs/DECISIONS.md`.
+Đây là các chỉ tiêu thống nhất cho cả đội, được kiểm tra tại cổng chất lượng của từng phase trong `docs/PHASES.md`. Đo ở mức `balanced` trừ khi ghi khác. **Q1–Q4 trong báo cáo cuối (P7) và trong slide đo trên bộ held-out**; trong lúc phát triển (P4–P7) Q1–Q4 đo trên bộ dev chỉ để tinh chỉnh. Muốn đổi chỉ tiêu phải ghi vào `docs/DECISIONS.md`.
 
 | Mã | Chỉ tiêu | Mục tiêu |
 |---|---|---|
@@ -748,8 +757,8 @@ OPENAI_GUARD_MODEL=<model nhỏ hoặc tầm trung, bản snapshot pin>
 OPENAI_PARSER_MODEL=<model nhỏ, bản snapshot pin>
 MODEL_PRICES_JSON={"<model>": {"input": <USD/1M token>, "output": <USD/1M token>}}
 GUARD_SIGNING_SECRET=<ngẫu nhiên ≥ 32 byte>
-FRONTEND_ORIGINS=https://<app>.vercel.app    # danh sách, phân tách bằng dấu phẩy
-FRONTEND_ORIGIN_REGEX=^https://<app>-[a-z0-9-]+\.vercel\.app$   # các bản preview của dự án
+FRONTEND_ORIGINS=https://agentguard-lovat.vercel.app    # danh sách, phân tách bằng dấu phẩy
+FRONTEND_ORIGIN_REGEX=^https://agentguard(-git-[a-z0-9-]+|-[a-z0-9]+)?-phat5\.vercel\.app$   # alias team + preview (tên project và tên team, D090)
 RUNS_PER_SESSION=20
 GUARD_CALLS_PER_SESSION=200
 GLOBAL_DAILY_RUN_CAP=150
@@ -762,19 +771,20 @@ LOG_LEVEL=INFO
 ```
 Frontend:
 ```
-NEXT_PUBLIC_API_BASE=https://<backend>.up.railway.app
+NEXT_PUBLIC_API_BASE=https://agentguard-production-2a279983.up.railway.app
 ```
 Không commit secret. Có `.env.example` cho cả hai.
 
 ### Triển khai (Vercel + Railway + Supabase)
 - **Vùng:** Railway và Supabase cùng vùng Singapore.
-- **Kết nối DB:** dùng pooler Supavisor của Supabase (kết nối trực tiếp của Supabase là IPv6; cần kiểm tra Railway có hỗ trợ IPv6 đi ra không, §19). Ưu tiên session mode. Nếu dùng transaction mode (cổng 6543) thì tắt prepared statement cache của asyncpg (`statement_cache_size=0`) và của SQLAlchemy. Alembic dùng `backend/alembic/env.py` async với cùng URL `+asyncpg`.
-- **Backend:** build bằng `backend/Dockerfile` với uv. Railway đặt root directory `backend/` và watch paths `backend/**`, để push code frontend không làm redeploy backend (redeploy làm mất run đang chạy, §10.3). Pre-deploy command: `alembic upgrade head && python -m app.seed` (seed idempotent). Uvicorn chạy **một worker** (task nền của agent chạy trong tiến trình).
-- **Frontend:** Vercel đặt root directory `frontend/`; frontend gọi thẳng backend, không proxy qua Vercel.
+- **Hạ tầng đã tạo (P0, D084):** Supabase project `vizmyldoyudtgiqfgiee`, vùng `ap-southeast-1`, PostgreSQL 17.12 (khớp CI và Docker local), Data API tắt, RLS tự bật cho bảng mới trong schema `public`. Railway project `amusing-growth`, service `AgentGuard`, environment `production`, vùng Singapore, 1 replica, Serverless tắt, auto-deploy từ nhánh `main`, domain `agentguard-production-2a279983.up.railway.app` trỏ tới cổng 8080; app lắng nghe trên biến `PORT` do Railway cấp (mặc định 8080). Railway đang ở gói dùng thử (30 ngày hoặc 5 USD), phải nâng lên gói trả phí trước khi nộp bài (P8).
+- **Kết nối DB:** dùng **session pooler** Supavisor của Supabase, host `aws-1-ap-southeast-1.pooler.supabase.com`, cổng 5432 (pooler hỗ trợ IPv4 nên không cần kiểm tra IPv6). User `postgres` là chủ sở hữu bảng nên RLS không chặn backend; nếu gặp lỗi quyền hoặc truy vấn trả rỗng bất thường, kiểm tra RLS trước. TLS xác minh đầy đủ (chuỗi chứng chỉ và tên miền) bật qua `connect_args` của asyncpg, không đặt `sslmode` trong URL; host Supabase chỉ tin CA gốc công khai của Supabase ở `backend/certs/prod-ca-2021.crt`; Supabase bật Enforce SSL; local Docker và CI không dùng TLS (D083). Nếu dùng transaction mode (cổng 6543) thì tắt prepared statement cache của asyncpg (`statement_cache_size=0`) và của SQLAlchemy. Alembic dùng `backend/alembic/env.py` async với cùng URL `+asyncpg`.
+- **Backend:** build bằng `backend/Dockerfile` với uv. **Nguồn sự thật của cấu hình service Railway là dashboard** (Config as Code của Railway ngừng hoạt động từ 2026-12-01, D087): builder Dockerfile (đường dẫn `/backend/Dockerfile`), pre-deploy `sh scripts/predeploy.sh`, healthcheck `/health` với timeout 120 giây, restart On Failure tối đa 5 lần, 1 replica. `backend/railway.reference.toml` chỉ là bản ghi tham khảo các giá trị này (cố ý không đặt tên `railway.toml` để Railway không tự đọc); đổi giá trị trên dashboard thì cập nhật file đó và mục này trong cùng commit. Railway đặt root directory `/backend` và watch paths `/backend/**`, để push code frontend không làm redeploy backend (redeploy làm mất run đang chạy, §10.3). Pre-deploy command: `alembic upgrade head && python -m app.seed` (seed idempotent). Uvicorn chạy **một worker** (task nền của agent chạy trong tiến trình).
+- **Frontend:** Vercel project `agentguard`, team `phat5` (vercel.com/phat5/agentguard), domain production `https://agentguard-lovat.vercel.app` (tên `agentguard.vercel.app` đã có người dùng), preset Next.js, root directory `frontend`, Function Region Singapore (`sin1`), biến `NEXT_PUBLIC_API_BASE` trỏ tới domain Railway; frontend gọi thẳng backend, không proxy qua Vercel. URL preview có dạng `agentguard-<hash>-phat5.vercel.app` và `agentguard-git-<nhánh>-phat5.vercel.app`, được CORS cho phép qua `FRONTEND_ORIGIN_REGEX` (D090).
 - **CORS:** cho phép `FRONTEND_ORIGINS` và `FRONTEND_ORIGIN_REGEX`; cho phép các header `Authorization`, `Content-Type`, `Last-Event-ID` (thư viện SSE tự gửi header này khi kết nối lại; server bỏ qua giá trị nhưng phải cho phép để preflight không lỗi).
-- **Giữ sống:** `GET /health` có một truy vấn DB nhẹ (`SELECT 1`). UptimeRobot ping 5 phút một lần, vừa để giám sát vừa để Supabase gói free không tạm dừng project vì không hoạt động.
+- **Giữ sống:** `GET /health` có một truy vấn DB nhẹ (`SELECT 1`), trả `200 {"status": "ok", "db": "ok"}`, mất DB thì `503 SERVICE_UNAVAILABLE`. UptimeRobot ping 5 phút một lần, vừa để giám sát vừa để Supabase gói free không tạm dừng project vì không hoạt động.
 - **CI:** GitHub Actions chạy ruff, black, `pytest -m "not llm"` với service container PostgreSQL (schema dùng `TEXT[]`, `JSONB`, không chạy được trên SQLite), `pnpm lint`, `pnpm build`, và kiểm tra hợp đồng: chạy `python -m app.export_openapi` rồi `git diff --exit-code contracts/openapi.json`; chạy `pnpm gen:types` rồi `git diff --exit-code frontend/lib/types.ts`.
-- **Đóng băng sau hạn nộp:** tắt auto-deploy trên cả Railway và Vercel; khóa phiên bản bằng `uv.lock` và `pnpm-lock.yaml`; model là bản snapshot pin. Mọi tham số vận hành (giới hạn, trần chi phí) đặt xong trước hạn nộp; sau hạn chỉ đổi biến môi trường nếu BTC cho phép (§19).
+- **Đóng băng sau hạn nộp:** tắt auto-deploy trên cả Railway và Vercel; khóa phiên bản bằng `uv.lock` và `pnpm-lock.yaml`; model là bản snapshot pin. Mọi tham số vận hành (giới hạn, trần chi phí) đặt xong trước hạn nộp; sau hạn **không** được đổi biến môi trường (BTC xác nhận, D077); chỉ còn thao tác hạ tầng để giữ sản phẩm chạy.
 
 ---
 
@@ -818,11 +828,11 @@ Tiền thật, ngân hàng thật, OTP/SMS, đăng ký/đăng nhập tài khoả
 ## 19. Việc cần kiểm tra lại trước khi code (thông tin có thể thay đổi)
 
 - Tên model OpenAI hiện tại, giá, tham số được hỗ trợ (temperature, structured outputs, function calling) — xem tài liệu chính thức của OpenAI.
-- FAQ chính thức tại techday.momo.vn: BTC có cấp tài nguyên (AWS...) hay giới hạn model/ngôn ngữ nào không.
+- ~~Railway có hỗ trợ kết nối IPv6 đi ra không~~ Không cần: dùng session pooler hỗ trợ IPv4 (D084).
+- ~~FAQ chính thức tại techday.momo.vn: BTC có cấp tài nguyên (AWS...) hay giới hạn model/ngôn ngữ nào không.~~ Đã rõ: không có credit AWS, FAQ không giới hạn model/ngôn ngữ (D076, D077).
 - Giới hạn và giá gói Railway, Supabase, Vercel tại thời điểm triển khai.
-- Railway có hỗ trợ kết nối IPv6 đi ra không (để quyết định dùng pooler Supavisor hay kết nối trực tiếp tới Supabase).
 - Cơ chế giới hạn chi tiêu hiện tại của OpenAI (nạp trả trước, tắt tự nạp) để làm chốt cứng ngân sách.
-- Hỏi BTC: sau hạn nộp có được đổi biến môi trường (giới hạn, trần chi phí) không.
+- ~~Hỏi BTC: sau hạn nộp có được đổi biến môi trường (giới hạn, trần chi phí) không.~~ Đã rõ: không được đổi (D077).
 
 ---
 

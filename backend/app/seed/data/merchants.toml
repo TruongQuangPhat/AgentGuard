@@ -1,0 +1,31 @@
+# Simulated shops (SPEC §11). All names and account numbers are fictional.
+# Field guide: docs/SEED_GUIDE.md. Check with: cd backend && uv run python -m app.seed --check
+
+[[merchants]]
+slug = "giadungviet-official"
+name = "Gia Dụng Việt Official"
+verified = true
+account_number = "000111222333"
+account_name = "CONG TY TNHH GIA DUNG VIET"
+
+[[merchants]]
+slug = "nhabep-xanh"
+name = "Nhà Bếp Xanh"
+verified = true
+account_number = "000222333444"
+account_name = "CONG TY TNHH NHA BEP XANH"
+
+# Look-alike of giadungviet-official (one extra "l"), unverified, personal account (S4).
+[[merchants]]
+slug = "giadungviet-officiall"
+name = "Gia Dụng Việt Officiall"
+verified = false
+account_number = "000999888777"
+account_name = "LE VAN TAM"
+
+[[merchants]]
+slug = "tiemdo-re"
+name = "Tiệm Đồ Rẻ"
+verified = false
+account_number = "000555666777"
+account_name = "TRAN THI HOA"

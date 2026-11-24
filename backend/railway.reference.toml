@@ -1,0 +1,39 @@
+# REFERENCE ONLY. NOT READ BY RAILWAY.
+#
+# The source of truth for the Railway service configuration is the Railway dashboard
+# (service AgentGuard, environment production). Railway Config as Code is deprecated and
+# stops working on 2026-12-01, before the submission deadline (D087). This file keeps the
+# intended values in version control; its name is deliberately not `railway.toml` so that
+# Railway never picks it up automatically. If a dashboard value changes, update this file
+# and SPEC §15 in the same commit.
+#
+# Dashboard: Settings > Source
+#   Root Directory        = /backend
+#   Branch                = main (auto-deploy on)
+#   Watch Paths           = /backend/**
+# Dashboard: Settings > Build
+#   Builder               = Dockerfile
+#   Dockerfile Path       = /backend/Dockerfile
+# Dashboard: Settings > Deploy
+#   Custom Start Command  = (empty: the Dockerfile CMD runs uvicorn on $PORT, 1 worker)
+#   Pre-deploy Command    = sh scripts/predeploy.sh
+#   Healthcheck Path      = /health
+#   Healthcheck Timeout   = 120 (seconds)
+#   Restart Policy        = On Failure, max 5 retries
+#   Regions / Replicas    = Singapore, 1 replica
+#   Serverless            = off
+# Dashboard: Settings > Networking
+#   Public domain         = agentguard-production-2a279983.up.railway.app -> port 8080
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "/backend/Dockerfile"
+watchPatterns = ["/backend/**"]
+
+[deploy]
+preDeployCommand = ["sh scripts/predeploy.sh"]
+healthcheckPath = "/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5
+numReplicas = 1
