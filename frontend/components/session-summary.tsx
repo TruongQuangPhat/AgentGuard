@@ -1,54 +1,18 @@
 "use client";
 
 import { RefreshCw, ShieldCheck, Wallet } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 
+import { useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ApiError, getApi, UNEXPECTED_ERROR_MESSAGE, unwrap } from "@/lib/api";
 import { formatVnd } from "@/lib/format";
 import { PROTECTION_LEVEL_DESCRIPTIONS, PROTECTION_LEVEL_LABELS } from "@/lib/labels";
-import type { SessionInfo } from "@/lib/types";
-
-type State =
-  | { status: "loading" }
-  | { status: "ready"; info: SessionInfo }
-  | { status: "error"; message: string };
-
-async function fetchSessionInfo(): Promise<SessionInfo> {
-  return unwrap(await getApi().client.GET("/session"));
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof ApiError ? error.message : UNEXPECTED_ERROR_MESSAGE;
-}
 
 export function SessionSummary() {
-  const [state, setState] = useState<State>({ status: "loading" });
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchSessionInfo().then(
-      (info) => {
-        if (!cancelled) setState({ status: "ready", info });
-      },
-      (error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: errorMessage(error) });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-
-  const retry = useCallback(() => {
-    setState({ status: "loading" });
-    setAttempt((n) => n + 1);
-  }, []);
+  const { state, refresh } = useSession();
 
   if (state.status === "loading") {
     return (
@@ -71,11 +35,7 @@ export function SessionSummary() {
         <AlertTitle>Chưa tải được thông tin ví</AlertTitle>
         <AlertDescription className="space-y-3">
           <p>{state.message}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={retry}
-          >
+          <Button variant="outline" size="sm" onClick={refresh}>
             <RefreshCw aria-hidden="true" />
             Thử lại
           </Button>

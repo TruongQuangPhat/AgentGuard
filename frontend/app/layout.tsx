@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Geist_Mono } from "next/font/google";
-import { ShieldCheck } from "lucide-react";
+
+import { SessionProvider } from "@/components/session-provider";
+import { SiteHeader } from "@/components/site-header";
 
 import "./globals.css";
 
@@ -25,14 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <header className="border-b">
-          <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-4 py-3">
-            <ShieldCheck aria-hidden="true" className="size-5" />
-            <span className="font-semibold">AgentGuard</span>
-            <span className="text-sm text-muted-foreground">Bản demo</span>
-          </div>
-        </header>
-        {children}
+        <SessionProvider>
+          <SiteHeader />
+          {children}
+        </SessionProvider>
       </body>
     </html>
   );

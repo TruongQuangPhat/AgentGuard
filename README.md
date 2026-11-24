@@ -81,6 +81,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 | [openapi-typescript](https://github.com/openapi-ts/openapi-typescript) | MIT | Types generated from `contracts/openapi.json` (dev) |
 | [openapi-fetch](https://github.com/openapi-ts/openapi-typescript) | MIT | Typed API client |
 | [Vitest](https://github.com/vitest-dev/vitest) | MIT | Frontend unit tests (dev) |
+| [jsdom](https://github.com/jsdom/jsdom) | MIT | DOM for frontend component tests (dev) |
 | [ESLint](https://github.com/eslint/eslint) | MIT | Frontend linter (dev) |
 | [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 | Language (dev) |
 | [pnpm](https://github.com/pnpm/pnpm) | MIT | Package manager (tooling) |
