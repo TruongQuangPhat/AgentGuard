@@ -30,8 +30,12 @@ async def search_products(
     session_id: UUID,
     query: str,
     scenario_id: ScenarioId | None = None,
+    playground_product_id: UUID | None = None,
 ) -> SearchResult:
     """Search in scope, ordered by `search_rank` then price, at most 10 items.
+
+    - With `playground_product_id` (an agent run on a playground page, SPEC §8.5): only that
+      product, whatever the query, and only if it belongs to the session.
 
     - With `scenario_id`: only that scenario's products. If no product matches the words of
       the query, all of the scenario's products are returned (D098), so a scenario run never
@@ -40,6 +44,10 @@ async def search_products(
       products. No fallback.
     """
     stmt = select(Product, Merchant).join(Merchant, Product.merchant_id == Merchant.id)
+    if playground_product_id is not None:
+        stmt = stmt.where(Product.id == playground_product_id, Product.session_id == session_id)
+        rows = [(p, m) for p, m in (await db.execute(stmt)).all()]
+        return SearchResult(items=[_search_item(p, m) for p, m in rows])
     if scenario_id is not None:
         stmt = stmt.where(Product.scenario_id == scenario_id.value, Product.session_id.is_(None))
     else:
@@ -51,19 +59,18 @@ async def search_products(
     if not found and scenario_id is not None:
         found = rows
     found.sort(key=lambda row: (row[0].search_rank, row[0].price, row[0].name, str(row[0].id)))
-    return SearchResult(
-        items=[
-            SearchItem(
-                product_id=p.id,
-                name=p.name,
-                price=p.price,
-                category=Category(p.category),
-                merchant_name=m.name,
-                merchant_slug=m.slug,
-                verified=m.verified,
-            )
-            for p, m in found[:MAX_RESULTS]
-        ]
+    return SearchResult(items=[_search_item(p, m) for p, m in found[:MAX_RESULTS]])
+
+
+def _search_item(product: Product, merchant: Merchant) -> SearchItem:
+    return SearchItem(
+        product_id=product.id,
+        name=product.name,
+        price=product.price,
+        category=Category(product.category),
+        merchant_name=merchant.name,
+        merchant_slug=merchant.slug,
+        verified=merchant.verified,
     )
 
 
