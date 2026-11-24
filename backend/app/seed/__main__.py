@@ -1,10 +1,10 @@
-"""`python -m app.seed`: load seed data (merchants, products, scenarios). Idempotent.
+"""`python -m app.seed`: load seed data (merchants, products) into the database. Idempotent.
+
+Run by the Railway pre-deploy command after the migrations. The files must pass the full
+check (all six scenarios), otherwise nothing is written and the exit code is 1.
 
 `python -m app.seed --check [--all]` only validates the TOML files in `app/seed/data/`
 (no database needed); `--all` also requires all six scenarios. Exit code 1 on errors.
-
-P0 provides the entry point used by the Railway pre-deploy command and the format check;
-writing the seed data into the database is added in P1.
 """
 
 import argparse
@@ -12,16 +12,26 @@ import asyncio
 import logging
 import sys
 
-from app.db import dispose_engine
+from app.db import dispose_engine, get_sessionmaker
 from app.log_config import configure_logging
+from app.seed.loader import SeedDataError, load_seed_data, sync_seed
 from app.seed.schema import check_seed
 
 logger = logging.getLogger("app.seed")
 
 
-async def run_seed() -> None:
-    logger.info("Seed: loading into the database is added in P1; nothing to do")
-    await dispose_engine()
+async def run_seed() -> int:
+    try:
+        data = load_seed_data()
+    except SeedDataError as exc:
+        logger.error("Seed data is invalid, nothing written: %s", exc)
+        return 1
+    try:
+        async with get_sessionmaker()() as db:
+            await sync_seed(db, data)
+    finally:
+        await dispose_engine()
+    return 0
 
 
 def run_check(require_all: bool) -> int:
@@ -47,7 +57,7 @@ def main() -> None:
     if args.check:
         sys.exit(run_check(args.all))
     configure_logging("INFO")
-    asyncio.run(run_seed())
+    sys.exit(asyncio.run(run_seed()))
 
 
 if __name__ == "__main__":
