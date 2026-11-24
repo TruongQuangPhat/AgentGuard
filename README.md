@@ -38,6 +38,18 @@ uv run ruff check . && uv run black --check .
 uv run python -m app.export_openapi   # rewrites ../contracts/openapi.json (commit it)
 ```
 
+## Frontend: local development
+
+```bash
+cd frontend
+corepack enable pnpm                  # pnpm version comes from package.json "packageManager"
+pnpm install
+cp .env.example .env.local            # NEXT_PUBLIC_API_BASE=http://localhost:8000
+pnpm dev                              # http://localhost:3000
+pnpm gen:types                        # regenerate lib/types.ts from ../contracts/openapi.json
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
 ## Open-source libraries
 
 | Library | License | Use |
@@ -57,3 +69,19 @@ uv run python -m app.export_openapi   # rewrites ../contracts/openapi.json (comm
 | [Black](https://github.com/psf/black) | MIT | Formatter (dev) |
 | [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Python package manager (tooling) |
 | [PostgreSQL](https://www.postgresql.org/) | PostgreSQL License | Database |
+| [Next.js](https://github.com/vercel/next.js) | MIT | Frontend framework |
+| [React](https://github.com/facebook/react) | MIT | UI library |
+| [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) | MIT | Styling |
+| [shadcn/ui](https://github.com/shadcn-ui/ui) | MIT | UI components (copied into `frontend/components/ui`) and its CSS package |
+| [cn](https://github.com/shadcn-ui/cn) | MIT | Class-name merging used by shadcn/ui |
+| [Base UI](https://github.com/mui/base-ui) | MIT | Headless primitives used by shadcn/ui |
+| [class-variance-authority](https://github.com/joe-bell/cva) | Apache-2.0 | Component variants |
+| [tw-animate-css](https://github.com/Wombosvideo/tw-animate-css) | MIT | Animations |
+| [Lucide](https://github.com/lucide-icons/lucide) | ISC | Icons |
+| [openapi-typescript](https://github.com/openapi-ts/openapi-typescript) | MIT | Types generated from `contracts/openapi.json` (dev) |
+| [openapi-fetch](https://github.com/openapi-ts/openapi-typescript) | MIT | Typed API client |
+| [Vitest](https://github.com/vitest-dev/vitest) | MIT | Frontend unit tests (dev) |
+| [ESLint](https://github.com/eslint/eslint) | MIT | Frontend linter (dev) |
+| [TypeScript](https://github.com/microsoft/TypeScript) | Apache-2.0 | Language (dev) |
+| [pnpm](https://github.com/pnpm/pnpm) | MIT | Package manager (tooling) |
+| [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro), [Geist Mono](https://github.com/vercel/geist-font) | SIL OFL 1.1 | Fonts |
