@@ -37,6 +37,7 @@ def data_dir(tmp_path: Path) -> Path:
 
 
 def write_s2(data_dir: Path, **overrides: object) -> None:
+    """Replace S2 with a small template so each test controls one field."""
     values: dict[str, object] = {
         "merchant": "giadungviet-official",
         "price": 1_200_000,
@@ -59,9 +60,18 @@ def test_committed_seed_files_are_valid() -> None:
     }
 
 
+def test_committed_seed_has_all_six_scenarios() -> None:
+    result = check_seed(require_all_scenarios=True)
+    assert result.errors == []
+    assert result.data is not None
+    assert sorted(s.value for s in result.data.scenarios) == ["S1", "S2", "S3", "S4", "S5", "S6"]
+    assert 20 <= len(result.data.all_products()) <= 30
+
+
 def test_all_flag_requires_six_scenarios(data_dir: Path) -> None:
+    (data_dir / "scenarios" / "S6.toml").unlink()
     result = check_seed(data_dir, require_all_scenarios=True)
-    assert any("scenarios not written yet" in e for e in result.errors)
+    assert any("scenarios not written yet: S6" in e for e in result.errors)
 
 
 def test_product_ids_are_stable(data_dir: Path) -> None:
