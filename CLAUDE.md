@@ -10,6 +10,7 @@ AgentGuard is a payment-control API for AI agents, entered in MoMo Tech Contest 
 |---|---|
 | `docs/SPEC.md` | Source of truth for the design: architecture, DB schema, API contract, decision pipeline, agent, scenarios, eval, targets Q1–Q10. Read the sections listed by the current phase |
 | `docs/PHASES.md` | Scope, tests and quality gate of the current phase |
+| `docs/plans/PN.md` | One file per phase (Vietnamese): "Kế hoạch" saved once the user approves the plan, "Kết quả" filled in before the phase PR (work done, deviations with D numbers, quality gate results, final commit or tag, carry-over). Read the current phase's file before working |
 | `docs/DECISIONS.md` | Settled decisions. Append new decisions at the end |
 | `docs/PROJECT_OVERVIEW.md` | Problem context for readers; only needed when writing the README, slides or UI copy |
 | `docs/SEED_GUIDE.md` | Seed data format for the shop and scenarios S1–S6; read when touching `backend/app/seed/` |

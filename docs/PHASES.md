@@ -60,10 +60,11 @@ Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trướ
 ### 2.1. Quy trình làm một phase với Claude Code
 1. Mở phiên Claude Code mới cho mỗi phase (hoặc `/clear`) để context sạch.
 2. Dán prompt của phase (mục 3). Yêu cầu Claude **lập kế hoạch trước** (dùng plan mode), đọc kế hoạch, sửa nếu cần, rồi mới cho thực hiện.
-3. Claude làm theo từng việc nhỏ, chạy test sau mỗi việc.
-4. Cuối phase, yêu cầu Claude tự đối chiếu với cổng chất lượng của phase và báo cáo từng mục: đạt, chưa đạt, lý do.
-5. Người phụ trách tự kiểm tra lại các mục kiểm thử thủ công.
-6. Cập nhật dòng "Phase hiện tại" trong `CLAUDE.md`, ghi quyết định mới vào `docs/DECISIONS.md`.
+3. Sau khi kế hoạch được duyệt, Claude lưu vào phần "Kế hoạch" của `docs/plans/P<N>.md` (tiếng Việt) và commit; đây là nguồn tham chiếu cho cả phase (D103).
+4. Claude làm theo từng việc nhỏ, chạy test sau mỗi việc.
+5. Cuối phase, trước khi mở pull request, Claude điền phần "Kết quả" của `docs/plans/P<N>.md`: việc đã làm, điều chỉnh so với kế hoạch (kèm số D), kết quả từng mục cổng chất lượng (đạt, chưa đạt, lý do), commit hoặc tag kết thúc, việc chuyển sang phase sau; báo cáo cùng nội dung đó cho người phụ trách.
+6. Người phụ trách tự kiểm tra lại các mục kiểm thử thủ công.
+7. Cập nhật dòng "Phase hiện tại" trong `CLAUDE.md`, ghi quyết định mới vào `docs/DECISIONS.md`.
 
 ### 2.2. Git
 - `main` luôn ở trạng thái chạy được và tự deploy.
