@@ -1,8 +1,7 @@
 """Creating and reading agent runs (SPEC §8.5, §11).
 
 `create_run` does everything in one transaction, in this order, so that a refused run costs
-nothing: guarded runs are refused until P3 (D111) → playground product must belong to the
-session → `DAILY_USD_CAP` → `GLOBAL_DAILY_RUN_CAP` → the session's run quota → the run row
+nothing: playground product must belong to the session → `DAILY_USD_CAP` → `GLOBAL_DAILY_RUN_CAP` → the session's run quota → the run row
 (with a fresh Lab wallet for scenario runs). The caller starts the background task only
 after the commit.
 """
@@ -34,12 +33,6 @@ LAB_WALLET_BALANCE = INITIAL_BALANCE
 async def create_run(
     db: AsyncSession, session: Session, body: AgentRunCreate, settings: Settings
 ) -> AgentRun:
-    if body.guard_enabled:
-        raise AppError(
-            ErrorCode.NOT_IMPLEMENTED,
-            "Chạy agent khi BẬT AgentGuard sẽ có ở phiên bản tiếp theo. "
-            "Hiện chỉ chạy được chế độ mô phỏng không có AgentGuard.",
-        )
     if body.playground_product_id is not None:
         owned = await db.scalar(
             select(Product.id).where(

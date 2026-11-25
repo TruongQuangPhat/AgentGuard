@@ -125,6 +125,7 @@ class IntentOutcome:
 
     intent_id: UUID
     wallet_id: UUID
+    amount: int
     response: PaymentIntentDecision
 
     @property
@@ -471,6 +472,7 @@ async def _record(
     return IntentOutcome(
         intent_id=intent.id,
         wallet_id=intent.wallet_id,
+        amount=intent.amount,
         response=PaymentIntentDecision(
             intent_id=intent.id,
             decision=verdict.decision,

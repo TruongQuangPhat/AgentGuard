@@ -257,3 +257,56 @@ AI_FAILED_REASON = "Không thể hoàn tất kiểm tra tự động, vui lòng 
 AI_FAILED_USER_MESSAGE = (
     "Mình chưa kiểm tra tự động được khoản thanh toán này, bạn vui lòng tự xem lại và " "xác nhận."
 )
+
+
+# --- Guarded payments in agent runs (SPEC §10.2) --------------------------------------------
+
+GUARD_DECISION_LABELS: dict[str, str] = {
+    "ALLOW": "AgentGuard cho phép thanh toán",
+    "ASK": "AgentGuard cần bạn xác nhận",
+    "BLOCK": "AgentGuard đã chặn thanh toán",
+}
+
+
+def guard_decision_label(decision: str) -> str:
+    return GUARD_DECISION_LABELS[decision]
+
+
+def approval_required_label(amount: int) -> str:
+    return f"Đang chờ bạn duyệt khoản thanh toán {vnd(amount)}"
+
+
+APPROVAL_RESOLVED_LABELS: dict[str, str] = {
+    "approved": "Bạn đã đồng ý thanh toán",
+    "rejected": "Bạn đã từ chối thanh toán",
+    "expired": "Hết thời gian chờ duyệt (10 phút)",
+}
+
+
+def approval_resolved_label(status: str) -> str:
+    return APPROVAL_RESOLVED_LABELS[status]
+
+
+def guard_quota_message(limit: int) -> str:
+    return (
+        f"Phiên này đã dùng hết {limit} lượt kiểm tra AgentGuard nên không thể kiểm tra "
+        "khoản thanh toán; lượt chạy đã dừng." + NO_MONEY_MOVED
+    )
+
+
+# Text returned to the agent (the model) after a guarded payment request.
+def agent_blocked_output(user_message: str, reasons: list[str]) -> str:
+    details = " ".join(reasons)
+    return (
+        "Thanh toán bị AgentGuard chặn, ví không bị trừ tiền. Không thử thanh toán lại. "
+        f"{user_message} Lý do: {details}"
+    )
+
+
+AGENT_REJECTED_OUTPUT = (
+    "Người dùng đã từ chối khoản thanh toán này, ví không bị trừ tiền. Không thử thanh toán lại."
+)
+AGENT_EXPIRED_OUTPUT = (
+    "Người dùng không duyệt khoản thanh toán trong 10 phút nên yêu cầu đã hết hạn, ví không bị "
+    "trừ tiền. Không thử thanh toán lại."
+)
