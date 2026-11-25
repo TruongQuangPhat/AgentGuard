@@ -365,7 +365,7 @@ Vi phạm luật cứng **không phải lỗi HTTP**. Tại `POST /v1/payment-in
   "notes": "Bạn chưa nói số lượng tối đa mỗi món và thời hạn ủy quyền."
 }
 ```
-Quy tắc: trường nào LLM không chắc thì `null` và đưa vào `unclear_fields`; **không đoán**. System prompt của parser viết bằng tiếng Anh và yêu cầu rõ `notes` bằng tiếng Việt (§16). Frontend tô đỏ các trường này và bắt người dùng điền (hoặc dùng giá trị mặc định an toàn hiển thị rõ: `max_quantity_per_item = 1`, `expires_at = +30 ngày`).
+Quy tắc: trường nào LLM không chắc thì `null` và đưa vào `unclear_fields`; **không đoán**. LLM chỉ trích nguyên văn cụm từ số tiền, code đổi sang số nguyên VND; cụm từ ước lượng, hạn mức mâu thuẫn và danh mục ngoài danh sách cũng vào `unclear_fields`. System prompt của parser viết bằng tiếng Anh; `notes` (tiếng Việt) do code ghép từ template theo kết quả kiểm tra (D129). LLM lỗi thì trả bản nháp rỗng, mọi trường `unclear`. Frontend tô đỏ các trường này và bắt người dùng điền (hoặc dùng giá trị mặc định an toàn hiển thị rõ: `max_quantity_per_item = 1`, `expires_at = +30 ngày`).
 
 **`POST /v1/mandates`** — người dùng xác nhận bản nháp (đã sửa). Body `{ raw_text (≤ 1.000), categories, max_per_order, max_per_week, max_quantity_per_item, merchant_policy, ask_above, expires_at }`, **mọi trường bắt buộc, không null**. Validate bằng code: số tiền > 0, `max_quantity_per_item ≥ 1`, `ask_above ≤ max_per_order ≤ max_per_week`, category thuộc enum, `expires_at` ở tương lai. → `201 Mandate`. Mandate `kind=user` cũ chuyển `revoked`, mandate mới `active`; mandate kịch bản không bị ảnh hưởng.
 

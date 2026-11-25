@@ -2,8 +2,7 @@
 
 Requests sent here use the session's main wallet and current protection level. A `run_id` in
 the body must belong to the session (else 404) but does not attach the intent to that run:
-only the agent runtime creates run intents, in process (D050). `/v1/mandates/parse` arrives in
-P4.
+only the agent runtime creates run intents, in process (D050).
 """
 
 from typing import Annotated
@@ -20,8 +19,11 @@ from app.enums import IntentStatus, ObservedType, ProtectionLevel
 from app.errors import AppError, ErrorCode
 from app.guard import service
 from app.guard.judge import Judge, get_judge
+from app.guard.mandate_parser import parse_mandate_text
+from app.limits import check_daily_usd_cap
+from app.llm.client import BaseLLMClient, get_llm_client
 from app.models import AgentRun
-from app.routers.common import error_responses, not_implemented
+from app.routers.common import error_responses
 from app.schemas.common import Mandate
 from app.schemas.guard import (
     ApprovalRequest,
@@ -57,8 +59,24 @@ router = APIRouter(
     responses=error_responses(401, 422, 429),
     summary="Turn natural language into a mandate draft (not saved)",
 )
-async def parse_mandate(body: MandateParseRequest) -> MandateParseResponse:
-    not_implemented()
+async def parse_mandate(
+    body: MandateParseRequest,
+    session: CurrentSession,
+    db: DbSession,
+    settings: AppSettings,
+    llm: Annotated[BaseLLMClient, Depends(get_llm_client)],
+) -> MandateParseResponse:
+    # One guard call; refused once DAILY_USD_CAP is reached (SPEC §6). An LLM failure returns
+    # an empty draft with every field unclear, never an error. (A comment, not a docstring, so
+    # the OpenAPI contract stays unchanged.)
+    try:
+        await check_daily_usd_cap(db, settings)
+        await service.reserve_guard_call(db, session.id, settings.guard_calls_per_session)
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return await parse_mandate_text(body.text, settings=settings, client=llm, session_id=session.id)
 
 
 @router.post(
