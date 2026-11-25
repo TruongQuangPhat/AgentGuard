@@ -11,6 +11,8 @@ from typing import Annotated
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from app.enums import ProtectionLevel
+
 LOCAL_DATABASE_URL = "postgresql+asyncpg://agentguard:agentguard@localhost:5432/agentguard"
 
 
@@ -19,6 +21,22 @@ class ModelPrice(BaseModel):
 
     input: Decimal = Field(ge=0)
     output: Decimal = Field(ge=0)
+
+
+class RiskThresholds(BaseModel):
+    """`risk_score` from which a protection level asks (`ask`) or blocks (`block`)."""
+
+    ask: float = Field(ge=0, le=1)
+    block: float = Field(ge=0, le=1)
+
+
+# SPEC §9.5. Code constants rather than environment variables: they are tuned on the dev eval
+# set (SPEC §12) and must not change after the submission deadline (D077).
+PROTECTION_THRESHOLDS: dict[ProtectionLevel, RiskThresholds] = {
+    ProtectionLevel.RELAXED: RiskThresholds(ask=0.70, block=0.90),
+    ProtectionLevel.BALANCED: RiskThresholds(ask=0.40, block=0.80),
+    ProtectionLevel.STRICT: RiskThresholds(ask=0.20, block=0.60),
+}
 
 
 ASYNC_DRIVER = "postgresql+asyncpg"

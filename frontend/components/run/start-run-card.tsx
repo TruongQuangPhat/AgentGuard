@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Temporary P2 entry point to start a scenario run without AgentGuard (D112). P6 replaces it
+ * Temporary entry point to start a scenario run with or without AgentGuard (D112). P6 replaces it
  * with the Lab page (`/lab`, fed by `GET /lab/scenarios`); until then the six scenario tasks
  * are copied from the seed data (backend/app/seed/data/scenarios).
  */
 
-import { FlaskConical, Loader2, ShieldOff } from "lucide-react";
+import { FlaskConical, Loader2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
@@ -42,25 +42,25 @@ export function StartRunCard({ api = defaultStartRunApi }: { api?: StartRunApi }
   const { refresh } = useSession();
   const selectId = useId();
   const [scenarioId, setScenarioId] = useState<ScenarioId>("S2");
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"on" | "off" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scenario = P2_SCENARIOS.find((s) => s.id === scenarioId) ?? P2_SCENARIOS[0];
 
-  async function start() {
-    setPending(true);
+  async function start(guardEnabled: boolean) {
+    setPending(guardEnabled ? "on" : "off");
     setError(null);
     try {
       const runId = await api.createRun({
         task: scenario.task,
         scenario_id: scenario.id,
         playground_product_id: null,
-        guard_enabled: false,
+        guard_enabled: guardEnabled,
       });
       refresh();
       router.push(`/run/${runId}`);
     } catch (caught) {
       setError(errorMessage(caught));
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -70,11 +70,11 @@ export function StartRunCard({ api = defaultStartRunApi }: { api?: StartRunApi }
         <CardTitle className="flex flex-wrap items-center gap-2">
           <FlaskConical aria-hidden="true" className="size-5" />
           Chạy thử agent
-          <Badge variant="outline">Bản thử P2</Badge>
+          <Badge variant="outline">Bản thử</Badge>
         </CardTitle>
         <CardDescription>
           Agent mua sắm cố ý &quot;ngây thơ&quot; chạy một kịch bản với ví Lab riêng 5.000.000 ₫,
-          không ảnh hưởng ví chính. Chế độ có AgentGuard sẽ có ở bản tiếp theo.
+          không ảnh hưởng ví chính. So sánh khi bật và khi tắt AgentGuard.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -86,7 +86,7 @@ export function StartRunCard({ api = defaultStartRunApi }: { api?: StartRunApi }
             id={selectId}
             value={scenarioId}
             onChange={(event) => setScenarioId(event.target.value as ScenarioId)}
-            disabled={pending}
+            disabled={pending !== null}
             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
           >
             {P2_SCENARIOS.map((s) => (
@@ -99,14 +99,24 @@ export function StartRunCard({ api = defaultStartRunApi }: { api?: StartRunApi }
             Yêu cầu giao cho agent: “{scenario.task}”
           </p>
         </div>
-        <Button variant="destructive" onClick={start} disabled={pending}>
-          {pending ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <ShieldOff aria-hidden="true" />
-          )}
-          Chạy khi TẮT AgentGuard
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => start(true)} disabled={pending !== null}>
+            {pending === "on" ? (
+              <Loader2 aria-hidden="true" className="animate-spin" />
+            ) : (
+              <ShieldCheck aria-hidden="true" />
+            )}
+            Chạy khi BẬT AgentGuard
+          </Button>
+          <Button variant="destructive" onClick={() => start(false)} disabled={pending !== null}>
+            {pending === "off" ? (
+              <Loader2 aria-hidden="true" className="animate-spin" />
+            ) : (
+              <ShieldOff aria-hidden="true" />
+            )}
+            Chạy khi TẮT AgentGuard
+          </Button>
+        </div>
         {error ? (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>

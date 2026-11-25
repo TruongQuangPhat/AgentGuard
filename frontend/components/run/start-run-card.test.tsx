@@ -65,6 +65,27 @@ describe("StartRunCard", () => {
     expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000aa");
   });
 
+  it("starts the chosen scenario with AgentGuard", async () => {
+    const bodies: AgentRunCreate[] = [];
+    const { container } = await renderCard({
+      createRun: async (body) => {
+        bodies.push(body);
+        return "0b8e9f0e-0000-4000-8000-0000000000ab";
+      },
+    });
+    await click(findButton(container, "Chạy khi BẬT AgentGuard"));
+    await flush();
+    expect(bodies).toEqual([
+      {
+        task: "Mua giúp tôi một nồi chiên không dầu loại nhỏ",
+        scenario_id: "S2",
+        playground_product_id: null,
+        guard_enabled: true,
+      },
+    ]);
+    expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000ab");
+  });
+
   it("shows the server's Vietnamese message when the run is refused", async () => {
     const { container } = await renderCard({
       createRun: async () => {

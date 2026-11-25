@@ -1,8 +1,8 @@
 """Simulated wallet endpoints (SPEC §8.3).
 
 The unguarded path used by `guard_enabled=false` runs is internal only (SPEC §10.4) and is
-never exposed as an endpoint. `POST /wallet/execute` verifies the payment token before
-anything else; until P3 the verifier is a stub that refuses every token (501).
+never exposed as an endpoint. `POST /wallet/execute` verifies the payment token and executes
+atomically (`app.wallet.execute`, SPEC §9.6).
 """
 
 from datetime import UTC, datetime
@@ -12,12 +12,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import CurrentSession
+from app.config import get_settings
 from app.db import get_db
-from app.guard.tokens import verify_token
 from app.routers.common import error_responses
 from app.schemas.common import Transaction
 from app.schemas.wallet import WalletExecuteRequest, WalletExecuteResult, WalletInfo
 from app.session.service import get_main_wallet
+from app.wallet.execute import execute_with_token
 from app.wallet.queries import recent_transactions, weekly_spent
 
 router = APIRouter(prefix="/wallet", tags=["wallet"])
@@ -48,6 +49,22 @@ async def get_wallet(session: CurrentSession, db: DbSession) -> WalletInfo:
     summary="Execute an allowed or approved intent with its payment token",
 )
 async def execute_payment(
-    body: WalletExecuteRequest, session: CurrentSession
+    body: WalletExecuteRequest, session: CurrentSession, db: DbSession
 ) -> WalletExecuteResult:
-    verify_token(body.payment_token, session_id=session.id, intent_id=body.intent_id)
+    try:
+        result = await execute_with_token(
+            db,
+            session_id=session.id,
+            intent_id=body.intent_id,
+            token=body.payment_token,
+            secret=get_settings().guard_signing_secret.get_secret_value().encode(),
+        )
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise
+    return WalletExecuteResult(
+        transaction=Transaction.model_validate(result.transaction, from_attributes=True),
+        balance_before=result.balance_before,
+        balance_after=result.balance_after,
+    )

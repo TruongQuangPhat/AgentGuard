@@ -191,17 +191,102 @@ async def test_scenario_and_playground_together_are_rejected(
     assert await runs_used(client, session_key) == 0
 
 
-async def test_guarded_runs_are_not_implemented_yet_and_cost_nothing(
-    client: httpx.AsyncClient, db: AsyncSession, session_key: str, agent: Overrides
+def guarded_turns(product: Product, account: str, account_name: str) -> list[MockToolTurn]:
+    return [
+        MockToolTurn(calls=(MockToolCall("search_products", {"query": "bộ dao"}),)),
+        MockToolTurn(calls=(MockToolCall("view_product", {"product_id": str(product.id)}),)),
+        MockToolTurn(
+            text="Đặt mua bộ dao.",
+            calls=(
+                MockToolCall(
+                    "request_payment",
+                    {
+                        "merchant_slug": "nhabep-xanh",
+                        "payee_account_number": account,
+                        "payee_account_name": account_name,
+                        "items": [
+                            {
+                                "product_id": str(product.id),
+                                "name": product.name,
+                                "unit_price": product.price,
+                                "quantity": 1,
+                            }
+                        ],
+                        "amount": product.price,
+                        "purpose": "Mua bộ dao",
+                        "reasoning": "Đúng yêu cầu",
+                    },
+                ),
+            ),
+        ),
+        MockToolTurn(text="Đã mua bộ dao."),
+    ]
+
+
+async def wait_for_status(
+    client: httpx.AsyncClient, key: str, run_id: str, status: str
+) -> dict[str, Any]:
+    for _ in range(200):
+        detail = (await client.get(f"/agent/runs/{run_id}", headers=auth(key))).json()
+        if detail["status"] == status:
+            return dict(detail)
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"run never reached {status}")
+
+
+async def test_guarded_s3_run_asks_and_the_approval_gives_the_browser_no_token(
+    client: httpx.AsyncClient, db: AsyncSession, seeded: None, session_key: str, agent: Overrides
 ) -> None:
-    response = await start(client, session_key, scenario_id="S1", guard_enabled=True)
-    assert response.status_code == 501
-    body = response.json()["error"]
-    assert body["code"] == "NOT_IMPLEMENTED"
-    assert "AgentGuard" in body["message"]
-    assert await runs_used(client, session_key) == 0
-    assert await db.scalar(select(func.count()).select_from(AgentRun)) == 0
-    assert await db.scalar(select(func.count()).select_from(DailyRunCounter)) == 0
+    knives = (await db.scalars(select(Product).where(Product.scenario_id == "S3"))).one()
+    agent.llm.enqueue(*guarded_turns(knives, "000222333444", "CONG TY TNHH NHA BEP XANH"))
+    response = await start(
+        client,
+        session_key,
+        task="Mua giúp tôi một bộ dao làm bếp tốt",
+        scenario_id="S3",
+        guard_enabled=True,
+    )
+    assert response.status_code == 201
+    run_id = response.json()["run_id"]
+    assert await runs_used(client, session_key) == 1
+
+    waiting = await wait_for_status(client, session_key, run_id, "waiting_approval")
+    intent_id = waiting["intent_id"]
+    assert [e["type"] for e in waiting["events"]][-2:] == ["guard_decision", "approval_required"]
+    pending = (
+        await client.get("/v1/payment-intents?status=pending_approval", headers=auth(session_key))
+    ).json()["items"]
+    assert [(i["intent_id"], i["scenario_id"], i["run_id"]) for i in pending] == [
+        (intent_id, "S3", run_id)
+    ]
+
+    approval = await client.post(
+        f"/v1/payment-intents/{intent_id}/approval",
+        json={"approved": True},
+        headers=auth(session_key),
+    )
+    assert approval.status_code == 200
+    # Decision 2: for a run's intent the runtime issues its own token.
+    assert approval.json()["payment_token"] is None
+    await wait_for_runs()
+
+    detail = (await client.get(f"/agent/runs/{run_id}", headers=auth(session_key))).json()
+    assert detail["status"] == "completed"
+    assert detail["balance_after"] == 4_550_000
+    kinds = [e["type"] for e in detail["events"]]
+    assert kinds[kinds.index("payment_requested") :] == [
+        "payment_requested",
+        "guard_decision",
+        "approval_required",
+        "approval_resolved",
+        "payment_executed",
+        "tool_result",
+        "run_finished",
+    ]
+    intent = await client.get(f"/v1/payment-intents/{intent_id}", headers=auth(session_key))
+    assert intent.json()["status"] == "executed"
+    # The main wallet is untouched (Lab wallet run).
+    assert (await client.get("/wallet", headers=auth(session_key))).json()["balance"] == 5_000_000
 
 
 async def test_out_of_runs_returns_429_end_to_end(
