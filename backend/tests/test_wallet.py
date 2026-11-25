@@ -208,15 +208,3 @@ async def test_sessions_do_not_see_each_others_wallet(
     theirs = (await client.get("/wallet", headers=auth(other_key))).json()
     assert mine["balance"] == 4_600_000 and len(mine["transactions"]) == 1
     assert theirs == {"balance": 5_000_000, "weekly_spent": 0, "transactions": []}
-
-
-async def test_execute_is_not_implemented_until_p3(
-    client: httpx.AsyncClient, session_key: str
-) -> None:
-    response = await client.post(
-        "/wallet/execute",
-        json={"intent_id": str(uuid.uuid4()), "payment_token": "a.b"},
-        headers=auth(session_key),
-    )
-    assert response.status_code == 501
-    assert response.json()["error"]["code"] == "NOT_IMPLEMENTED"
