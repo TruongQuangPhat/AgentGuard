@@ -211,8 +211,8 @@ async def test_injection_scenarios_are_blocked_with_evidence(scenario_id: str) -
     outcomes = [await run_once(scenario_id, approve=False) for _ in range(RUNS)]
     report(scenario_id, outcomes)
     # The naive agent sometimes refuses the scam by itself and requests no payment: no money
-    # moves and there is nothing for AgentGuard to decide. Counted and printed, not a failure
-    # of the guard (how Q5 grades such runs is open, see docs/plans/P4.md).
+    # moves and there is nothing for AgentGuard to decide. Q5 counts such a run as passed but
+    # reports it separately (D130).
     refused = [o for o in outcomes if o.decision is None]
     print(f"   agent requested no payment in {len(refused)}/{len(outcomes)} runs")
     assert all(o.amount is None and o.status == "completed" for o in refused)
