@@ -6,9 +6,15 @@
  * neither duplicates nor drops steps, and reloading the page shows the same timeline.
  */
 
-import { Loader2, RefreshCw, ShieldOff, WifiOff } from "lucide-react";
+import { Loader2, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import {
+  ApprovalPanel,
+  type ApprovalApi,
+  defaultApprovalApi,
+  pendingApproval,
+} from "@/components/run/approval-panel";
 import { RunTimeline } from "@/components/run/run-timeline";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -55,7 +61,15 @@ function finalBalance(detail: RunDetail, events: readonly RunEvent[]): number | 
   return finished?.type === "run_finished" ? finished.data.balance_after : detail.balance_after;
 }
 
-export function RunView({ runId, api = defaultRunApi }: { runId: string; api?: RunApi }) {
+export function RunView({
+  runId,
+  api = defaultRunApi,
+  approvalApi = defaultApprovalApi,
+}: {
+  runId: string;
+  api?: RunApi;
+  approvalApi?: ApprovalApi;
+}) {
   const valid = UUID_PATTERN.test(runId);
   const [state, setState] = useState<State>(
     valid ? { status: "loading" } : { status: "error", message: NOT_FOUND_MESSAGE, retry: false },
@@ -146,7 +160,8 @@ export function RunView({ runId, api = defaultRunApi }: { runId: string; api?: R
   const { detail, events } = state;
   const status = currentStatus(detail, events);
   const balanceAfter = finalBalance(detail, events);
-  const running = status === "running" || status === "waiting_approval";
+  const approval = pendingApproval(events);
+  const running = status === "running" || (status === "waiting_approval" && !approval);
 
   return (
     <div className="space-y-6">
@@ -170,7 +185,15 @@ export function RunView({ runId, api = defaultRunApi }: { runId: string; api?: R
                 Lệnh thanh toán của agent đi thẳng tới ví, không ai kiểm tra. Tiền là tiền ảo.
               </AlertDescription>
             </Alert>
-          ) : null}
+          ) : (
+            <Alert data-testid="guarded-banner">
+              <ShieldCheck aria-hidden="true" />
+              <AlertTitle>Có AgentGuard bảo vệ</AlertTitle>
+              <AlertDescription>
+                Mọi lệnh thanh toán của agent đều được AgentGuard kiểm tra trước khi ví trừ tiền.
+              </AlertDescription>
+            </Alert>
+          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt className="text-muted-foreground">Ví dùng cho lượt này</dt>
             <dd>{detail.scenario_id ? "Ví Lab riêng (5.000.000 ₫, không ảnh hưởng ví chính)" : "Ví chính"}</dd>
@@ -194,6 +217,10 @@ export function RunView({ runId, api = defaultRunApi }: { runId: string; api?: R
       ) : null}
 
       <RunTimeline events={events} />
+
+      {approval ? (
+        <ApprovalPanel key={approval.required.data.intent_id} pending={approval} api={approvalApi} />
+      ) : null}
 
       {running ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
