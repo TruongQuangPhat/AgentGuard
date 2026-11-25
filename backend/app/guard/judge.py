@@ -105,3 +105,11 @@ class StubJudge:
             reasons=[STUB_REASON],
             user_message=STUB_USER_MESSAGE,
         )
+
+
+_STUB = StubJudge()
+
+
+def get_judge() -> Judge:
+    """FastAPI dependency and runtime default. P3: the stub; P4: the LLM judge."""
+    return _STUB
