@@ -32,3 +32,4 @@ Thumbs.db
 
 # Browser automation artifacts
 .playwright-mcp/
+evals/reports/*.json
