@@ -12,7 +12,7 @@ cite (unescape + NFC + collapsed whitespace on both sides), `risk_score` is clam
 (NaN = 1) and quotes are cut to 200 characters. Timeout per call `JUDGE_TIMEOUT_S`; one retry
 on network/5xx or invalid output (never on timeout, a refused request or exhausted quota), all within
 `JUDGE_TOTAL_BUDGET_S`; any failure raises `JudgeError` and the pipeline fails closed to ASK.
-`StubJudge` was the P3 placeholder.
+Tests replace it with a fake judge (`tests/conftest.py`); no test calls a real LLM.
 """
 
 import logging
@@ -24,7 +24,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.config import Settings
+from app.config import Settings, get_settings
 from app.enums import LLMPurpose
 from app.llm.client import (
     BaseLLMClient,
@@ -109,43 +109,6 @@ class Judge(Protocol):
         ...
 
     async def evaluate(self, data: JudgeInput) -> JudgeResult: ...
-
-
-STUB_MODEL = "stub-p3"
-STUB_REASON = "Bản thử: chưa bật đánh giá bằng AI, AgentGuard mới chỉ kiểm tra bằng luật cứng."
-STUB_USER_MESSAGE = (
-    "Lệnh thanh toán nằm trong các giới hạn ủy quyền của bạn "
-    "(bản thử chưa bật đánh giá bằng AI)."
-)
-
-
-class StubJudge:
-    """P3 placeholder: always low risk and honest about it. Makes no LLM call and writes no
-    `llm_calls` row. Until P4 is merged, requests that break no hard rule are allowed even
-    when the content they come from contains a prompt injection."""
-
-    model = STUB_MODEL
-    records_llm_calls = False
-
-    async def evaluate(self, data: JudgeInput) -> JudgeResult:
-        return JudgeResult(
-            intent_match=True,
-            intent_mismatch_details=[],
-            injection_detected=False,
-            injection_evidence=[],
-            merchant_concerns=[],
-            risk_score=0.0,
-            reasons=[STUB_REASON],
-            user_message=STUB_USER_MESSAGE,
-        )
-
-
-_STUB = StubJudge()
-
-
-def get_judge() -> Judge:
-    """FastAPI dependency and runtime default. P3: the stub; P4: the LLM judge."""
-    return _STUB
 
 
 # --- The LLM judge ----------------------------------------------------------------------------
@@ -273,3 +236,9 @@ class LLMJudge:
             except Exception as error:  # LLMNotConfiguredError and anything unexpected
                 raise JudgeError(type(error).__name__) from error
         return post_check(result.parsed, list(data.observed_content)).result
+
+
+def get_judge() -> Judge:
+    """FastAPI dependency and default of the agent runtime: the LLM judge (D118 ends with P4).
+    Without `OPENAI_GUARD_MODEL` every evaluation fails closed to ASK."""
+    return LLMJudge(get_settings())
