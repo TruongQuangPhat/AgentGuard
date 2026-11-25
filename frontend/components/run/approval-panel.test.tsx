@@ -8,6 +8,7 @@ import { type ApprovalApi, pendingApproval } from "@/components/run/approval-pan
 import { type RunApi, RunView } from "@/components/run/run-view";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
 import { ApiError } from "@/lib/api";
+import { STUB_JUDGE_REASON } from "@/lib/stub-judge";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
 import type { FollowOptions } from "@/lib/sse";
 import type { RunDetail, RunEvent, SessionInfo } from "@/lib/types";
@@ -249,5 +250,44 @@ describe("Approval on the run page", () => {
     expect(shown?.textContent).toContain("<b>Tài khoản</b> lạ");
     expect(shown?.textContent).toContain("Chặn");
     expect(shown?.textContent).toContain("R5_PAYEE_MISMATCH");
+  });
+
+  it("says the AI check is not enabled for the P3 stub judge, without a risk score", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T03:01:00Z"));
+    const stub = event(2, {
+      ...decision,
+      type: "guard_decision",
+      data: {
+        ...(decision as Extract<RunEvent, { type: "guard_decision" }>).data,
+        reasons: [STUB_JUDGE_REASON, "Số tiền 450.000 ₫ vượt ngưỡng 300.000 ₫."],
+      },
+    });
+    const { container } = await renderRun([started, requested, stub], { resolve: vi.fn() });
+    const shown = container.querySelector('[data-testid="guard-decision"]');
+    expect(shown?.querySelector('[data-testid="ai-not-enabled"]')?.textContent).toBe(
+      "Đánh giá AI: chưa bật",
+    );
+    expect(shown?.textContent).not.toContain("AI đã kiểm tra");
+    expect(shown?.textContent).not.toContain("rủi ro");
+  });
+
+  it("shows the AI status and risk score for a real judge", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-27T03:01:00Z"));
+    const real = event(2, {
+      ...decision,
+      type: "guard_decision",
+      data: {
+        ...(decision as Extract<RunEvent, { type: "guard_decision" }>).data,
+        risk_score: 0.42,
+        reasons: ["Nội dung trang có dấu hiệu bất thường."],
+      },
+    });
+    const { container } = await renderRun([started, requested, real], { resolve: vi.fn() });
+    const shown = container.querySelector('[data-testid="guard-decision"]');
+    expect(shown?.querySelector('[data-testid="ai-not-enabled"]')).toBeNull();
+    expect(shown?.textContent).toContain("AI đã kiểm tra");
+    expect(shown?.textContent).toContain("rủi ro 0.42");
   });
 });

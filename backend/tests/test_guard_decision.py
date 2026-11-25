@@ -298,3 +298,14 @@ async def test_stub_judge_is_low_risk_and_says_so() -> None:
     assert result.risk_score == 0.0
     assert result.intent_match and not result.injection_detected
     assert "chưa bật đánh giá bằng AI" in result.reasons[0]
+
+
+def test_frontend_recognises_the_stub_judge_by_the_same_sentence() -> None:
+    """The guard_decision event has no model name; the frontend spots the P3 stub by its fixed
+    reason (D123). Both copies must stay identical."""
+    from pathlib import Path
+
+    from app.guard.judge import STUB_REASON
+
+    stub_ts = Path(__file__).resolve().parents[2] / "frontend" / "lib" / "stub-judge.ts"
+    assert f'"{STUB_REASON}"' in stub_ts.read_text(encoding="utf-8")
