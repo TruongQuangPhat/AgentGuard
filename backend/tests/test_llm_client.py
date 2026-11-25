@@ -519,3 +519,12 @@ def test_cached_tokens_use_the_cached_price_when_configured() -> None:
     plain = {"m": ModelPrice(input=Decimal("0.75"), output=Decimal("4.5"))}
     assert compute_cost_micro_usd("m", 1000, 100, plain, cached_tokens=600) == 1200
     assert compute_cost_micro_usd("m", 1000, 100, priced, cached_tokens=5000) == 75 + 450
+
+
+def test_refused_requests_map_to_a_non_retryable_error() -> None:
+    from app.llm.client import LLMRequestError, _map_sdk_error
+
+    bad = _map_sdk_error(_status_error(openai.BadRequestError, 400)).error
+    assert isinstance(bad, LLMRequestError) and isinstance(bad, LLMUnavailableError)
+    server = _map_sdk_error(_status_error(openai.InternalServerError, 500)).error
+    assert type(server) is LLMUnavailableError

@@ -52,6 +52,12 @@ class LLMUnavailableError(LLMError):
     """Network error, rate limit, 5xx or other API error."""
 
 
+class LLMRequestError(LLMUnavailableError):
+    """HTTP 4xx other than 408/409/429: the request itself was refused (bad parameter...).
+    Retrying cannot help; the judge never retries it. Subclass of `LLMUnavailableError` so the
+    agent's existing handling (D110) is unchanged."""
+
+
 class LLMQuotaExceededError(LLMError):
     """429 `insufficient_quota`: the account has no credit left. Never retried (D110)."""
 
@@ -458,6 +464,8 @@ def _map_sdk_error(exc: Exception) -> _UsageError:
             return _UsageError(LLMQuotaExceededError("HTTP 429 insufficient_quota"))
         param = getattr(exc, "param", None)
         detail = f" param={param}" if param else ""
+        if 400 <= exc.status_code < 500 and exc.status_code not in (408, 409, 429):
+            return _UsageError(LLMRequestError(f"HTTP {exc.status_code}{detail}"))
         return _UsageError(LLMUnavailableError(f"HTTP {exc.status_code}{detail}"))
     # Connection errors and any other SDK error.
     return _UsageError(LLMUnavailableError(type(exc).__name__))

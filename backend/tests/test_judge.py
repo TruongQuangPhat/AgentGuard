@@ -34,6 +34,7 @@ from app.guard.service import IntentContext, IntentRequest, evaluate_intent
 from app.labels import CONTENT_TRUNCATED_REASON, CONTENT_TRUNCATED_USER_MESSAGE
 from app.llm.client import (
     LLMQuotaExceededError,
+    LLMRequestError,
     LLMSchemaError,
     LLMTimeoutError,
     LLMUnavailableError,
@@ -193,7 +194,9 @@ async def test_judge_calls_parse_without_tools_and_with_its_settings(settings: A
     assert call["timeout_s"] <= settings.judge_timeout_s
 
 
-@pytest.mark.parametrize("error", [LLMTimeoutError("t"), LLMQuotaExceededError("q")])
+@pytest.mark.parametrize(
+    "error", [LLMTimeoutError("t"), LLMQuotaExceededError("q"), LLMRequestError("HTTP 400")]
+)
 async def test_timeout_and_quota_are_not_retried(settings: Any, error: Exception) -> None:
     client = MockLLMClient([error, MockResponse(result())])  # type: ignore[list-item]
     with pytest.raises(JudgeError):

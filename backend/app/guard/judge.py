@@ -10,7 +10,7 @@ stricter (CLAUDE.md invariant 3).
 tools, then post-checks the result in code: evidence quotes must really occur in the block they
 cite (unescape + NFC + collapsed whitespace on both sides), `risk_score` is clamped to [0, 1]
 (NaN = 1) and quotes are cut to 200 characters. Timeout per call `JUDGE_TIMEOUT_S`; one retry
-on network/5xx or invalid output (never on timeout or exhausted quota), all within
+on network/5xx or invalid output (never on timeout, a refused request or exhausted quota), all within
 `JUDGE_TOTAL_BUDGET_S`; any failure raises `JudgeError` and the pipeline fails closed to ASK.
 `StubJudge` was the P3 placeholder.
 """
@@ -29,6 +29,7 @@ from app.enums import LLMPurpose
 from app.llm.client import (
     BaseLLMClient,
     LLMQuotaExceededError,
+    LLMRequestError,
     LLMSchemaError,
     LLMTimeoutError,
     LLMUnavailableError,
@@ -263,7 +264,7 @@ class LLMJudge:
                 )
                 self.last_cached_tokens = result.cached_tokens
                 break
-            except (LLMTimeoutError, LLMQuotaExceededError) as error:
+            except (LLMTimeoutError, LLMQuotaExceededError, LLMRequestError) as error:
                 raise JudgeError(type(error).__name__) from error
             except _RETRYABLE as error:
                 if attempt >= 2 or deadline - time.monotonic() < _MIN_RETRY_BUDGET_S:
