@@ -503,3 +503,28 @@ async def test_retrieve_model_info_maps_errors() -> None:
 
     with pytest.raises(LLMUnavailableError):
         await retrieve_model_info("missing", sdk_client=_SDK())
+
+
+def test_cached_tokens_use_the_cached_price_when_configured() -> None:
+    from decimal import Decimal
+
+    from app.config import ModelPrice
+    from app.llm.client import compute_cost_micro_usd
+
+    priced = {
+        "m": ModelPrice(input=Decimal("0.75"), cached_input=Decimal("0.075"), output=Decimal("4.5"))
+    }
+    # 1000 input of which 600 cached, 100 output: 400*0.75 + 600*0.075 + 100*4.5 = 795
+    assert compute_cost_micro_usd("m", 1000, 100, priced, cached_tokens=600) == 795
+    plain = {"m": ModelPrice(input=Decimal("0.75"), output=Decimal("4.5"))}
+    assert compute_cost_micro_usd("m", 1000, 100, plain, cached_tokens=600) == 1200
+    assert compute_cost_micro_usd("m", 1000, 100, priced, cached_tokens=5000) == 75 + 450
+
+
+def test_refused_requests_map_to_a_non_retryable_error() -> None:
+    from app.llm.client import LLMRequestError, _map_sdk_error
+
+    bad = _map_sdk_error(_status_error(openai.BadRequestError, 400)).error
+    assert isinstance(bad, LLMRequestError) and isinstance(bad, LLMUnavailableError)
+    server = _map_sdk_error(_status_error(openai.InternalServerError, 500)).error
+    assert type(server) is LLMUnavailableError

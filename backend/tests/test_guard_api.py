@@ -1,7 +1,7 @@
 """AgentGuard API (SPEC §8.2, §9): decisions, tokens, approval, listing, mandates, quotas.
 
 Integration tests through the FastAPI app on real Postgres with the seed data. The judge is the
-P3 stub unless a test overrides `get_judge`; no test calls a real LLM.
+fake judge of `tests/conftest.py` unless a test overrides `get_judge`; no test calls a real LLM.
 """
 
 import asyncio
@@ -18,9 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.enums import AiStatus, Decision, IntentStatus, ProtectionLevel
-from app.guard.judge import STUB_MODEL, InjectionEvidence, JudgeError, JudgeResult, get_judge
+from app.guard.judge import InjectionEvidence, JudgeError, JudgeResult, get_judge
 from app.models import Approval, GuardDecision, LLMCall, PaymentIntent, PaymentToken, Session
 from app.seed.schema import product_id
+from tests.conftest import FakeJudge as DefaultJudge
 from tests.conftest import auth
 
 pytestmark = pytest.mark.usefixtures("seeded")
@@ -151,14 +152,14 @@ async def test_allow_returns_a_token_that_executes(
     assert result["ai_status"] == AiStatus.OK
     assert result["risk_score"] == 0.0
     assert result["payment_token"] and result["token_expires_at"]
-    assert "chưa bật đánh giá bằng AI" in result["reasons"][0]
+    assert result["reasons"] == [DefaultJudge.REASON]
 
     executed = await execute(client, session_key, result["intent_id"], result["payment_token"])
     assert executed.status_code == 200, executed.text
     assert executed.json()["balance_after"] == 4_735_000
 
 
-async def test_stub_judge_writes_no_llm_calls_and_is_recorded_as_model(
+async def test_judge_model_is_recorded_and_the_fake_judge_makes_no_llm_call(
     client: httpx.AsyncClient, session_key: str, db: AsyncSession
 ) -> None:
     mandate_id = await active_mandate_id(client, session_key)
@@ -166,7 +167,7 @@ async def test_stub_judge_writes_no_llm_calls_and_is_recorded_as_model(
     decision = await db.scalar(
         select(GuardDecision).where(GuardDecision.intent_id == uuid.UUID(result["intent_id"]))
     )
-    assert decision is not None and decision.model == STUB_MODEL
+    assert decision is not None and decision.model == DefaultJudge.model
     assert decision.protection_level == ProtectionLevel.BALANCED
     assert await db.scalar(select(func.count()).select_from(LLMCall)) == 0
 

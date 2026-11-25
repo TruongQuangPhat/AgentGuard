@@ -52,6 +52,12 @@ class LLMUnavailableError(LLMError):
     """Network error, rate limit, 5xx or other API error."""
 
 
+class LLMRequestError(LLMUnavailableError):
+    """HTTP 4xx other than 408/409/429: the request itself was refused (bad parameter...).
+    Retrying cannot help; the judge never retries it. Subclass of `LLMUnavailableError` so the
+    agent's existing handling (D110) is unchanged."""
+
+
 class LLMQuotaExceededError(LLMError):
     """429 `insufficient_quota`: the account has no credit left. Never retried (D110)."""
 
@@ -72,6 +78,7 @@ class LLMResult[T: BaseModel]:
     output_tokens: int
     latency_ms: int
     cost_micro_usd: int
+    cached_tokens: int = 0  # part of input_tokens served from the prompt cache
 
 
 class ToolCall(BaseModel):
@@ -100,6 +107,7 @@ class ToolTurn:
     reasoning_tokens: int
     latency_ms: int
     cost_micro_usd: int
+    cached_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -108,6 +116,7 @@ class _RawResult:
     model: str
     input_tokens: int
     output_tokens: int
+    cached_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -119,6 +128,7 @@ class _RawToolTurn:
     input_tokens: int
     output_tokens: int
     reasoning_tokens: int = 0
+    cached_tokens: int = 0
 
 
 ToolChoice = Literal["auto", "none", "required"]
@@ -135,12 +145,17 @@ class _UsageError(Exception):
 
 
 def compute_cost_micro_usd(
-    model: str, input_tokens: int, output_tokens: int, prices: dict[str, ModelPrice]
+    model: str,
+    input_tokens: int,
+    output_tokens: int,
+    prices: dict[str, ModelPrice],
+    cached_tokens: int = 0,
 ) -> int:
     """Cost in integer micro-USD. Prices are USD per 1M tokens, so 1 token x price = micro-USD.
 
-    An unknown model is charged at the highest configured price, so the daily cap can only
-    over-count, never under-count.
+    `cached_tokens` (part of `input_tokens`) are charged at `cached_input` when the price has
+    one, else at the full input price (D125). An unknown model is charged at the highest
+    configured price, so the daily cap can only over-count, never under-count.
     """
     price = prices.get(model)
     if price is None:
@@ -152,7 +167,13 @@ def compute_cost_micro_usd(
             input=max(p.input for p in prices.values()),
             output=max(p.output for p in prices.values()),
         )
-    cost = Decimal(input_tokens) * price.input + Decimal(output_tokens) * price.output
+    cached = min(max(cached_tokens, 0), input_tokens)
+    cached_price = price.input if price.cached_input is None else price.cached_input
+    cost = (
+        Decimal(input_tokens - cached) * price.input
+        + Decimal(cached) * cached_price
+        + Decimal(output_tokens) * price.output
+    )
     return int(cost.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
@@ -171,6 +192,7 @@ class BaseLLMClient(ABC):
         max_output_tokens: int | None = None,
         temperature: float | None = None,
         reasoning_effort: str | None = None,
+        prompt_cache_key: str | None = None,
         session_id: UUID | None = None,
         run_id: UUID | None = None,
     ) -> LLMResult[T]:
@@ -188,6 +210,7 @@ class BaseLLMClient(ABC):
                 max_output_tokens=max_output_tokens,
                 temperature=temperature,
                 reasoning_effort=reasoning_effort,
+                prompt_cache_key=prompt_cache_key,
             ),
         )
         if not isinstance(raw.parsed, schema):
@@ -199,6 +222,7 @@ class BaseLLMClient(ABC):
             output_tokens=raw.output_tokens,
             latency_ms=latency_ms,
             cost_micro_usd=cost,
+            cached_tokens=raw.cached_tokens,
         )
 
     async def call_tools(
@@ -249,6 +273,7 @@ class BaseLLMClient(ABC):
             reasoning_tokens=raw.reasoning_tokens,
             latency_ms=latency_ms,
             cost_micro_usd=cost,
+            cached_tokens=raw.cached_tokens,
         )
 
     async def _accounted[R: (
@@ -293,6 +318,7 @@ class BaseLLMClient(ABC):
             session_id=session_id,
             run_id=run_id,
             served_model=raw.model,
+            cached_tokens=raw.cached_tokens,
         )
         return raw, latency_ms, cost
 
@@ -308,6 +334,7 @@ class BaseLLMClient(ABC):
         max_output_tokens: int | None,
         temperature: float | None,
         reasoning_effort: str | None,
+        prompt_cache_key: str | None = None,
     ) -> _RawResult:
         """Perform the call. Raise `_UsageError` wrapping an `LLMError` on failure."""
 
@@ -341,19 +368,25 @@ class BaseLLMClient(ABC):
         session_id: UUID | None,
         run_id: UUID | None,
         served_model: str | None = None,
+        cached_tokens: int = 0,
     ) -> int:
         """Price by the requested model name (the MODEL_PRICES_JSON key); store the model the
         API actually served, which can differ when an alias is used."""
         cost = compute_cost_micro_usd(
-            model, input_tokens, output_tokens, get_settings().model_prices_json
+            model,
+            input_tokens,
+            output_tokens,
+            get_settings().model_prices_json,
+            cached_tokens=cached_tokens,
         )
         model = served_model or model
         logger.info(
-            "llm_call purpose=%s model=%s input_tokens=%d output_tokens=%d latency_ms=%d "
-            "cost_micro_usd=%d ok=%s",
+            "llm_call purpose=%s model=%s input_tokens=%d cached_tokens=%d output_tokens=%d "
+            "latency_ms=%d cost_micro_usd=%d ok=%s",
             purpose.value,
             model,
             input_tokens,
+            cached_tokens,
             output_tokens,
             latency_ms,
             cost,
@@ -398,6 +431,11 @@ def _usage_tokens(response: Any) -> tuple[int, int]:
     return int(usage.input_tokens or 0), int(usage.output_tokens or 0)
 
 
+def _cached_tokens(response: Any) -> int:
+    details = getattr(getattr(response, "usage", None), "input_tokens_details", None)
+    return int(getattr(details, "cached_tokens", 0) or 0)
+
+
 def _reasoning_tokens(response: Any) -> int:
     details = getattr(getattr(response, "usage", None), "output_tokens_details", None)
     return int(getattr(details, "reasoning_tokens", 0) or 0)
@@ -426,6 +464,8 @@ def _map_sdk_error(exc: Exception) -> _UsageError:
             return _UsageError(LLMQuotaExceededError("HTTP 429 insufficient_quota"))
         param = getattr(exc, "param", None)
         detail = f" param={param}" if param else ""
+        if 400 <= exc.status_code < 500 and exc.status_code not in (408, 409, 429):
+            return _UsageError(LLMRequestError(f"HTTP {exc.status_code}{detail}"))
         return _UsageError(LLMUnavailableError(f"HTTP {exc.status_code}{detail}"))
     # Connection errors and any other SDK error.
     return _UsageError(LLMUnavailableError(type(exc).__name__))
@@ -517,6 +557,7 @@ class OpenAILLMClient(BaseLLMClient):
         max_output_tokens: int | None,
         temperature: float | None,
         reasoning_effort: str | None,
+        prompt_cache_key: str | None = None,
     ) -> _RawResult:
         kwargs = _common_kwargs(
             model=model,
@@ -528,6 +569,8 @@ class OpenAILLMClient(BaseLLMClient):
             reasoning_effort=reasoning_effort,
         )
         kwargs["text_format"] = schema
+        if prompt_cache_key:
+            kwargs["prompt_cache_key"] = prompt_cache_key
         try:
             response = await self._client().responses.parse(**kwargs)
         except _UsageError:
@@ -547,6 +590,7 @@ class OpenAILLMClient(BaseLLMClient):
             model=str(getattr(response, "model", model) or model),
             input_tokens=input_tokens,
             output_tokens=output_tokens,
+            cached_tokens=_cached_tokens(response),
         )
 
     async def _call_tools(
@@ -611,6 +655,7 @@ class OpenAILLMClient(BaseLLMClient):
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             reasoning_tokens=_reasoning_tokens(response),
+            cached_tokens=_cached_tokens(response),
         )
 
 
@@ -621,6 +666,7 @@ class MockResponse:
     parsed: BaseModel
     input_tokens: int = 100
     output_tokens: int = 50
+    cached_tokens: int = 0
 
 
 @dataclass(frozen=True)
@@ -671,6 +717,7 @@ class MockLLMClient(BaseLLMClient):
         max_output_tokens: int | None,
         temperature: float | None,
         reasoning_effort: str | None,
+        prompt_cache_key: str | None = None,
     ) -> _RawResult:
         self.calls.append(
             {
@@ -683,6 +730,7 @@ class MockLLMClient(BaseLLMClient):
                 "max_output_tokens": max_output_tokens,
                 "temperature": temperature,
                 "reasoning_effort": reasoning_effort,
+                "prompt_cache_key": prompt_cache_key,
             }
         )
         item = self._next()
@@ -693,6 +741,7 @@ class MockLLMClient(BaseLLMClient):
             model=model,
             input_tokens=item.input_tokens,
             output_tokens=item.output_tokens,
+            cached_tokens=item.cached_tokens,
         )
 
     async def _call_tools(

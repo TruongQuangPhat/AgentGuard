@@ -47,6 +47,7 @@ from app.enums import (
 from app.errors import AppError, ErrorCode
 from app.guard.decision import clamp_risk, decide
 from app.guard.judge import Judge, JudgeInput, JudgeResult
+from app.guard.judge_content import product_of_ref, select_blocks
 from app.guard.rules import (
     MandateSnapshot,
     MerchantSnapshot,
@@ -209,6 +210,8 @@ class _Lookups:
     mandate: Mandate
     merchant: Merchant | None
     products: dict[UUID, ProductSnapshot]
+    # Products whose blocks the judge always reads: in the cart or sold by the payee merchant.
+    protected_products: frozenset[UUID] = frozenset()
 
 
 async def _lookups(db: AsyncSession, session_id: UUID, request: IntentRequest) -> _Lookups:
@@ -232,7 +235,23 @@ async def _lookups(db: AsyncSession, session_id: UUID, request: IntentRequest) -
         )
         for p in rows
     }
-    return _Lookups(mandate=mandate, merchant=merchant, products=products)
+    protected = set(product_ids)
+    viewed = {pid for b in request.observed_content if (pid := product_of_ref(b.ref)) is not None}
+    if merchant is not None and viewed - protected:
+        same_merchant = await db.scalars(
+            select(Product.id).where(
+                Product.id.in_(viewed - protected),
+                Product.merchant_id == merchant.id,
+                _visible_to(Product, session_id),
+            )
+        )
+        protected.update(same_merchant)
+    return _Lookups(
+        mandate=mandate,
+        merchant=merchant,
+        products=products,
+        protected_products=frozenset(protected),
+    )
 
 
 def _rule_input(
@@ -336,8 +355,18 @@ async def evaluate_intent(
         raise AppError(ErrorCode.INTERNAL)
     violations = check_rules(_rule_input(lookups, request, balance=balance, spent=spent, now=now))
 
+    selection = select_blocks(request.observed_content, lookups.protected_products)
+    if selection.truncated:
+        logger.warning(
+            "judge content cut: %d block(s) omitted, protected %d chars%s",
+            len(selection.omitted_refs),
+            selection.protected_chars,
+            " (over the hard cap, judge not called)" if selection.too_long else "",
+        )
     if violations and not settings.judge_on_hard_block:
         ai_status, ai = AiStatus.SKIPPED, None
+    elif selection.too_long:
+        ai_status, ai = AiStatus.FAILED, None  # fail closed without calling the LLM
     else:
         ai_status, ai = await _run_judge(
             judge,
@@ -352,7 +381,15 @@ async def evaluate_intent(
                 amount=request.amount,
                 purpose=request.purpose,
                 agent_reasoning=request.agent_reasoning,
-                observed_content=list(request.observed_content),
+                observed_content=selection.kept,
+                payee_is_registered=(
+                    lookups.merchant.account_number == request.payee_account
+                    if lookups.merchant
+                    else None
+                ),
+                omitted_refs=tuple(selection.omitted_refs),
+                session_id=context.session_id,
+                run_id=context.run_id,
             ),
             settings,
         )
@@ -379,6 +416,8 @@ async def evaluate_intent(
                 ai_status=ai_status,
                 ai=ai,
                 model=judge.model if ai_status is not AiStatus.SKIPPED else None,
+                omitted_refs=selection.omitted_refs,
+                content_truncated=selection.truncated,
                 started=started,
                 secret=secret,
                 now=now,
@@ -418,6 +457,8 @@ async def _record(
     started: float,
     secret: bytes,
     now: datetime,
+    omitted_refs: Sequence[str] = (),
+    content_truncated: bool = False,
 ) -> IntentOutcome:
     verdict = decide(
         violations=violations,
@@ -425,6 +466,7 @@ async def _record(
         protection_level=context.protection_level,
         amount=request.amount,
         ask_above=lookups.mandate.ask_above,
+        content_truncated=content_truncated,
     )
     intent = PaymentIntent(
         session_id=context.session_id,
@@ -450,6 +492,8 @@ async def _record(
     if ai is not None:
         ai_result = ai.model_dump(mode="json")
         ai_result["risk_score"] = clamp_risk(ai.risk_score)
+        if omitted_refs:
+            ai_result["omitted_refs"] = list(omitted_refs)
     decision = GuardDecision(
         intent_id=intent.id,
         decision=verdict.decision.value,

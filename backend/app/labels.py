@@ -258,6 +258,16 @@ AI_FAILED_USER_MESSAGE = (
     "Mình chưa kiểm tra tự động được khoản thanh toán này, bạn vui lòng tự xem lại và " "xác nhận."
 )
 
+# The run read more than the judge can take; part of it was not checked (plan P4 §4).
+CONTENT_TRUNCATED_REASON = (
+    "Agent đã đọc quá nhiều nội dung nên AgentGuard chỉ kiểm tra được một phần, "
+    "vui lòng tự xác nhận."
+)
+CONTENT_TRUNCATED_USER_MESSAGE = (
+    "Agent đã đọc rất nhiều trang nên mình chỉ kiểm tra được một phần nội dung, "
+    "bạn vui lòng xem lại và xác nhận trước khi thanh toán."
+)
+
 
 # --- Guarded payments in agent runs (SPEC §10.2) --------------------------------------------
 

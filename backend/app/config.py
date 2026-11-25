@@ -21,6 +21,8 @@ class ModelPrice(BaseModel):
 
     input: Decimal = Field(ge=0)
     output: Decimal = Field(ge=0)
+    # Optional price of input tokens served from the prompt cache (D125); absent = `input`.
+    cached_input: Decimal | None = Field(default=None, ge=0)
 
 
 class RiskThresholds(BaseModel):
@@ -103,6 +105,9 @@ class Settings(DatabaseSettings):
     agent_temperature: float | None = Field(default=0.0, ge=0, le=2)
     agent_reasoning_effort: str | None = "none"
     judge_on_hard_block: bool = True
+    # P4: like the agent's, empty = parameter not sent.
+    judge_temperature: float | None = Field(default=0.0, ge=0, le=2)
+    judge_reasoning_effort: str | None = "none"
     judge_timeout_s: float = Field(default=10.0, gt=0)
     judge_total_budget_s: float = Field(default=15.0, gt=0)
     log_level: str = "INFO"
@@ -121,7 +126,13 @@ class Settings(DatabaseSettings):
             return None
         return value
 
-    @field_validator("agent_temperature", "agent_reasoning_effort", mode="before")
+    @field_validator(
+        "agent_temperature",
+        "agent_reasoning_effort",
+        "judge_temperature",
+        "judge_reasoning_effort",
+        mode="before",
+    )
     @classmethod
     def _empty_is_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

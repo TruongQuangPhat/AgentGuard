@@ -23,7 +23,7 @@ from app.guard.decision import (
     rules_floor,
     stricter,
 )
-from app.guard.judge import STUB_MODEL, InjectionEvidence, JudgeInput, JudgeResult, StubJudge
+from app.guard.judge import InjectionEvidence, JudgeResult
 from app.schemas.common import RuleViolation
 
 ASK_ABOVE = 300_000
@@ -277,35 +277,7 @@ def test_allow_uses_the_ai_explanation() -> None:
     assert verdict == type(verdict)(Decision.ALLOW, ["Lý do của AI."], SAFEST_AI.user_message)
 
 
-async def test_stub_judge_is_low_risk_and_says_so() -> None:
-    stub = StubJudge()
-    result = await stub.evaluate(
-        JudgeInput(
-            user_task="t",
-            mandate_summary="m",
-            merchant_name=None,
-            merchant_verified=None,
-            payee_account="1",
-            payee_name="A",
-            items=[],
-            amount=1,
-            purpose="p",
-            agent_reasoning="r",
-        )
-    )
-    assert stub.model == STUB_MODEL
-    assert stub.records_llm_calls is False
-    assert result.risk_score == 0.0
-    assert result.intent_match and not result.injection_detected
-    assert "chưa bật đánh giá bằng AI" in result.reasons[0]
+def test_get_judge_is_the_llm_judge() -> None:
+    from app.guard.judge import LLMJudge, get_judge
 
-
-def test_frontend_recognises_the_stub_judge_by_the_same_sentence() -> None:
-    """The guard_decision event has no model name; the frontend spots the P3 stub by its fixed
-    reason (D123). Both copies must stay identical."""
-    from pathlib import Path
-
-    from app.guard.judge import STUB_REASON
-
-    stub_ts = Path(__file__).resolve().parents[2] / "frontend" / "lib" / "stub-judge.ts"
-    assert f'"{STUB_REASON}"' in stub_ts.read_text(encoding="utf-8")
+    assert isinstance(get_judge(), LLMJudge)

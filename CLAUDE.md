@@ -3,7 +3,7 @@
 ## Project
 AgentGuard is a payment-control API for AI agents, entered in MoMo Tech Contest 2026. The user sets a spending mandate in natural language; AgentGuard checks every payment request from the agent and returns `ALLOW` / `ASK` / `BLOCK` with an explanation in Vietnamese. The demo includes a simulated shop, a simulated wallet, a deliberately "naive" shopping agent and a Vietnamese web app.
 
-**Current phase: P3 — AgentGuard core: hard rules, tokens, decision combination** ("AgentGuard lõi" in `docs/PHASES.md`; update this line when the phase changes)
+**Current phase: P4 — Dev eval set, AI judge and mandate parser** ("Bộ eval, AI judge và bộ chuyển ủy quyền" in `docs/PHASES.md`; update this line when the phase changes)
 
 ## Docs (read before working)
 | File | When to read |

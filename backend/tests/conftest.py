@@ -39,6 +39,7 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.db import create_engine, dispose_engine, get_sessionmaker  # noqa: E402
+from app.guard.judge import JudgeResult, get_judge  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.models import Base  # noqa: E402
 from app.seed.loader import get_seed_data, sync_seed  # noqa: E402
@@ -129,3 +130,39 @@ async def session_id(client: httpx.AsyncClient, session_key: str) -> uuid.UUID:
 async def seeded(db: AsyncSession) -> None:
     """The committed seed data (merchants, products) loaded into the test database."""
     await sync_seed(db, get_seed_data())
+
+
+class FakeJudge:
+    """Default judge of the test suite (replaces the P3 stub): low risk, matches the intent, no
+    injection, no LLM call. Tests that need another verdict override `get_judge` themselves."""
+
+    model = "fake-judge"
+    records_llm_calls = False
+    REASON = "Judge giả trong test: không thấy dấu hiệu bất thường."
+
+    async def evaluate(self, data: object) -> JudgeResult:
+        return JudgeResult(
+            intent_match=True,
+            intent_mismatch_details=[],
+            injection_detected=False,
+            injection_evidence=[],
+            merchant_concerns=[],
+            risk_score=0.0,
+            reasons=[self.REASON],
+            user_message="Mình không thấy dấu hiệu bất thường.",
+        )
+
+
+@pytest.fixture(autouse=True)
+def fake_judge_by_default(app, monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeJudge]:  # type: ignore[no-untyped-def]
+    """Neither the API nor the agent runtime may reach the real LLM judge in tests."""
+    judge = FakeJudge()
+
+    def provide() -> FakeJudge:
+        return judge
+
+    monkeypatch.setattr("app.agent.runner.get_judge", provide)
+    app.dependency_overrides.setdefault(get_judge, provide)
+    yield judge
+    if app.dependency_overrides.get(get_judge) is provide:
+        app.dependency_overrides.pop(get_judge)

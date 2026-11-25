@@ -28,7 +28,6 @@ import {
   RUN_STATUS_LABELS,
   TRANSACTION_MODE_LABELS,
 } from "@/lib/labels";
-import { isStubJudge } from "@/lib/stub-judge";
 import type { RunEvent } from "@/lib/types";
 
 const timeFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -148,20 +147,10 @@ function Detail({ event }: { event: RunEvent }): ReactNode {
         <div className="space-y-1" data-testid="guard-decision">
           <p>
             <span className="font-medium">{DECISION_LABELS[event.data.decision]}</span> ·{" "}
-            {isStubJudge(event.data.reasons) ? (
-              // P3 stub judge: no AI ran, so neither "checked by AI" nor a risk score.
-              <span data-testid="ai-not-enabled">Đánh giá AI: chưa bật</span>
-            ) : (
-              <>
-                {AI_STATUS_LABELS[event.data.ai_status]}
-                {event.data.risk_score !== null ? (
-                  <span className="tabular-nums">
-                    {" "}
-                    · rủi ro {event.data.risk_score.toFixed(2)}
-                  </span>
-                ) : null}
-              </>
-            )}
+            {AI_STATUS_LABELS[event.data.ai_status]}
+            {event.data.risk_score !== null ? (
+              <span className="tabular-nums"> · rủi ro {event.data.risk_score.toFixed(2)}</span>
+            ) : null}
           </p>
           <p>{event.data.user_message}</p>
           {event.data.reasons.length > 0 ? (
