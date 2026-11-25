@@ -1,13 +1,26 @@
-"""Agent run endpoints (SPEC §8.5). Logic lands in P2."""
+"""Agent run endpoints (SPEC §8.5)."""
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import StreamingResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import get_current_session
-from app.routers.common import error_responses, not_implemented
+from app.agent import service
+from app.agent.runner import AgentRunner
+from app.agent.sse import SSE_HEADERS, run_event_stream
+from app.agent.tasks import start_run
+from app.auth import CurrentSession, get_current_session
+from app.config import Settings, get_settings
+from app.db import get_db
+from app.llm.client import BaseLLMClient, get_llm_client
+from app.routers.common import error_responses
 from app.schemas.agent import AgentRunCreate, AgentRunCreated, RunDetail
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
+LLMClient = Annotated[BaseLLMClient, Depends(get_llm_client)]
 
 # Same shape FastAPI emits for native SSE routes (OpenAPI 3.2 `itemSchema`): each event's
 # `data` line is a JSON-encoded RunEvent.
@@ -40,8 +53,16 @@ router = APIRouter(
     responses=error_responses(401, 404, 422, 429),
     summary="Start an agent run (uses one run of the session quota)",
 )
-async def create_run(body: AgentRunCreate) -> AgentRunCreated:
-    not_implemented()
+async def create_run(
+    body: AgentRunCreate,
+    session: CurrentSession,
+    db: DbSession,
+    settings: AppSettings,
+    llm: LLMClient,
+) -> AgentRunCreated:
+    run = await service.create_run(db, session, body, settings)
+    start_run(AgentRunner(llm, settings), run.id)
+    return AgentRunCreated(run_id=run.id)
 
 
 @router.get(
@@ -50,13 +71,13 @@ async def create_run(body: AgentRunCreate) -> AgentRunCreated:
     responses=error_responses(401, 404, 422),
     summary="Run detail with every event so far",
 )
-async def get_run(run_id: UUID) -> RunDetail:
-    not_implemented()
+async def get_run(run_id: UUID, session: CurrentSession, db: DbSession) -> RunDetail:
+    run = await service.get_run(db, session, run_id)
+    return await service.build_run_detail(db, run)
 
 
 @router.get(
     "/runs/{run_id}/events",
-    # P2 replaces the stub with the DB-polling event stream (SPEC §10.3).
     response_class=StreamingResponse,
     responses={
         200: {
@@ -71,5 +92,14 @@ async def get_run(run_id: UUID) -> RunDetail:
     },
     summary="Stream run events (SSE, Bearer header; never put the key in the URL)",
 )
-async def stream_run_events(run_id: UUID) -> StreamingResponse:
-    not_implemented()
+async def stream_run_events(
+    run_id: UUID, request: Request, session: CurrentSession, db: DbSession
+) -> StreamingResponse:
+    run = await service.get_run(db, session, run_id)
+    # Release the request's DB connection: the stream opens a short session per poll.
+    await db.close()
+    return StreamingResponse(
+        run_event_stream(run.id, is_disconnected=request.is_disconnected),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
+    )

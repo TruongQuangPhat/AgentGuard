@@ -72,6 +72,7 @@ Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trướ
 - Commit message, tên nhánh, tag, tiêu đề và mô tả pull request, issue viết bằng tiếng Anh (quy tắc ngôn ngữ ở SPEC §16).
 - Gắn tag `p<N>-done` sau khi merge.
 - **Bắt buộc sau mỗi lần merge hoặc push vào `main`** (D095): kiểm tra Railway tạo bản deploy mới cho **đúng commit đó** (không `SKIPPED`, không `FAILED`) và `SUCCESS`, `GET /health` trả 200; Vercel production deploy đúng commit đó và trang `https://agentguard-lovat.vercel.app` tải được, hiện số dư. Có sai lệch thì xử lý trước khi làm việc khác.
+- **Sau khi `railway up` một nhánh có migration mới** (D115): không bấm Redeploy và không đổi biến trên dashboard Railway cho tới khi nhánh đó merge, vì Railway sẽ build lại từ `main` (code cũ không biết migration mới, pre-deploy lỗi). Cần đổi biến thì dùng `railway variable set ... --skip-deploys` rồi `railway up` lại từ nhánh. Kiểm tra trên nhánh xong thì merge sớm.
 - Người A tự duyệt pull request của mỗi phase (D093). Dữ liệu do Claude Code soạn (seed, ca eval, nội dung slide) phải được Người A đọc và duyệt trước khi merge.
 - Mọi thay đổi hợp đồng: trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 

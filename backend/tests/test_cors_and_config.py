@@ -62,3 +62,26 @@ def test_configured_model_needs_a_price() -> None:
 
 def test_daily_cap_in_micro_usd() -> None:
     assert _settings(daily_usd_cap="5").daily_cap_micro_usd == 5_000_000
+
+
+def test_agent_settings_defaults() -> None:
+    settings = _settings()
+    assert settings.agent_llm_timeout_s == 20
+    assert settings.agent_run_timeout_s == 90
+    assert settings.agent_temperature == 0
+    assert settings.agent_reasoning_effort == "none"
+
+
+def test_empty_agent_temperature_and_effort_mean_not_sent() -> None:
+    settings = _settings(agent_temperature="", agent_reasoning_effort=" ")
+    assert settings.agent_temperature is None
+    assert settings.agent_reasoning_effort is None
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [{"agent_llm_timeout_s": 0}, {"agent_run_timeout_s": -1}, {"agent_temperature": 3}],
+)
+def test_invalid_agent_settings_are_rejected(overrides: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        _settings(**overrides)

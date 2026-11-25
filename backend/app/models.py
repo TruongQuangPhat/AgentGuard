@@ -9,7 +9,7 @@ Conventions:
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -18,6 +18,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -455,3 +456,17 @@ class LLMCall(Base):
     latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = _created_at()
+
+
+class DailyRunCounter(Base):
+    """Agent runs started per day (Asia/Ho_Chi_Minh) for GLOBAL_DAILY_RUN_CAP (SPEC §6, D108).
+
+    Kept apart from `agent_runs` because a session reset deletes runs but must not give the
+    global quota back.
+    """
+
+    __tablename__ = "daily_run_counters"
+    __table_args__ = (CheckConstraint("runs >= 0", name="runs_non_negative"),)
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    runs: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))

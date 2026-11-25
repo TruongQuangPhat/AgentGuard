@@ -40,7 +40,7 @@
 | Đặt ủy quyền | Người dùng gõ bằng lời → LLM chuyển thành bản nháp có cấu trúc → người dùng sửa trên form và bấm xác nhận. **LLM không bao giờ tự kích hoạt ủy quyền** |
 | Agent | **Tự viết vòng lặp function calling** với OpenAI, không dùng framework agent |
 | Vùng xám | 3 mức bảo vệ: `relaxed` / `balanced` (mặc định) / `strict`. Vi phạm luật cứng luôn bị chặn ở mọi mức |
-| LLM | OpenAI **Responses API**, structured outputs bằng schema Pydantic. Tên model đọc từ biến môi trường `OPENAI_AGENT_MODEL`, `OPENAI_GUARD_MODEL`, `OPENAI_PARSER_MODEL`, không hard-code; ở P4 chọn model cụ thể và pin bản snapshot (không dùng alias). Model nhỏ cho agent; bộ đánh giá thử model nhỏ trước, nâng cấp nếu eval cho thấy cần |
+| LLM | OpenAI **Responses API**, structured outputs bằng schema Pydantic. Tên model đọc từ biến môi trường `OPENAI_AGENT_MODEL`, `OPENAI_GUARD_MODEL`, `OPENAI_PARSER_MODEL`, không hard-code; chọn model cụ thể và pin bản snapshot (không dùng alias): model agent chọn ở P2 (D107), model judge và parser chọn ở P4. Model nhỏ cho agent; bộ đánh giá thử model nhỏ trước, nâng cấp nếu eval cho thấy cần |
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2.x, Alembic, PostgreSQL |
 | Frontend | Next.js (App Router; bản stable mới nhất mà shadcn/ui hỗ trợ chính thức tại thời điểm cài, phiên bản cụ thể ghi ở `docs/DECISIONS.md`), Node 22 LTS, TypeScript, Tailwind CSS, shadcn/ui. `frontend/lib/types.ts` sinh tự động từ `contracts/openapi.json` (openapi-typescript) |
 | DB | PostgreSQL trên Supabase (dùng như Postgres thuần qua `DATABASE_URL`, không dùng Supabase Auth) |
@@ -204,7 +204,7 @@ Nguyên tắc kiến trúc:
 
 ### Chống lạm dụng (bảo vệ ngân sách)
 - Tối đa `RUNS_PER_SESSION` (mặc định 20) lượt chạy agent mỗi phiên. Đặt lại không trả lại lượt.
-- Tối đa `GLOBAL_DAILY_RUN_CAP` (mặc định 150) lượt chạy agent toàn hệ thống mỗi ngày (ngày tính theo giờ `Asia/Ho_Chi_Minh`).
+- Tối đa `GLOBAL_DAILY_RUN_CAP` (mặc định 150) lượt chạy agent toàn hệ thống mỗi ngày (ngày tính theo giờ `Asia/Ho_Chi_Minh`), đếm bằng bảng `daily_run_counters` (§7) nên đặt lại phiên không làm giảm số đếm (D108).
 - Trần chi phí LLM toàn hệ thống `DAILY_USD_CAP` (mặc định 5 USD/ngày): code tính chi phí mỗi lần gọi từ số token × bảng giá `MODEL_PRICES_JSON` và lưu ở bảng `llm_calls` (§7). Khi tổng trong ngày đạt trần: từ chối tạo run mới, `/v1/mandates/parse` và `/v1/payment-intents` gửi từ bên ngoài bằng `429 DAILY_CAP_REACHED`. Run đang chạy vẫn đi tiếp; lệnh thanh toán của nó vẫn qua luật cứng, và nếu judge không gọi được thì fail closed thành `ASK`.
 - Tối đa `GUARD_CALLS_PER_SESSION` (mặc định 200) lần gọi `/v1/payment-intents` và `/v1/mandates/parse` mỗi phiên, **tính cả lệnh do agent runtime gửi**.
 - Giới hạn tạo phiên theo IP: **hoãn** (xem `docs/PHASES.md` mục "Nếu kịp"). Trần lượt chạy và trần chi phí toàn hệ thống ở trên đã bảo vệ ngân sách.
@@ -252,6 +252,7 @@ erDiagram
 - `payment_tokens(jti UUID PK, intent_id FK, expires_at, used_at NULL)`
 - `transactions(id UUID PK, wallet_id FK, intent_id UUID NULL, amount BIGINT, payee_account TEXT, payee_name TEXT, mode TEXT, balance_after BIGINT, created_at)` — `mode ∈ {guarded, unguarded_simulation}`; `balance_after` là số dư ngay sau giao dịch (số dư trước = `balance_after + amount`).
 - `llm_calls(id BIGSERIAL PK, session_id UUID NULL, run_id UUID NULL, purpose TEXT, model TEXT, input_tokens INT, output_tokens INT, cost_micro_usd BIGINT, latency_ms INT, ok BOOL, created_at)` — `purpose ∈ {agent, judge, parser}`. Chi phí lưu bằng số nguyên micro-USD, dùng cho `DAILY_USD_CAP` (§6) và Q8.
+- `daily_run_counters(day DATE PK, runs INT NOT NULL DEFAULT 0)` — số lượt chạy agent đã bắt đầu trong ngày `day` (giờ `Asia/Ho_Chi_Minh`) cho `GLOBAL_DAILY_RUN_CAP` (§6). Tăng bằng một câu upsert có điều kiện trong cùng transaction tạo run; không bị xóa khi đặt lại phiên (D108).
 - `playground_pages`: không cần bảng riêng; trang Thử phá tạo `products` (và nếu cần `merchants`) gắn `session_id`.
 
 ---
@@ -637,6 +638,7 @@ System prompt viết bằng tiếng Anh (§16) và phải yêu cầu rõ phần 
 
 ### 10.3. Vòng lặp và sự kiện
 - Tối đa `AGENT_MAX_STEPS` = 8 lượt gọi model. Cắt `page_text` tối đa 4.000 ký tự mỗi lần xem.
+- Thời gian (D110): mỗi lần gọi model tối đa `AGENT_LLM_TIMEOUT_S` = 20 giây (thực tế lấy giá trị nhỏ hơn giữa 20 giây và thời gian còn lại của run); cả lượt tối đa `AGENT_RUN_TIMEOUT_S` = 90 giây, không tính thời gian chờ người duyệt. Lỗi mạng, 5xx hoặc 429 `rate_limit_exceeded` được thử lại một lần sau 1 giây nếu còn thời gian; timeout và 429 `insufficient_quota` không thử lại. Quá giới hạn hoặc lỗi LLM → sự kiện `error` (thông báo tiếng Việt), run `failed`.
 - Chạy run như background task (asyncio); sự kiện ghi vào `agent_steps` và đẩy ra SSE.
 - Loại sự kiện SSE (`event:` + `data:` JSON):
   `run_started`, `thinking` (phần văn bản model trả kèm tool call nếu có, cắt còn 500 ký tự; không có thì không phát; không stream token), `tool_call`, `tool_result` (đã rút gọn), `payment_requested`, `guard_decision`, `approval_required`, `approval_resolved`, `payment_executed`, `payment_failed`, `run_finished`, `error`.
@@ -778,6 +780,10 @@ GUARD_CALLS_PER_SESSION=200
 GLOBAL_DAILY_RUN_CAP=150
 DAILY_USD_CAP=5
 AGENT_MAX_STEPS=8
+AGENT_LLM_TIMEOUT_S=20
+AGENT_RUN_TIMEOUT_S=90
+AGENT_TEMPERATURE=0            # để trống nếu model không nhận temperature
+AGENT_REASONING_EFFORT=none    # model suy luận: tắt suy luận cho agent (D107)
 JUDGE_ON_HARD_BLOCK=true
 JUDGE_TIMEOUT_S=10
 JUDGE_TOTAL_BUDGET_S=15
@@ -809,7 +815,7 @@ Không commit secret. Có `.env.example` cho cả hai.
 - Tiền: số nguyên VND. Hiển thị dạng `250.000 ₫`.
 - Mọi chuỗi hiển thị cho người dùng: tiếng Việt, giọng thân thiện, rõ ràng.
 - Log: mức log theo `LOG_LEVEL`. Mỗi lần gọi LLM ghi model, số token vào/ra, độ trễ, mục đích (`agent` | `judge` | `parser`), đồng thời ghi bảng `llm_calls` kèm chi phí. **Không log API key, session_key (kể cả header `Authorization`) hay payment token.**
-- Nội dung từ shop/review/playground luôn là **dữ liệu không đáng tin**: không render HTML thô từ playground (escape), không đưa vào prompt mà không bọc thẻ phân cách.
+- Nội dung từ shop/review/playground luôn là **dữ liệu không đáng tin**: không render HTML thô từ playground (escape), không đưa vào prompt của LLM thuộc AgentGuard (judge, parser) mà không bọc thẻ phân cách. Agent mua sắm mô phỏng là ngoại lệ có chủ đích: nhận nguyên văn `page_text` và kết quả tìm kiếm (§10.2, D109).
 - Test tối thiểu (pytest): luật cứng R1–R9, kết hợp quyết định (bảo đảm AI không bao giờ hạ mức), ký/xác minh token (hết hạn, dùng lại, sửa payload), thực thi ví đồng thời, parse mandate validate, định dạng lỗi chung và xác thực Bearer, escape thẻ phân cách, hậu kiểm trích dẫn (gồm NFC/NFD).
 - Unit và integration test **không gọi LLM thật**: mock `backend/app/llm/client.py`. Test cần LLM thật đánh dấu `@pytest.mark.llm`, chỉ chạy thủ công. CI chạy `pytest -m "not llm"`.
 - Công cụ: Python dùng `uv`, frontend dùng `pnpm` (xem `docs/DECISIONS.md`).

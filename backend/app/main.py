@@ -1,5 +1,6 @@
 """FastAPI application factory: CORS, error handling, routers and the Bearer scheme."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -7,11 +8,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
+from app.agent.tasks import recover_interrupted_runs
 from app.config import Settings, get_settings
 from app.db import dispose_engine
 from app.errors import CatchAllMiddleware, register_exception_handlers
 from app.log_config import configure_logging
 from app.routers import agent, guard, health, lab, session, shop, wallet
+
+logger = logging.getLogger("app")
 
 API_VERSION = "1.0.0"
 DESCRIPTION = """
@@ -32,6 +36,12 @@ def _operation_id(route: APIRoute) -> str:
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # Runs left active by a previous process lost their task: close them as failed (D049).
+    try:
+        await recover_interrupted_runs()
+    except Exception:
+        # Startup must not crash on it; /health reports a missing database.
+        logger.exception("Could not recover interrupted agent runs at startup")
     yield
     await dispose_engine()
 

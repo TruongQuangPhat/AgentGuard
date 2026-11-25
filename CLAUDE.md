@@ -3,7 +3,7 @@
 ## Project
 AgentGuard is a payment-control API for AI agents, entered in MoMo Tech Contest 2026. The user sets a spending mandate in natural language; AgentGuard checks every payment request from the agent and returns `ALLOW` / `ASK` / `BLOCK` with an explanation in Vietnamese. The demo includes a simulated shop, a simulated wallet, a deliberately "naive" shopping agent and a Vietnamese web app.
 
-**Current phase: P1 — Simulated world: session, shop, wallet, seed data** ("Thế giới giả lập: phiên, shop, ví, dữ liệu seed" in `docs/PHASES.md`; update this line when the phase changes)
+**Current phase: P2 — Naive agent** ("Agent ngây thơ" in `docs/PHASES.md`; update this line when the phase changes)
 
 ## Docs (read before working)
 | File | When to read |
@@ -22,7 +22,7 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
 2. `observed_content` is collected by the runtime, never self-reported by the agent's LLM.
 3. The AI judge has no tools; AI may only make a decision stricter, never lower the decision of the hard rules or the `ask_above` floor.
 4. LLM error or timeout → fail closed to `ASK`.
-5. Content from shops, reviews and the playground is untrusted data: escape `<`/`>` and wrap it in delimiter tags with a nonce when putting it into a prompt; escape it when displaying (no `dangerouslySetInnerHTML`).
+5. Content from shops, reviews and the playground is untrusted data: escape `<`/`>` and wrap it in delimiter tags with a nonce when putting it into a prompt of AgentGuard's own LLMs (judge, parser); escape it when displaying (no `dangerouslySetInnerHTML`). The simulated shopping agent is out of scope: it is deliberately undefended and receives `page_text` and search results verbatim (SPEC §10.2, D109).
 6. All money calculations are done in code. Money is integer VND.
 7. All LLM output is validated with Pydantic (structured outputs).
 8. All OpenAI calls go through `backend/app/llm/client.py`.
