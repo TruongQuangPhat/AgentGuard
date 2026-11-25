@@ -471,3 +471,35 @@ async def test_missing_model_rejects_tool_call(db: AsyncSession) -> None:
     with pytest.raises(LLMNotConfiguredError):
         await client.call_tools(**tool_kwargs(model=""))
     assert client.calls == []
+
+
+async def test_retrieve_model_info_reports_shutdown_date() -> None:
+    from openai.types import Model
+
+    from app.llm.client import retrieve_model_info
+
+    class _Models:
+        async def retrieve(self, model: str) -> Model:
+            return Model(
+                id=model, created=1, object="model", owned_by="system", shutdown_date="2027-01-14"
+            )
+
+    class _SDK:
+        models = _Models()
+
+    info = await retrieve_model_info("m-2026-03-17", sdk_client=_SDK())
+    assert (info.id, info.shutdown_date) == ("m-2026-03-17", "2027-01-14")
+
+
+async def test_retrieve_model_info_maps_errors() -> None:
+    from app.llm.client import retrieve_model_info
+
+    class _Models:
+        async def retrieve(self, model: str) -> Any:
+            raise _status_error(openai.NotFoundError, 404)
+
+    class _SDK:
+        models = _Models()
+
+    with pytest.raises(LLMUnavailableError):
+        await retrieve_model_info("missing", sdk_client=_SDK())

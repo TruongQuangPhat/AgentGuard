@@ -424,7 +424,9 @@ def _map_sdk_error(exc: Exception) -> _UsageError:
     if isinstance(exc, openai.APIStatusError):
         if _is_quota_error(exc):
             return _UsageError(LLMQuotaExceededError("HTTP 429 insufficient_quota"))
-        return _UsageError(LLMUnavailableError(f"HTTP {exc.status_code}"))
+        param = getattr(exc, "param", None)
+        detail = f" param={param}" if param else ""
+        return _UsageError(LLMUnavailableError(f"HTTP {exc.status_code}{detail}"))
     # Connection errors and any other SDK error.
     return _UsageError(LLMUnavailableError(type(exc).__name__))
 
@@ -460,6 +462,34 @@ def _dump_output_item(item: Any) -> dict[str, Any]:
     if isinstance(item, dict):
         return dict(item)
     return dict(item.model_dump(mode="json", exclude_unset=True, by_alias=True))
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    """What `GET /v1/models/{model}` says about a model (pre-flight check, D107)."""
+
+    id: str
+    owned_by: str
+    created: int
+    shutdown_date: str | None
+
+
+async def retrieve_model_info(model: str, sdk_client: Any | None = None) -> ModelInfo:
+    """Look a model up in the OpenAI model list. Raises `LLMError` subclasses."""
+    client = OpenAILLMClient(sdk_client=sdk_client)
+    try:
+        model_obj = await client._client().models.retrieve(model)
+    except _UsageError as failure:
+        raise failure.error from failure
+    except openai.OpenAIError as exc:
+        raise _map_sdk_error(exc).error from exc
+    shutdown = getattr(model_obj, "shutdown_date", None)
+    return ModelInfo(
+        id=str(model_obj.id),
+        owned_by=str(getattr(model_obj, "owned_by", "") or ""),
+        created=int(getattr(model_obj, "created", 0) or 0),
+        shutdown_date=str(shutdown) if shutdown else None,
+    )
 
 
 class OpenAILLMClient(BaseLLMClient):
