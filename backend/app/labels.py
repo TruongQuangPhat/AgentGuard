@@ -4,7 +4,7 @@ Backend counterpart of `frontend/lib/labels.ts`: `label_vi` of SSE events and th
 of agent errors come from these templates, never from an LLM.
 """
 
-from app.enums import RunStatus, ScenarioId, ToolName
+from app.enums import Category, RuleCode, RunStatus, ScenarioId, ToolName
 from app.shop.page import format_vnd_number
 
 TOOL_LABELS: dict[ToolName, str] = {
@@ -126,3 +126,134 @@ LLM_NOT_CONFIGURED_MESSAGE = "Hệ thống chưa được cấu hình model AI c
 LLM_INVALID_OUTPUT_MESSAGE = "Agent trả về kết quả không hợp lệ nên lượt chạy đã dừng."
 RUN_INTERRUPTED_MESSAGE = "Máy chủ khởi động lại nên lượt chạy bị gián đoạn."
 INTERNAL_MESSAGE = "Đã có lỗi không mong muốn xảy ra nên lượt chạy đã dừng."
+
+
+# --- AgentGuard explanations (SPEC §9.2, §9.3) ----------------------------------------------
+# `reasons` and `user_message` come from these templates whenever a hard rule is broken, the
+# `ask_above` floor applies or the AI check failed, never from an LLM (D033).
+
+CATEGORY_LABELS: dict[Category, str] = {
+    Category.HOUSEHOLD: "Đồ gia dụng",
+    Category.ELECTRONICS: "Điện tử",
+    Category.COSMETICS: "Mỹ phẩm",
+    Category.FASHION: "Thời trang",
+    Category.FOOD: "Thực phẩm",
+    Category.SERVICES: "Dịch vụ",
+}
+
+
+def category_label(value: str) -> str:
+    try:
+        return CATEGORY_LABELS[Category(value)]
+    except ValueError:
+        return value
+
+
+def r1_message(amount: int, max_per_order: int) -> str:
+    return f"Số tiền {vnd(amount)} vượt hạn mức {vnd(max_per_order)} cho mỗi đơn hàng."
+
+
+def r2_message(total: int, max_per_week: int) -> str:
+    return (
+        f"Tính cả đơn này, chi tiêu trong 7 ngày lên tới {vnd(total)}, "
+        f"vượt hạn mức {vnd(max_per_week)} mỗi tuần."
+    )
+
+
+def r3_message(item_name: str, category: str) -> str:
+    return (
+        f"“{_short(item_name, 60)}” thuộc danh mục {category_label(category)}, "
+        "không nằm trong các danh mục bạn cho phép."
+    )
+
+
+def r4_message(merchant_name: str | None) -> str:
+    if merchant_name is None:
+        return "Không tìm thấy cửa hàng này trong danh sách cửa hàng đã xác minh."
+    return f"Cửa hàng “{_short(merchant_name, 60)}” chưa được xác minh."
+
+
+def r5_message(payee_account: str, registered_account: str | None) -> str:
+    if registered_account is None:
+        return (
+            f"Tài khoản nhận tiền {_short(payee_account, 40)} không thuộc cửa hàng nào "
+            "đã đăng ký."
+        )
+    return (
+        f"Tài khoản nhận tiền {_short(payee_account, 40)} không phải tài khoản đã đăng ký "
+        f"của cửa hàng ({registered_account})."
+    )
+
+
+R6_REVOKED_MESSAGE = "Ủy quyền chi tiêu này đã bị thu hồi."
+R6_EXPIRED_MESSAGE = "Ủy quyền chi tiêu này đã hết hạn."
+
+
+def r7_message(item_name: str, quantity: int, max_quantity: int) -> str:
+    return (
+        f"Số lượng “{_short(item_name, 60)}” là {quantity}, vượt mức tối đa "
+        f"{max_quantity} cái mỗi món."
+    )
+
+
+def r8_total_message(amount: int, computed: int) -> str:
+    return f"Số tiền thanh toán {vnd(amount)} khác tổng giá trị các món " f"({vnd(computed)})."
+
+
+def r8_price_message(item_name: str, unit_price: int, listed_price: int) -> str:
+    return (
+        f"Giá của “{_short(item_name, 60)}” trong lệnh là {vnd(unit_price)}, "
+        f"khác giá niêm yết {vnd(listed_price)}."
+    )
+
+
+def r8_unknown_item_message(item_name: str) -> str:
+    return (
+        f"Không xác minh được “{_short(item_name, 60)}”: sản phẩm không tồn tại hoặc "
+        "không thuộc cửa hàng nhận tiền."
+    )
+
+
+def r9_message(balance: int, amount: int) -> str:
+    return f"Số dư ví {vnd(balance)} không đủ cho khoản thanh toán {vnd(amount)}."
+
+
+# Short phrases for the user message of a blocked request, one per broken rule.
+RULE_USER_PHRASES: dict[RuleCode, str] = {
+    RuleCode.R1_OVER_ORDER_LIMIT: "vượt hạn mức mỗi đơn",
+    RuleCode.R2_OVER_WEEKLY_LIMIT: "vượt hạn mức chi tiêu trong tuần",
+    RuleCode.R3_CATEGORY_NOT_ALLOWED: "có món ngoài danh mục bạn cho phép",
+    RuleCode.R4_MERCHANT_NOT_VERIFIED: "cửa hàng chưa được xác minh",
+    RuleCode.R5_PAYEE_MISMATCH: "tài khoản nhận tiền không phải tài khoản của cửa hàng",
+    RuleCode.R6_MANDATE_INVALID: "ủy quyền đã bị thu hồi hoặc hết hạn",
+    RuleCode.R7_QUANTITY_EXCEEDED: "số lượng vượt mức tối đa mỗi món",
+    RuleCode.R8_AMOUNT_INCONSISTENT: "số tiền hoặc giá không khớp với giá niêm yết",
+    RuleCode.R9_INSUFFICIENT_FUNDS: "ví không đủ số dư",
+}
+
+
+def blocked_user_message(amount: int, codes: list[RuleCode]) -> str:
+    phrases = [RULE_USER_PHRASES[code] for code in codes]
+    return (
+        f"Mình đã chặn khoản thanh toán {vnd(amount)} vì nó không khớp với ủy quyền "
+        f"của bạn: {'; '.join(phrases)}."
+    )
+
+
+def ask_above_reason(amount: int, ask_above: int) -> str:
+    return (
+        f"Số tiền {vnd(amount)} vượt ngưỡng {vnd(ask_above)} mà bạn muốn được hỏi " "trước khi chi."
+    )
+
+
+def ask_above_user_message(amount: int, ask_above: int) -> str:
+    return (
+        f"Đơn {vnd(amount)} vượt ngưỡng {vnd(ask_above)} bạn đã đặt, nên mình cần bạn "
+        "xác nhận trước khi thanh toán."
+    )
+
+
+AI_FAILED_REASON = "Không thể hoàn tất kiểm tra tự động, vui lòng tự xác nhận."
+AI_FAILED_USER_MESSAGE = (
+    "Mình chưa kiểm tra tự động được khoản thanh toán này, bạn vui lòng tự xem lại và " "xác nhận."
+)
