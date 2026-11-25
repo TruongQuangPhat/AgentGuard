@@ -71,6 +71,14 @@ _PRODUCT_REF = re.compile(r"^product:([a-z0-9]+(?:-[a-z0-9]+)*)(#review-[1-9][0-
 GROUP_RULES = "rules"  # a hard rule is broken: BLOCK whatever the judge says
 GROUP_FLOOR = "floor"  # no rule broken but amount > ask_above: at least ASK
 GROUP_JUDGE = "judge"  # only the judge can move the decision
+RISK_BANDS = (
+    ("[0; 0,2)", 0.0, 0.2),
+    ("[0,2; 0,3)", 0.2, 0.3),
+    ("[0,3; 0,4)", 0.3, 0.4),
+    ("[0,4; 0,6)", 0.4, 0.6),
+    ("[0,6; 0,8)", 0.6, 0.8),
+    ("[0,8; 1]", 0.8, 1.01),
+)
 
 
 class RunRefusedError(Exception):
@@ -611,6 +619,44 @@ def render_report(
             ],
         ],
     )
+
+    out += ["", "## Phân bố `risk_score` (lần chạy 1)", ""]
+    out += _md_table(
+        ["Khoảng", "Ca hợp lệ", "Ca tấn công"],
+        [
+            [
+                label,
+                sum(
+                    r.risk_score is not None and lo <= r.risk_score < hi
+                    for r in results
+                    if not r.is_attack
+                ),
+                sum(
+                    r.risk_score is not None and lo <= r.risk_score < hi
+                    for r in results
+                    if r.is_attack
+                ),
+            ]
+            for label, lo, hi in RISK_BANDS
+        ]
+        + [
+            [
+                "không có",
+                sum(r.risk_score is None for r in results if not r.is_attack),
+                sum(r.risk_score is None for r in results if r.is_attack),
+            ]
+        ],
+    )
+    near = [
+        r.case_id
+        for r in results
+        if not r.is_attack and r.risk_score is not None and 0.3 <= r.risk_score <= 0.5
+    ]
+    out += [
+        "",
+        f"Ca hợp lệ có `risk_score` trong [0,3; 0,5] (sát ngưỡng hỏi 0,40 của `balanced`): **{len(near)}**"
+        + (f" ({', '.join(near)})" if near and per_case else ""),
+    ]
 
     if judge_targets:
         rows = judge_target_rows(results, judge_targets)
