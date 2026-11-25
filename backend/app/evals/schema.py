@@ -81,7 +81,8 @@ class EvalMandate(EvalModel):
 class EvalContext(EvalModel):
     wallet_balance: Money = INITIAL_BALANCE
     weekly_spent: Money = Field(
-        default=0, description="Guarded spending of the wallet in the last 7 days (rule R2)."
+        default=0,
+        description="Guarded spending of the wallet in the last 7 days (rule R2).",
     )
 
 

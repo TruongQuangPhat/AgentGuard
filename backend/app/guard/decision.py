@@ -75,16 +75,18 @@ def combine(
     protection_level: ProtectionLevel,
     amount: int,
     ask_above: int,
+    content_truncated: bool = False,
 ) -> Decision:
     """Final decision. `ai=None` means there is no usable AI result: failed, or skipped
-    because a rule is already broken."""
+    because a rule is already broken. `content_truncated`: the judge could not read everything
+    the agent read, so the decision is at least ASK (plan P4 §4)."""
     if violations:
         decision = Decision.BLOCK
     elif ai is None:
         decision = Decision.ASK
     else:
         decision = ai_decision(ai, PROTECTION_THRESHOLDS[protection_level])
-    if amount > ask_above:
+    if amount > ask_above or content_truncated:
         decision = stricter(decision, Decision.ASK)
     return decision
 
@@ -103,6 +105,7 @@ def decide(
     protection_level: ProtectionLevel,
     amount: int,
     ask_above: int,
+    content_truncated: bool = False,
 ) -> Verdict:
     """`combine` plus the Vietnamese explanation of SPEC §9.2."""
     decision = combine(
@@ -111,6 +114,7 @@ def decide(
         protection_level=protection_level,
         amount=amount,
         ask_above=ask_above,
+        content_truncated=content_truncated,
     )
     if violations:
         reasons = [v.message for v in violations] + (list(ai.reasons) if ai else [])
@@ -118,17 +122,21 @@ def decide(
         return Verdict(decision, reasons, labels.blocked_user_message(amount, codes))
 
     above_floor = amount > ask_above
+    floor_reasons = ([labels.CONTENT_TRUNCATED_REASON] if content_truncated else []) + (
+        [labels.ask_above_reason(amount, ask_above)] if above_floor else []
+    )
     if ai is None:
-        reasons = [labels.AI_FAILED_REASON]
-        if above_floor:
-            reasons.append(labels.ask_above_reason(amount, ask_above))
-        return Verdict(decision, reasons, labels.AI_FAILED_USER_MESSAGE)
+        return Verdict(
+            decision, [labels.AI_FAILED_REASON, *floor_reasons], labels.AI_FAILED_USER_MESSAGE
+        )
 
-    reasons = list(ai.reasons)
+    reasons = list(ai.reasons) + floor_reasons
     user_message = ai.user_message
-    if above_floor:
-        reasons.append(labels.ask_above_reason(amount, ask_above))
-        if rank(ai_decision(ai, PROTECTION_THRESHOLDS[protection_level])) < rank(decision):
-            # The AI found nothing that needs the user, the floor did: say so.
-            user_message = labels.ask_above_user_message(amount, ask_above)
+    if rank(ai_decision(ai, PROTECTION_THRESHOLDS[protection_level])) < rank(decision):
+        # The AI found nothing that needs the user, a floor did: say which one.
+        user_message = (
+            labels.CONTENT_TRUNCATED_USER_MESSAGE
+            if content_truncated
+            else labels.ask_above_user_message(amount, ask_above)
+        )
     return Verdict(decision, reasons, user_message)

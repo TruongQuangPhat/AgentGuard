@@ -548,7 +548,8 @@ class JudgeResult(BaseModel):
 ```
 - Hậu kiểm bằng code: mỗi `quote` trong `injection_evidence` phải thực sự xuất hiện (khớp chuỗi sau khi chuẩn hóa Unicode NFC và gộp khoảng trắng, áp cho cả hai phía) trong `observed_content` có `ref` tương ứng; bằng chứng không khớp bị loại. Nếu `injection_detected=true` mà không còn bằng chứng hợp lệ nào → giữ `injection_detected=true` nhưng ghi chú trong log (để eval soi), không tự hạ xuống.
 - Sau khi parse, code kẹp `risk_score` vào [0, 1] và cắt `quote` còn 200 ký tự. Không raise lỗi vì các ràng buộc này, vì structured outputs có thể không ép được độ dài hay khoảng giá trị.
-- Tham số: nhiệt độ thấp nhất mà model cho phép (một số model reasoning mới không hỗ trợ `temperature`; kiểm tra tài liệu model trước), giới hạn output token. Timeout 10 giây mỗi lần gọi; retry 1 lần chỉ khi lỗi mạng, lỗi 5xx hoặc output sai schema (không retry khi timeout); tổng thời gian judge tối đa 15 giây (`JUDGE_TIMEOUT_S`, `JUDGE_TOTAL_BUDGET_S`). Model là bản snapshot pin (§3).
+- Tham số: nhiệt độ thấp nhất mà model cho phép (một số model reasoning mới không hỗ trợ `temperature`; kiểm tra tài liệu model trước), giới hạn output token. Timeout 10 giây mỗi lần gọi; retry 1 lần chỉ khi lỗi mạng, lỗi 5xx hoặc output sai schema (không retry khi timeout); tổng thời gian judge tối đa 15 giây (`JUDGE_TIMEOUT_S`, `JUDGE_TOTAL_BUDGET_S`). Model là bản snapshot pin (§3); nhiệt độ và mức suy luận qua `JUDGE_TEMPERATURE`, `JUDGE_REASONING_EFFORT` (D127).
+- Giới hạn nội dung cho run dài: tối đa 24.000 ký tự `observed_content` vào judge; không bao giờ bỏ kết quả tìm kiếm, trang và review của sản phẩm trong giỏ hay của merchant nhận tiền; block bị bỏ ghi vào `ai_result.omitted_refs`; đã cắt thì quyết định tối thiểu `ASK`; phần được bảo vệ vượt 48.000 ký tự thì không gọi judge, fail closed `ASK` (D126).
 - Nếu LLM lỗi/timeout: **fail closed** → quyết định tối thiểu `ASK` với lý do "Không thể hoàn tất kiểm tra tự động, vui lòng tự xác nhận"; `ai_status=failed`, `risk_score` và `ai_findings` là `null`.
 
 ### 9.4. Mandate mặc định của phiên mới
@@ -771,7 +772,7 @@ OPENAI_API_KEY=...
 OPENAI_AGENT_MODEL=<model nhỏ, bản snapshot pin, không dùng alias>
 OPENAI_GUARD_MODEL=<model nhỏ hoặc tầm trung, bản snapshot pin>
 OPENAI_PARSER_MODEL=<model nhỏ, bản snapshot pin>
-MODEL_PRICES_JSON={"<model>": {"input": <USD/1M token>, "output": <USD/1M token>}}
+MODEL_PRICES_JSON={"<model>": {"input": <USD/1M token>, "cached_input": <USD/1M token, tùy chọn>, "output": <USD/1M token>}}
 GUARD_SIGNING_SECRET=<ngẫu nhiên ≥ 32 byte>
 FRONTEND_ORIGINS=https://agentguard-lovat.vercel.app    # danh sách, phân tách bằng dấu phẩy
 FRONTEND_ORIGIN_REGEX=^https://agentguard(-git-[a-z0-9-]+|-[a-z0-9]+)?-phat5\.vercel\.app$   # alias team + preview (tên project và tên team, D090)
@@ -787,6 +788,8 @@ AGENT_REASONING_EFFORT=none    # model suy luận: tắt suy luận cho agent (D
 JUDGE_ON_HARD_BLOCK=true
 JUDGE_TIMEOUT_S=10
 JUDGE_TOTAL_BUDGET_S=15
+JUDGE_TEMPERATURE=0            # để trống nếu model không nhận temperature
+JUDGE_REASONING_EFFORT=none    # chốt sau eval P4
 LOG_LEVEL=INFO
 ```
 Frontend:
