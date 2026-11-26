@@ -38,7 +38,7 @@ export function ProductSkeleton() {
   );
 }
 
-export function ProductView({ productId }: { productId: string }) {
+export function ProductView({ productId, from }: { productId: string; from?: string }) {
   const valid = UUID_PATTERN.test(productId);
   const [state, setState] = useState<State>(
     valid ? { status: "loading" } : { status: "error", message: NOT_FOUND_MESSAGE, retry: false },
@@ -91,5 +91,5 @@ export function ProductView({ productId }: { productId: string }) {
       </Alert>
     );
   }
-  return <ProductPageView page={state.page} />;
+  return <ProductPageView page={state.page} from={from} />;
 }

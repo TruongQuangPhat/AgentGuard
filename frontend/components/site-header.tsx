@@ -1,10 +1,12 @@
 "use client";
 
 import { RefreshCw, RotateCcw, ShieldCheck, Wallet } from "lucide-react";
+import { cn } from "cn";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 
 import { useSession } from "@/components/session-provider";
+import { SiteNav, SiteNavLinks } from "@/components/site-nav";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -19,8 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatVnd } from "@/lib/format";
 
-function ResetButton() {
-  const { reset } = useSession();
+function ResetButton({ className }: { className?: string }) {
+  const { state, reset } = useSession();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,8 @@ function ResetButton() {
     }
   };
 
+  if (state.status !== "ready") return null;
+
   return (
     <AlertDialog
       open={open}
@@ -45,9 +49,17 @@ function ResetButton() {
         if (!next) setError(null);
       }}
     >
-      <AlertDialogTrigger render={<Button variant="outline" size="sm" />}>
+      <AlertDialogTrigger
+        render={
+          <Button
+            variant="outline"
+            size="sm"
+            className={cn("max-sm:min-h-11 max-sm:min-w-11", className)}
+          />
+        }
+      >
         <RotateCcw aria-hidden="true" />
-        Đặt lại
+        <span className="sr-only md:not-sr-only">Đặt lại</span>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -73,21 +85,25 @@ function ResetButton() {
   );
 }
 
-function SessionStatus() {
+function SessionStatus({ className }: { className?: string }) {
   const { state, refresh } = useSession();
 
   if (state.status === "loading") {
     return (
-      <div aria-busy="true" aria-label="Đang tải thông tin phiên" className="flex gap-2">
+      <div
+        aria-busy="true"
+        aria-label="Đang tải thông tin phiên"
+        className={cn("flex gap-2", className)}
+      >
         <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-5 w-20" />
+        <Skeleton className="h-5 w-12" />
       </div>
     );
   }
 
   if (state.status === "error") {
     return (
-      <div className="flex items-center gap-2 text-sm">
+      <div className={cn("flex items-center gap-2 text-sm", className)}>
         <span className="text-destructive">Chưa tải được phiên</span>
         <Button variant="ghost" size="sm" onClick={refresh}>
           <RefreshCw aria-hidden="true" />
@@ -99,18 +115,25 @@ function SessionStatus() {
 
   const { info } = state;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      <span className="flex items-center gap-1.5" title="Số dư ví chính (tiền ảo)">
-        <Wallet aria-hidden="true" className="size-4 text-muted-foreground" />
-        <span className="sr-only">Số dư ví:</span>
-        <span className="font-semibold tabular-nums" data-testid="header-balance">
-          {formatVnd(info.wallet_balance)}
-        </span>
+    <div
+      className={cn(
+        "flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-muted/40 px-2 py-0.5 text-xs md:px-2.5 md:text-sm",
+        className,
+      )}
+      title="Số dư ví chính (tiền ảo)"
+    >
+      <Wallet aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+      <span className="sr-only">Số dư ví:</span>
+      <span className="font-semibold tabular-nums" data-testid="header-balance">
+        {formatVnd(info.wallet_balance)}
       </span>
-      <span className="text-muted-foreground" data-testid="header-runs">
-        Còn {info.runs_remaining} lượt chạy
+      <span aria-hidden="true" className="text-muted-foreground">
+        ·
       </span>
-      <ResetButton />
+      <span className="whitespace-nowrap text-muted-foreground" data-testid="header-runs">
+        <span className="sr-only">Còn </span>
+        {info.runs_remaining} lượt<span className="sr-only"> chạy</span>
+      </span>
     </div>
   );
 }
@@ -118,13 +141,20 @@ function SessionStatus() {
 export function SiteHeader() {
   return (
     <header className="border-b">
-      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2">
+      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 md:gap-x-3 md:py-2">
+        <Link href="/" className="order-1 mr-auto flex items-center gap-2 sm:mr-0">
           <ShieldCheck aria-hidden="true" className="size-5" />
           <span className="font-semibold">AgentGuard</span>
-          <span className="text-sm text-muted-foreground">Bản demo</span>
         </Link>
-        <SessionStatus />
+        <SessionStatus className="order-2 sm:order-3 sm:ml-auto" />
+        <div className="order-3 flex w-full items-center justify-between gap-2 sm:contents">
+          <div className="sm:order-2">
+            <Suspense fallback={<SiteNavLinks />}>
+              <SiteNav />
+            </Suspense>
+          </div>
+          <ResetButton className="sm:order-4" />
+        </div>
       </div>
     </header>
   );

@@ -20,9 +20,9 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { DECISION_STYLE } from "@/lib/decision-style";
 import { formatVnd } from "@/lib/format";
 import {
-  AI_STATUS_LABELS,
   DECISION_LABELS,
   INTENT_STATUS_LABELS,
   RUN_STATUS_LABELS,
@@ -85,11 +85,7 @@ function tone(event: RunEvent): string {
     case "approval_required":
       return "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40";
     case "guard_decision":
-      if (event.data.decision === "BLOCK")
-        return "border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40";
-      if (event.data.decision === "ASK")
-        return "border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40";
-      return "border-emerald-300 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40";
+      return DECISION_STYLE[event.data.decision].tone;
     default:
       return "border-border bg-card";
   }
@@ -142,33 +138,16 @@ function Detail({ event }: { event: RunEvent }): ReactNode {
           </p>
         </div>
       );
-    case "guard_decision":
+    case "guard_decision": {
+      const style = DECISION_STYLE[event.data.decision];
+      const Icon = style.icon;
       return (
-        <div className="space-y-1" data-testid="guard-decision">
-          <p>
-            <span className="font-medium">{DECISION_LABELS[event.data.decision]}</span> ·{" "}
-            {AI_STATUS_LABELS[event.data.ai_status]}
-            {event.data.risk_score !== null ? (
-              <span className="tabular-nums"> · rủi ro {event.data.risk_score.toFixed(2)}</span>
-            ) : null}
-          </p>
-          <p>{event.data.user_message}</p>
-          {event.data.reasons.length > 0 ? (
-            <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
-              {event.data.reasons.map((reason, index) => (
-                <li key={index} className="break-words">
-                  {reason}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {event.data.rule_violations.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Luật vi phạm: {event.data.rule_violations.map((v) => v.code).join(", ")}
-            </p>
-          ) : null}
-        </div>
+        <p className={`flex items-center gap-1 font-medium ${style.text}`}>
+          <Icon aria-hidden="true" className="size-4" />
+          {DECISION_LABELS[event.data.decision]}
+        </p>
       );
+    }
     case "approval_required":
       return (
         <p className="text-muted-foreground">

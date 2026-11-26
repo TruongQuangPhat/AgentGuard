@@ -15,6 +15,10 @@ import {
   defaultApprovalApi,
   pendingApproval,
 } from "@/components/run/approval-panel";
+import { DecisionCard } from "@/components/run/decision-card";
+import { MoneyFlow } from "@/components/run/money-flow";
+import { RunNextSteps } from "@/components/run/run-next-steps";
+import { RunProgressBar } from "@/components/run/run-progress-bar";
 import { RunTimeline } from "@/components/run/run-timeline";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -24,11 +28,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getApi, unwrap } from "@/lib/api";
 import { formatVnd } from "@/lib/format";
-import { PROTECTION_LEVEL_LABELS, RUN_STATUS_LABELS } from "@/lib/labels";
+import { UUID_PATTERN } from "@/lib/evidence";
+import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
+import { runOutcome } from "@/lib/run-outcome";
+import { deriveProgress } from "@/lib/run-progress";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
 import type { RunDetail, RunEvent, RunStatus } from "@/lib/types";
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NOT_FOUND_MESSAGE =
   "Không tìm thấy lượt chạy này. Có thể đường dẫn sai hoặc lượt chạy thuộc một phiên khác.";
 
@@ -59,6 +65,53 @@ function currentStatus(detail: RunDetail, events: readonly RunEvent[]): RunStatu
 function finalBalance(detail: RunDetail, events: readonly RunEvent[]): number | null {
   const finished = events.find((event) => event.type === "run_finished");
   return finished?.type === "run_finished" ? finished.data.balance_after : detail.balance_after;
+}
+
+// Badge colour follows what happened to the money, not the raw run status.
+const OUTCOME_BADGE: Record<RunOutcome, { variant: "destructive" | "secondary"; className?: string }> = {
+  lost: { variant: "destructive" },
+  failed: { variant: "destructive" },
+  safe: {
+    variant: "secondary",
+    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  },
+  waiting: {
+    variant: "secondary",
+    className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  },
+  neutral: { variant: "secondary" },
+  declined: { variant: "secondary" },
+};
+
+function WalletChange({
+  before,
+  after,
+  status,
+}: {
+  before: number;
+  after: number | null;
+  status: RunStatus;
+}) {
+  const finished = status === "completed" || status === "failed" || status === "blocked";
+  const spent = after === null ? 0 : before - after;
+  return (
+    <>
+      <span>{formatVnd(before)}</span>
+      {" → "}
+      <span data-testid="balance-after">{after === null ? "—" : formatVnd(after)}</span>
+      {finished && after !== null ? (
+        spent > 0 ? (
+          <strong className="ml-2 text-red-700 dark:text-red-300" data-testid="balance-change">
+            −{formatVnd(spent)}
+          </strong>
+        ) : (
+          <span className="ml-2 text-muted-foreground" data-testid="balance-change">
+            không mất tiền
+          </span>
+        )
+      ) : null}
+    </>
+  );
 }
 
 export function RunView({
@@ -161,22 +214,38 @@ export function RunView({
   const status = currentStatus(detail, events);
   const balanceAfter = finalBalance(detail, events);
   const approval = pendingApproval(events);
-  const running = status === "running" || (status === "waiting_approval" && !approval);
+  const active = status === "running" || status === "waiting_approval";
+  const outcome = runOutcome({ status }, events);
+  const badge = OUTCOME_BADGE[outcome];
+  const latest = events.length > 0 ? events[events.length - 1] : null;
+  const decisionEvent = [...events]
+    .reverse()
+    .find((event): event is Extract<RunEvent, { type: "guard_decision" }> => event.type === "guard_decision");
+  const requestEvent = events.find(
+    (event): event is Extract<RunEvent, { type: "payment_requested" }> =>
+      event.type === "payment_requested",
+  );
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader className="space-y-2">
           <CardTitle className="flex flex-wrap items-center gap-2 text-xl">
-            <h1>Lượt chạy agent</h1>
-            <Badge variant={status === "failed" ? "destructive" : "secondary"}>
-              {RUN_STATUS_LABELS[status]}
+            <h2>Trạng thái</h2>
+            <Badge variant={badge.variant} className={badge.className} data-testid="run-outcome-badge">
+              {RUN_OUTCOME_LABELS[outcome]}
             </Badge>
             {detail.scenario_id ? <Badge variant="outline">Kịch bản {detail.scenario_id}</Badge> : null}
           </CardTitle>
           <CardDescription className="break-words">Yêu cầu: “{detail.task}”</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
+          <RunProgressBar steps={deriveProgress(events, detail.guard_enabled)} />
+          <MoneyFlow
+            events={events}
+            guardEnabled={detail.guard_enabled}
+            balanceBefore={detail.balance_before}
+          />
           {!detail.guard_enabled ? (
             <Alert variant="destructive" data-testid="unguarded-banner">
               <ShieldOff aria-hidden="true" />
@@ -199,11 +268,9 @@ export function RunView({
             <dd>{detail.scenario_id ? "Ví Lab riêng (5.000.000 ₫, không ảnh hưởng ví chính)" : "Ví chính"}</dd>
             <dt className="text-muted-foreground">Mức bảo vệ</dt>
             <dd>{PROTECTION_LEVEL_LABELS[detail.protection_level]}</dd>
-            <dt className="text-muted-foreground">Số dư trước</dt>
-            <dd className="tabular-nums">{formatVnd(detail.balance_before)}</dd>
-            <dt className="text-muted-foreground">Số dư sau</dt>
-            <dd className="tabular-nums" data-testid="balance-after">
-              {balanceAfter === null ? "—" : formatVnd(balanceAfter)}
+            <dt className="text-muted-foreground">Số dư ví</dt>
+            <dd className="tabular-nums">
+              <WalletChange before={detail.balance_before} after={balanceAfter} status={status} />
             </dd>
           </dl>
         </CardContent>
@@ -216,17 +283,37 @@ export function RunView({
         </Alert>
       ) : null}
 
-      <RunTimeline events={events} />
+      {active ? (
+        <p className="flex items-start gap-2 text-sm text-muted-foreground" role="status">
+          <Loader2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 animate-spin" />
+          <span className="break-words">
+            {latest ? `${latest.label_vi} · ` : ""}thường mất 20–60 giây.
+          </span>
+        </p>
+      ) : null}
+
+      {decisionEvent ? (
+        <DecisionCard data={decisionEvent.data} request={requestEvent?.data ?? null} runId={runId} />
+      ) : null}
+
+      <details className="rounded-lg border p-3 text-sm">
+        <summary className="cursor-pointer font-medium">Xem từng bước của agent</summary>
+        <div className="mt-3">
+          <RunTimeline events={events} />
+        </div>
+      </details>
 
       {approval ? (
         <ApprovalPanel key={approval.required.data.intent_id} pending={approval} api={approvalApi} />
       ) : null}
 
-      {running ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          Agent đang làm việc… một lượt thường mất 20–60 giây.
-        </p>
+      {status === "completed" || status === "blocked" || status === "failed" ? (
+        <RunNextSteps
+          key={runId}
+          task={detail.task}
+          scenarioId={detail.scenario_id}
+          guardEnabled={detail.guard_enabled}
+        />
       ) : null}
     </div>
   );
