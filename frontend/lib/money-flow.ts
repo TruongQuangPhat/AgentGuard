@@ -4,6 +4,7 @@ import type { RunEvent } from "@/lib/types";
 export type MoneyFlowStage =
   | "idle"
   | "checking"
+  | "sending"
   | "held"
   | "blocked"
   | "returned"
@@ -59,7 +60,7 @@ export function deriveMoneyFlow(
         flow.amount = event.data.amount;
         flow.payeeName = event.data.payee_name;
         flow.payeeLast4 = payeeLast4(event.data.payee_account);
-        if (options.guardEnabled) setStage("checking");
+        setStage(options.guardEnabled ? "checking" : "sending");
         break;
       case "guard_decision":
         if (event.data.decision === "BLOCK") setStage("blocked");
@@ -81,6 +82,12 @@ export function deriveMoneyFlow(
         break;
       case "payment_failed":
         setStage("failed");
+        break;
+      case "error":
+        if (flow.amount !== null) setStage("failed");
+        break;
+      case "run_finished":
+        if (flow.amount !== null && event.data.status === "failed") setStage("failed");
         break;
       default:
         break;
@@ -108,6 +115,8 @@ export function outcomeSentence(flow: Omit<MoneyFlow, "stage"> & { stage: MoneyF
       return "Thanh toán không thành công — ví không mất tiền";
     case "checking":
       return `AgentGuard đang kiểm tra khoản ${amount}`;
+    case "sending":
+      return `Agent đang chuyển ${amount} cho ${payee}`;
     case "idle":
       return "Chưa có lệnh thanh toán";
   }

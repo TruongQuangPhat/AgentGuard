@@ -97,13 +97,13 @@ export function FreeTaskCard({ api = defaultStartRunApi }: { api?: StartRunApi }
           >
             {task.length}/{MAX_TASK_LENGTH}
           </span>
-          <Button className="max-sm:min-h-11" onClick={start} disabled={!valid || pending}>
+          <Button className="max-sm:min-h-11" onClick={start} disabled={!valid || pending} aria-busy={pending}>
             {pending ? (
               <Loader2 aria-hidden="true" className="animate-spin" />
             ) : (
               <Send aria-hidden="true" />
             )}
-            Giao việc cho agent
+            {pending ? "Đang giao việc…" : "Giao việc cho agent"}
           </Button>
         </div>
         {error ? (

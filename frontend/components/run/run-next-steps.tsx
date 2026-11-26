@@ -77,6 +77,7 @@ export function RunNextSteps({
             className="min-h-11 sm:min-h-0"
             variant={guardEnabled ? "destructive" : "default"}
             disabled={pending}
+            aria-busy={pending}
             onClick={() => rerun(scenarioId)}
           >
             {pending ? (
@@ -84,7 +85,11 @@ export function RunNextSteps({
             ) : (
               <RotateCcw aria-hidden="true" />
             )}
-            {guardEnabled ? "Chạy lại khi TẮT AgentGuard để so sánh" : "Chạy lại khi BẬT AgentGuard"}
+            {pending
+              ? "Đang chạy lại…"
+              : guardEnabled
+                ? "Chạy lại khi TẮT AgentGuard để so sánh"
+                : "Chạy lại khi BẬT AgentGuard"}
           </Button>
         ) : (
           <Link href="/#tu-giao-viec" className={buttonVariants({ className: LINK_CLASS })}>

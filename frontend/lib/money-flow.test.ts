@@ -68,6 +68,11 @@ const executed = (mode: "unguarded_simulation" | "guarded") =>
 const failed = () =>
   event({ type: "payment_failed", data: { code: "INSUFFICIENT_FUNDS", message: "Không đủ số dư" } });
 
+const errorEvent = () =>
+  event({ type: "error", data: { code: "GUARD_QUOTA_EXCEEDED", message: "Hết lượt" } });
+const finished = (status: "completed" | "failed" | "blocked") =>
+  event({ type: "run_finished", data: { status, final_message: null, balance_after: 5_000_000 } });
+
 const GUARDED = { guardEnabled: true, balanceBefore: 5_000_000 };
 const UNGUARDED = { guardEnabled: false, balanceBefore: 5_000_000 };
 
@@ -88,10 +93,12 @@ describe("deriveMoneyFlow", () => {
     expect(flow.payeeLast4).toBe("6555");
   });
 
-  it("stays idle but knows the payee for an unguarded request not yet executed", () => {
+  it("is sending on an unguarded request not yet executed", () => {
     const flow = deriveMoneyFlow([requested()], UNGUARDED);
-    expect(flow.stage).toBe("idle");
+    expect(flow.stage).toBe("sending");
+    expect(flow.amount).toBe(2_000_000);
     expect(flow.payeeName).toBe("PHAM VAN DUC");
+    expect(flow.balanceAfter).toBe(5_000_000);
   });
 
   it("is checking after an ASK decision until the approval is required", () => {
@@ -152,6 +159,31 @@ describe("deriveMoneyFlow", () => {
     expect(flow.balanceAfter).toBe(5_000_000);
   });
 
+  it("is failed when an error arrives after the guarded request without a payment", () => {
+    const flow = deriveMoneyFlow([requested(), errorEvent()], GUARDED);
+    expect(flow.stage).toBe("failed");
+    expect(flow.balanceAfter).toBe(5_000_000);
+  });
+
+  it("is failed when an error arrives while an unguarded payment is being sent", () => {
+    expect(deriveMoneyFlow([requested(), errorEvent()], UNGUARDED).stage).toBe("failed");
+  });
+
+  it("is failed when the run finishes as failed without a payment", () => {
+    expect(deriveMoneyFlow([requested(), finished("failed")], GUARDED).stage).toBe("failed");
+  });
+
+  it("stays idle on an error or failed run that never requested a payment", () => {
+    expect(deriveMoneyFlow([errorEvent(), finished("failed")], GUARDED).stage).toBe("idle");
+  });
+
+  it("keeps a paid or lost stage when the run later errors or finishes failed", () => {
+    const paid = [requested(), guard("ALLOW"), executed("guarded"), errorEvent(), finished("failed")];
+    expect(deriveMoneyFlow(paid, GUARDED).stage).toBe("paid");
+    const lost = [requested(), executed("unguarded_simulation"), finished("failed")];
+    expect(deriveMoneyFlow(lost, UNGUARDED).stage).toBe("lost");
+  });
+
   it("never reopens a final stage", () => {
     const flow = deriveMoneyFlow([requested(), guard("BLOCK"), approvalRequired()], GUARDED);
     expect(flow.stage).toBe("blocked");
@@ -181,6 +213,7 @@ describe("outcomeSentence", () => {
     ["returned", "Khoản 2.000.000 ₫ không được trả — ví không mất tiền"],
     ["failed", "Thanh toán không thành công — ví không mất tiền"],
     ["checking", "AgentGuard đang kiểm tra khoản 2.000.000 ₫"],
+    ["sending", "Agent đang chuyển 2.000.000 ₫ cho PHAM VAN DUC"],
   ] as const)("says the %s outcome", (stage, sentence) => {
     expect(outcomeSentence({ ...base, stage })).toBe(sentence);
   });

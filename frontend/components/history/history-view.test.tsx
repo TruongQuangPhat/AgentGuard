@@ -137,6 +137,24 @@ describe("HistoryView", () => {
     expect(container.textContent).toContain("Không có khoản nào chờ bạn duyệt.");
   });
 
+  it("shows the server message and reloads when the intent no longer exists", async () => {
+    const message = "Không tìm thấy khoản thanh toán này.";
+    const list = vi
+      .fn<HistoryApi["list"]>()
+      .mockResolvedValueOnce([intent()])
+      .mockResolvedValue([]);
+    const resolve = vi.fn<HistoryApi["resolve"]>(async () => {
+      throw new ApiError(404, "NOT_FOUND", message);
+    });
+    const { container } = await renderView({ list, resolve });
+
+    await approveFirst(container);
+
+    expect(container.textContent).toContain(message);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain("Không có khoản nào chờ bạn duyệt.");
+  });
+
   it("offers the scenario link when nothing is pending", async () => {
     const list = vi.fn<HistoryApi["list"]>(async () => []);
     const { container } = await renderView({ list, resolve: vi.fn() });

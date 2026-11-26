@@ -250,6 +250,30 @@ describe("MandateEditor", () => {
     expect(onConfirmed).not.toHaveBeenCalled();
   });
 
+  it("shows Đang tạo bản nháp… and aria-busy while the sentence is parsed", async () => {
+    const api = fakeApi({ parse: () => new Promise<MandateParseResponse>(() => {}) });
+    const { container } = await renderEditor(api);
+
+    await typeInto(container.querySelector("textarea"), SENTENCE);
+    await click(findButton(container, "Tạo bản nháp"));
+
+    const busy = container.querySelectorAll('button[aria-busy="true"]');
+    expect(busy).toHaveLength(1);
+    expect(busy[0].textContent).toContain("Đang tạo bản nháp…");
+  });
+
+  it("shows Đang xác nhận… and aria-busy while the mandate is confirmed", async () => {
+    const api = fakeApi({ create: () => new Promise<Mandate>(() => {}) });
+    const { container } = await renderEditor(api);
+    await draftFrom(container);
+
+    await click(findButton(container, "Xác nhận ủy quyền"));
+
+    const busy = container.querySelectorAll('button[aria-busy="true"]');
+    expect(busy).toHaveLength(1);
+    expect(busy[0].textContent).toContain("Đang xác nhận…");
+  });
+
   it("fills the sentence box from an example chip without calling the parser", async () => {
     const parse = vi.fn(async () => parsed(FULL_DRAFT));
     const { container } = await renderEditor(fakeApi({ parse }));

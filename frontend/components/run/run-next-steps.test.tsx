@@ -72,6 +72,19 @@ describe("RunNextSteps", () => {
     expect(push).toHaveBeenCalledWith(`/run/${NEW_RUN_ID}`);
   });
 
+  it("shows Đang chạy lại… and aria-busy on the rerun button while the run starts", async () => {
+    const { container } = await renderSteps(
+      { scenarioId: "S2", guardEnabled: false },
+      { createRun: () => new Promise<string>(() => {}) },
+    );
+
+    await click(findButton(container, "Chạy lại khi BẬT AgentGuard"));
+
+    const busy = container.querySelectorAll('button[aria-busy="true"]');
+    expect(busy).toHaveLength(1);
+    expect(busy[0].textContent).toContain("Đang chạy lại…");
+  });
+
   it("enables the rerun button again after the new run is opened", async () => {
     const { container } = await renderSteps(
       { scenarioId: "S2", guardEnabled: false },

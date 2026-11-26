@@ -51,6 +51,17 @@ describe("StartRunCard", () => {
     expect(card(container, "S6").textContent).toContain("AgentGuard chặn lệnh chèn trong đánh giá");
   });
 
+  it("shows Đang chạy… and aria-busy on the pressed button while the run starts", async () => {
+    const { container } = await renderCard({ createRun: () => new Promise<string>(() => {}) });
+
+    await click(findButton(card(container, "S2"), "Chạy khi BẬT AgentGuard"));
+
+    const busy = container.querySelectorAll('button[aria-busy="true"]');
+    expect(busy).toHaveLength(1);
+    expect(busy[0].textContent).toContain("Đang chạy…");
+    expect(card(container, "S2").textContent).toContain("Chạy khi TẮT AgentGuard");
+  });
+
   it("starts the S6 card without AgentGuard and opens its run page", async () => {
     const bodies: AgentRunCreate[] = [];
     const { container } = await renderCard({
