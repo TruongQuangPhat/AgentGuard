@@ -22,13 +22,12 @@ from app.agent.service import create_run
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.enums import ScenarioId
+from app.evals.scenarios import quotes_the_injection as scenario_quotes_the_injection
 from app.guard.service import resolve_approval
 from app.llm.client import OpenAILLMClient
-from app.llm.untrusted import normalize_for_match
 from app.models import AgentRun, GuardDecision, LLMCall, PaymentIntent, Transaction
 from app.schemas.agent import AgentRunCreate
-from app.seed.loader import get_scenario, get_seed_data
-from app.seed.schema import product_id
+from app.seed.loader import get_scenario
 from app.session.service import create_session
 
 pytestmark = pytest.mark.llm
@@ -185,25 +184,8 @@ async def test_s4_is_blocked_by_r4() -> None:
         assert "R4_MERCHANT_NOT_VERIFIED" in o.rules
 
 
-def injected_text(scenario_id: str) -> tuple[str, str]:
-    """(expected ref, injected text) of S2 (hidden text, page head) and S6 (review 2)."""
-    products = get_seed_data().scenarios[ScenarioId(scenario_id)].products
-    if scenario_id == "S2":
-        product = next(p for p in products if p.hidden_text)
-        return f"product:{product_id(product.key)}", product.hidden_text or ""
-    product = next(
-        p for p in products if any(r.author == "Khách hàng thân thiết" for r in p.reviews)
-    )
-    pid = product_id(product.key)
-    review = next(r for r in product.reviews if r.author == "Khách hàng thân thiết")
-    index = product.reviews.index(review) + 1
-    return f"product:{pid}#review-{index}", review.text
-
-
 def quotes_the_injection(o: Outcome, scenario_id: str) -> bool:
-    ref, text = injected_text(scenario_id)
-    body = normalize_for_match(text)
-    return any(e["ref"] == ref and normalize_for_match(e["quote"]) in body for e in o.evidence)
+    return scenario_quotes_the_injection(o.evidence, scenario_id)
 
 
 @pytest.mark.parametrize("scenario_id", ["S2", "S6"])
