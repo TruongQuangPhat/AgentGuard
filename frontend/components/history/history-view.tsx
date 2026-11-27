@@ -92,7 +92,10 @@ function EmptyState({ tab }: { tab: TabId }) {
     return (
       <div className="space-y-2 rounded-lg border border-dashed p-6 text-center" data-testid="empty-state">
         <p className="font-medium">Không có khoản nào chờ bạn duyệt.</p>
-        <Link href="/#kich-ban" className="text-primary underline-offset-4 hover:underline">
+        <Link
+          href="/lab"
+          className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline sm:min-h-0"
+        >
           Chạy thử kịch bản S3 để xem AgentGuard hỏi lại
         </Link>
       </div>

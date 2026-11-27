@@ -4,7 +4,7 @@ import { Loader2, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 
-import { defaultStartRunApi, type StartRunApi } from "@/components/run/start-run-card";
+import { defaultStartRunApi, type StartRunApi } from "@/lib/lab-api";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";

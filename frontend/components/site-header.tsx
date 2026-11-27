@@ -1,89 +1,16 @@
 "use client";
 
-import { RefreshCw, RotateCcw, ShieldCheck, Wallet } from "lucide-react";
+import { RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { cn } from "cn";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 
+import { SessionMenu, type SessionMenuDeps } from "@/components/session-menu";
 import { useSession } from "@/components/session-provider";
 import { SiteNav, SiteNavLinks } from "@/components/site-nav";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatVnd } from "@/lib/format";
-
-function ResetButton({ className }: { className?: string }) {
-  const { state, reset } = useSession();
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const confirm = async () => {
-    setPending(true);
-    setError(null);
-    const message = await reset();
-    setPending(false);
-    if (message) {
-      setError(message);
-    } else {
-      setOpen(false);
-    }
-  };
-
-  if (state.status !== "ready") return null;
-
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) setError(null);
-      }}
-    >
-      <AlertDialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn("max-sm:min-h-11 max-sm:min-w-11", className)}
-          />
-        }
-      >
-        <RotateCcw aria-hidden="true" />
-        <span className="sr-only md:not-sr-only">Đặt lại</span>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Đặt lại phiên thử nghiệm?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Ví chính trở về 5.000.000 ₫, ủy quyền trở về mặc định; lịch sử giao dịch, các lượt chạy
-            và trang Thử phá của bạn sẽ bị xóa. Lượt chạy đã dùng không được trả lại.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Hủy</AlertDialogCancel>
-          <Button variant="destructive" onClick={confirm} disabled={pending}>
-            {pending ? "Đang đặt lại..." : "Đặt lại"}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
 
 function SessionStatus({ className }: { className?: string }) {
   const { state, refresh } = useSession();
@@ -138,22 +65,30 @@ function SessionStatus({ className }: { className?: string }) {
   );
 }
 
-export function SiteHeader() {
+/**
+ * Phone: row 1 logo + balance chip, row 2 scrolling nav + "Phiên" button (≤ 96 px at 360 px);
+ * from `lg` one row (D148, replaces "from sm" of D136).
+ */
+export function SiteHeader({ menuDeps }: { menuDeps?: SessionMenuDeps }) {
   return (
     <header className="border-b">
-      <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 md:gap-x-3 md:py-2">
-        <Link href="/" className="order-1 mr-auto flex items-center gap-2 sm:mr-0">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 lg:flex-nowrap lg:gap-x-3 lg:py-2">
+        <Link
+          href="/"
+          aria-label="AgentGuard, về trang chủ"
+          className="order-1 mr-auto flex shrink-0 items-center gap-2 lg:mr-0"
+        >
           <ShieldCheck aria-hidden="true" className="size-5" />
           <span className="font-semibold">AgentGuard</span>
         </Link>
-        <SessionStatus className="order-2 sm:order-3 sm:ml-auto" />
-        <div className="order-3 flex w-full items-center justify-between gap-2 sm:contents">
-          <div className="sm:order-2">
+        <SessionStatus className="order-2 lg:order-3 lg:ml-auto" />
+        <div className="order-3 flex w-full min-w-0 items-center gap-2 lg:contents">
+          <div className="min-w-0 flex-1 lg:order-2 lg:flex-none">
             <Suspense fallback={<SiteNavLinks />}>
               <SiteNav />
             </Suspense>
           </div>
-          <ResetButton className="sm:order-4" />
+          <SessionMenu className="lg:order-4" deps={menuDeps} />
         </div>
       </div>
     </header>
