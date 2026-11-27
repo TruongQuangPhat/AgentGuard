@@ -73,7 +73,11 @@ export function SiteHeader({ menuDeps }: { menuDeps?: SessionMenuDeps }) {
   return (
     <header className="border-b">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1.5 lg:flex-nowrap lg:gap-x-3 lg:py-2">
-        <Link href="/" className="order-1 mr-auto flex shrink-0 items-center gap-2 lg:mr-0">
+        <Link
+          href="/"
+          aria-label="AgentGuard, về trang chủ"
+          className="order-1 mr-auto flex shrink-0 items-center gap-2 lg:mr-0"
+        >
           <ShieldCheck aria-hidden="true" className="size-5" />
           <span className="font-semibold">AgentGuard</span>
         </Link>
