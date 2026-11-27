@@ -327,7 +327,7 @@ Thiếu hoặc sai key → `401 UNAUTHORIZED`. Truy cập tài nguyên của phi
 | `RUN_IN_PROGRESS` | 409 | Chỉ dùng cho `POST /session/reset`, khi còn run `running`/`waiting_approval` |
 | `INSUFFICIENT_FUNDS` | 409 | Chỉ dùng tại `POST /wallet/execute` (và bước thực thi nội bộ của runtime): kiểm tra lại lúc trừ tiền thấy số dư không đủ |
 | `WEEKLY_LIMIT_EXCEEDED` | 409 | Chỉ dùng tại `POST /wallet/execute` (và bước thực thi nội bộ của runtime): kiểm tra lại R2 lúc trừ tiền thất bại |
-| `RATE_LIMITED` | 429 | Vượt giới hạn của phiên (lượt chạy, lượt gọi guard) |
+| `RATE_LIMITED` | 429 | Vượt giới hạn của phiên (lượt chạy, lượt gọi guard, 10 trang Thử phá, D139) |
 | `DAILY_CAP_REACHED` | 429 | Vượt trần toàn hệ thống trong ngày (lượt chạy hoặc chi phí LLM) |
 | `INTERNAL` | 500 | Lỗi không lường trước (không lộ stack trace) |
 | `NOT_IMPLEMENTED` | 501 | Tạm thời: endpoint đã có trong hợp đồng nhưng logic thuộc phase sau. Không còn xuất hiện khi P6 qua cổng chất lượng |
