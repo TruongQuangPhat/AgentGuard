@@ -33,7 +33,7 @@
 
 | Hạng mục | Quyết định |
 |---|---|
-| Đội | 2 người (phân công từ 24/11, D093). **Người A làm toàn bộ**: code backend và frontend, agent, AgentGuard, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang; Claude Code soạn bản nháp, Người A duyệt. Người B không tham gia phát triển: có mặt ở chung kết 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), kiểm thử như giám khảo nếu có thời gian |
+| Đội | 2 người (phân công từ 27/11, D138 thay phần phân công của D093). **Người A** (chủ repo): backend (AgentGuard, agent, shop, ví, lab, giới hạn), hợp đồng API và `contracts/openapi.json`, dữ liệu seed, bộ eval dev và held-out, `evals/run_scenarios.py` và kiểm thử L4, hạ tầng và biến môi trường (Railway, Vercel, Supabase, OpenAI), P7 trừ sửa lỗi frontend, P8, P9. **Người B**: frontend từ P5 (đóng P5, frontend P6, sửa lỗi frontend P7), kiểm thử L6; có mặt ở chung kết 11/12 nếu đội vào top 5 (thể lệ Điều 15.3). Cả hai dùng Claude Code; quy tắc phối hợp ở D138 và PHASES §2.2 |
 | Định vị | API cho fintech là sản phẩm chính; web app là demo |
 | Tác vụ agent | **Chỉ mua sắm** |
 | Dữ liệu đầu vào | **Chỉ văn bản** ở bản chính. Ảnh và âm thanh là mở rộng (xem §13) nhưng schema API phải sẵn sàng cho chúng |

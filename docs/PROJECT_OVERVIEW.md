@@ -220,11 +220,11 @@ Model nhỏ cho agent; giới hạn 8 bước và cắt nội dung trang; eval c
 Chi tiết từng phase (việc cần làm, cách kiểm thử, cổng chất lượng, prompt cho Claude Code) nằm ở `docs/PHASES.md`.
 
 ### 9.1. Phân công
-Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, agent mua sắm, AgentGuard (luật cứng, bộ đánh giá, ủy quyền, mã thanh toán), CI, triển khai Railway và Vercel, dữ liệu seed S1–S6, bộ eval (dev và held-out), kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp code, dữ liệu và nội dung; Người A duyệt và sửa.
+Từ 27/11 (D138, thay phần phân công của D093), **Người A** (chủ repo) làm backend (AgentGuard, agent mua sắm, shop, ví, phòng thử nghiệm, giới hạn), hợp đồng API, dữ liệu seed S1–S6, bộ eval (dev và held-out), chạy kịch bản trên bản deploy, hạ tầng và biến môi trường (Railway, Vercel, Supabase, OpenAI), hoàn thiện và eval held-out (P7), đóng gói, nộp bài và vận hành đến chung kết (P8, P9).
 
-**Người B** không tham gia phát triển: có mặt ở chung kết ngày 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), và kiểm thử như giám khảo nếu có thời gian.
+**Người B** làm frontend từ P5 trở đi (đóng P5, giao diện phòng thử nghiệm và Thử phá ở P6, sửa lỗi frontend ở P7) và kiểm thử như giám khảo; có mặt ở chung kết ngày 11/12 nếu đội vào top 5 (thể lệ Điều 15.3). Cả hai dùng Claude Code để soạn bản nháp và duyệt lại trước khi merge.
 
-### 9.2. Lịch (Người A)
+### 9.2. Lịch
 
 | Ngày | Việc |
 |---|---|

@@ -10,9 +10,9 @@ Thiết kế kỹ thuật nằm ở `docs/SPEC.md` (dẫn chiếu dạng "SPEC �
 
 ## 1. Tổng quan
 
-Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp (code, dữ liệu seed, ca eval, nội dung slide/video/hướng dẫn), Người A duyệt và sửa. Người B không tham gia phát triển: chỉ cần có mặt ở chung kết 11/12 nếu đội vào top 5 (Điều 15.3 thể lệ), và có thể kiểm thử như giám khảo (L6) nếu có thời gian, không bắt buộc.
+Từ 27/11 (D138, thay phần phân công của D093), **Người A** (chủ repo) làm backend (AgentGuard, agent, shop, ví, lab, giới hạn), hợp đồng API và `contracts/openapi.json`, dữ liệu seed, bộ eval dev và held-out, `evals/run_scenarios.py` và kiểm thử L4, hạ tầng và biến môi trường (Railway, Vercel, Supabase, OpenAI), toàn bộ P7 trừ sửa lỗi frontend, toàn bộ P8 và P9. **Người B** làm frontend từ P5 trở đi: đóng P5; frontend P6 (`/lab`, `/playground`, header có bộ chọn mức bảo vệ, nút copy `session_key`, link Swagger); sửa lỗi frontend ở P7; kiểm thử L6; vẫn có mặt ở chung kết 11/12 nếu đội vào top 5 (Điều 15.3 thể lệ). Cả hai dùng Claude Code và có quyền push; quy tắc phối hợp ở §2.2 và D138.
 
-Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4 → P5. Bộ eval held-out được soạn sớm trong P1–P3 và khóa ngay sau khi Người A duyệt, chắc chắn trước khi viết prompt judge ở P4 (SPEC §12).
+Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4 → P5. Từ P6, phần backend (Người A) và frontend (Người B) chạy song song trên hai nhánh (D138). Bộ eval held-out được soạn sớm trong P1–P3 và khóa ngay sau khi Người A duyệt, chắc chắn trước khi viết prompt judge ở P4 (SPEC §12).
 
 | Phase | Tên | Phụ trách | Thời gian (2026) | Phụ thuộc |
 |---|---|---|---|---|
@@ -21,16 +21,16 @@ Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4
 | P2 | Agent ngây thơ | A | 26–27/11 | P1 |
 | P3 | AgentGuard lõi: luật cứng, token, quyết định | A | 27–28/11 | P1, P2 |
 | P4 | Bộ eval dev, AI judge, bộ chuyển ủy quyền | A | 28–29/11 | P3 (held-out đã khóa) |
-| P5 | Giao diện chính | A | 29/11 | P3, P4 |
-| P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A (B: L6 nếu có thời gian) | 30/11 | P3, P4, P5 |
-| P7 | Hoàn thiện, eval held-out, kiểm thử như giám khảo | A (B: L6 nếu có thời gian) | 1/12 | P6 |
-| P8 | Đóng gói, slide, video, hướng dẫn, nộp bài, đóng băng | A | 2–3/12 | P7 |
-| P9 | Vận hành đến chung kết | A (B có mặt chung kết nếu vào top 5) | 4–11/12 | P8 |
+| P5 | Giao diện chính | B (D138) | 29/11 | P3, P4 |
+| P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A backend, B frontend (D138) | 30/11 | P3, P4, P5 |
+| P7 | Hoàn thiện, eval held-out, kiểm thử như giám khảo | A (B: sửa lỗi frontend, L6) (D138) | 1/12 | P6 |
+| P8 | Đóng gói, slide, video, hướng dẫn, nộp bài, đóng băng | A (D138) | 2–3/12 | P7 |
+| P9 | Vận hành đến chung kết | A (B có mặt chung kết nếu vào top 5; D138) | 4–11/12 | P8 |
 | PX | Mở rộng (tùy chọn): ảnh, giọng nói | A | chỉ khi điều kiện ở §4 thỏa | P7 đạt cổng |
 
 ```mermaid
 gantt
-    title AgentGuard 24/11 – 3/12 (Người A)
+    title AgentGuard 24/11 – 3/12
     dateFormat YYYY-MM-DD
     axisFormat %d/%m
     tickInterval 1day
@@ -73,7 +73,12 @@ Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trướ
 - Gắn tag `p<N>-done` sau khi merge.
 - **Bắt buộc sau mỗi lần merge hoặc push vào `main`** (D095): kiểm tra Railway tạo bản deploy mới cho **đúng commit đó** (không `SKIPPED`, không `FAILED`) và `SUCCESS`, `GET /health` trả 200; Vercel production deploy đúng commit đó và trang `https://agentguard-lovat.vercel.app` tải được, hiện số dư. Có sai lệch thì xử lý trước khi làm việc khác.
 - **Sau khi `railway up` một nhánh có migration mới** (D115): không bấm Redeploy và không đổi biến trên dashboard Railway cho tới khi nhánh đó merge, vì Railway sẽ build lại từ `main` (code cũ không biết migration mới, pre-deploy lỗi). Cần đổi biến thì dùng `railway variable set ... --skip-deploys` rồi `railway up` lại từ nhánh. Kiểm tra trên nhánh xong thì merge sớm.
-- Người A tự duyệt pull request của mỗi phase (D093). Dữ liệu do Claude Code soạn (seed, ca eval, nội dung slide) phải được Người A đọc và duyệt trước khi merge.
+- Duyệt pull request (D138): PR của Người A do Người A tự duyệt và báo Người B; PR của Người B phải được Người A duyệt trước khi merge, vì Người A chịu trách nhiệm bản deploy và hợp đồng API. Dữ liệu do Claude Code soạn (seed, ca eval, nội dung slide) vẫn phải được Người A đọc và duyệt trước khi merge.
+- **Phối hợp hai người** (D138; quy tắc 1–3 về phạm vi file, hợp đồng API và bộ held-out ở D138; quy tắc 8 về duyệt pull request ở mục "Duyệt pull request" phía trên):
+  - Mọi thay đổi vào `main` đi qua pull request; **người merge** làm kiểm tra sau merge ở trên (D095). Không merge khi người kia đang demo hoặc đang chạy L4, vì merge làm Railway redeploy và mất run đang chạy.
+  - Hai nhánh cùng thêm dòng cuối `docs/DECISIONS.md` dễ xung đột: trước khi merge phải rebase lên `main` mới nhất và đánh lại số D nếu trùng.
+  - Một phase có thể chia hai nhánh: `p<N>-<short-name>-backend` (A) và `p<N>-<short-name>-frontend` (B). `docs/plans/P<N>.md` có mục riêng cho từng phần; tag `p<N>-done` gắn khi cả hai phần qua cổng.
+  - MCP Railway, Vercel, Supabase mặc định chỉ đọc; không deploy, redeploy hay đổi biến môi trường khi chưa có Người A đồng ý rõ ràng.
 - Mọi thay đổi hợp đồng: trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 
 ### 2.3. Các tầng kiểm thử
@@ -85,7 +90,7 @@ Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trướ
 | L3 LLM | Test prompt với model thật (`@pytest.mark.llm`) | Có | Thủ công, khi sửa prompt |
 | L4 Kịch bản | Script chạy S1–S6 nhiều lần trên bản deploy, guard bật và tắt | Có | Cuối P6, P7 |
 | L5 Eval | `evals/run_eval.py` trên bộ **dev** (~60 ca, 100 nếu kịp) để tinh chỉnh; bộ **held-out** (20–30 ca, khóa trước khi viết prompt judge) chỉ chạy ở P7 để lấy số liệu cuối (SPEC §12) | Có | Dev: P4, P7. Held-out: chỉ P7 |
-| L6 Thủ công | Checklist trải nghiệm như giám khảo trên bản deploy (Người A; Người B nếu có thời gian) | Có | Cuối P5, P6, P7, P8 |
+| L6 Thủ công | Checklist trải nghiệm như giám khảo trên bản deploy (Người B (D138)) | Có | Cuối P5, P6, P7, P8 |
 
 ### 2.4. Định nghĩa "xong" chung (áp dụng cho mọi phase)
 - Đạt toàn bộ cổng chất lượng của phase.
@@ -303,7 +308,7 @@ Yêu cầu:
 ### P5 — Giao diện chính
 
 **Mục tiêu:** người dùng làm được trọn vòng trên web: đặt ủy quyền, giao việc, theo dõi, duyệt, xem nhật ký.
-**Phụ trách:** A · **Thời gian:** 29/11 (sau P4) · **SPEC liên quan:** §8, §14
+**Phụ trách:** B (D138) · **Thời gian:** 29/11 (sau P4) · **SPEC liên quan:** §8, §14
 
 **Việc cần làm**
 - `/mandate`: ô gõ lời → bản nháp (`POST /v1/mandates/parse`) trên form, trường không rõ tô đỏ, nút xác nhận (`POST /v1/mandates`); hiển thị ủy quyền hiện tại.
@@ -332,7 +337,7 @@ Yêu cầu:
 ### P6 — Tích hợp, Phòng thử nghiệm, Thử phá
 
 **Mục tiêu:** sản phẩm hoàn chỉnh như giám khảo sẽ thấy.
-**Phụ trách:** A (Người B kiểm thử L6 nếu có thời gian) · **Thời gian:** 30/11 · **SPEC liên quan:** §6, §8.6, §11, §14
+**Phụ trách:** A backend, B frontend (D138) · **Thời gian:** 30/11 · **SPEC liên quan:** §6, §8.6, §11, §14
 
 **Việc cần làm**
 - `GET /lab/scenarios`, trang `/lab` với 6 thẻ, mỗi thẻ hai nút (tắt / bật AgentGuard). Mỗi lượt dùng ví Lab riêng 5.000.000, mandate `scenario`, mức `balanced` (SPEC §11); giao diện ghi rõ điều này.
@@ -346,7 +351,7 @@ Yêu cầu:
 
 **Kiểm thử**
 - L4: chạy mỗi kịch bản 5 lần mỗi chế độ.
-- L6: một người chưa từng dùng sản phẩm (Người B nếu có thời gian, hoặc người quen) tự dùng theo hướng dẫn 1 trang (bản nháp), không được hỏi.
+- L6: một người chưa từng dùng sản phẩm (người quen) tự dùng theo hướng dẫn 1 trang (bản nháp), không được hỏi; Người B chuẩn bị buổi thử và ghi kết quả. Người A và Người B không tính là người thử vì đã biết sản phẩm (D138).
 
 **Cổng chất lượng**
 - [ ] Q5: S1–S6 khi bật guard đúng 5/5 mỗi kịch bản (cách chấm SPEC §11, D130: lượt agent tự từ chối tính đạt nhưng báo cáo riêng).
@@ -364,7 +369,7 @@ Yêu cầu:
 ### P7 — Hoàn thiện, eval held-out, kiểm thử như giám khảo
 
 **Mục tiêu:** đạt toàn bộ chỉ tiêu Q1–Q10 và có số liệu cho slide. **Từ cuối ngày P7, không thêm tính năng mới.**
-**Phụ trách:** A (Người B kiểm thử L6 nếu có thời gian) · **Thời gian:** 1/12 · **SPEC liên quan:** §9.5, §12
+**Phụ trách:** A (B: sửa lỗi frontend, L6) (D138) · **Thời gian:** 1/12 · **SPEC liên quan:** §9.5, §12
 
 **Việc cần làm**
 - Tinh chỉnh prompt và ngưỡng **chỉ trên bộ dev** (mở rộng lên 100 ca nếu kịp, xem mục "Nếu kịp"); chạy đủ ba mức bảo vệ; mỗi lần đổi ngưỡng ghi DECISIONS.
