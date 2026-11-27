@@ -11,12 +11,16 @@ export const metadata: Metadata = {
  * Simulated product page (SPEC §14). Opened from run timelines and the Lab, not from a shop
  * listing. The product is fetched in the browser because the session key lives there.
  */
-export default function ShopProductPage({ params }: PageProps<"/shop/[productId]">) {
+export default function ShopProductPage({ params, searchParams }: PageProps<"/shop/[productId]">) {
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       <Suspense fallback={<ProductSkeleton />}>
-        {params.then(({ productId }) => (
-          <ProductView key={productId} productId={productId} />
+        {Promise.all([params, searchParams]).then(([{ productId }, { from }]) => (
+          <ProductView
+            key={productId}
+            productId={productId}
+            from={typeof from === "string" ? from : undefined}
+          />
         ))}
       </Suspense>
     </main>

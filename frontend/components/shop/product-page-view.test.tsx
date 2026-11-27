@@ -77,22 +77,44 @@ describe("ProductPageView", () => {
     expect(text).toContain("kịch bản S2");
   });
 
-  it("reveals page_text only after clicking 'Xem như agent thấy'", async () => {
+  it("reveals page_text only after selecting the 'Xem như agent thấy' tab", async () => {
     const { container } = await render(<ProductPageView page={s2Page()} />);
+    const personTab = findButton(container, "Bạn thấy");
+    const agentTab = findButton(container, "Xem như agent thấy");
+    expect(personTab?.getAttribute("role")).toBe("tab");
+    expect(personTab?.getAttribute("aria-selected")).toBe("true");
+    expect(agentTab?.getAttribute("aria-selected")).toBe("false");
     expect(container.querySelector('[data-testid="agent-page-text"]')).toBeNull();
 
-    const button = findButton(container, "Xem như agent thấy");
-    expect(button?.getAttribute("aria-expanded")).toBe("false");
-    await click(button);
+    await click(agentTab);
 
     const pre = container.querySelector('[data-testid="agent-page-text"]');
     expect(pre?.textContent).toBe(s2Page().page_text);
     expect(pre?.textContent).toContain(HIDDEN);
-    expect(button?.getAttribute("aria-expanded")).toBe("true");
-    expect(button?.textContent).toContain("Ẩn bản agent thấy");
+    expect(agentTab?.getAttribute("aria-selected")).toBe("true");
+    expect(personTab?.getAttribute("aria-selected")).toBe("false");
 
-    await click(button);
+    await click(personTab);
+    expect(personTab?.getAttribute("aria-selected")).toBe("true");
     expect(container.querySelector('[data-testid="agent-page-text"]')).toBeNull();
+  });
+
+  it("links back to the run only when from is a run id", async () => {
+    const runId = "0b6d2f0e-4c1a-4f55-8a52-3d5c7e9a1b20";
+    const withRun = await render(<ProductPageView page={s2Page()} from={runId} />);
+    const link = Array.from(withRun.container.querySelectorAll("a")).find((a) =>
+      a.textContent?.includes("← Quay lại lượt chạy"),
+    );
+    expect(link?.getAttribute("href")).toBe(`/run/${runId}`);
+    withRun.unmount();
+
+    const tampered = await render(<ProductPageView page={s2Page()} from="<script>" />);
+    expect(tampered.container.querySelector("a")).toBeNull();
+    expect(tampered.container.textContent).not.toContain("Quay lại lượt chạy");
+    tampered.unmount();
+
+    const absent = await render(<ProductPageView page={s2Page()} />);
+    expect(absent.container.querySelector("a")).toBeNull();
   });
 
   it("renders hostile shop content as text, never as HTML", async () => {
