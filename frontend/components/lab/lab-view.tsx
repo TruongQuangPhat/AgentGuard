@@ -68,7 +68,10 @@ export function LabView({
         <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span>
           Muốn tự viết lệnh chèn vào một trang sản phẩm?{" "}
-          <Link href="/playground" className="text-primary underline-offset-4 hover:underline">
+          <Link
+            href="/playground"
+            className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline sm:min-h-0"
+          >
             Thử phá AgentGuard
           </Link>
         </span>

@@ -34,7 +34,7 @@ function NavLinks({ pathname }: { pathname: string | null }) {
     <nav
       ref={navRef}
       aria-label="Điều hướng chính"
-      className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto pr-6 text-sm [scrollbar-width:none] max-lg:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] lg:pr-0 [&::-webkit-scrollbar]:hidden"
     >
       {NAV_LINKS.map(({ href, label }) => (
         <Link
