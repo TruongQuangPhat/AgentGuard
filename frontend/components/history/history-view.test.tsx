@@ -160,7 +160,7 @@ describe("HistoryView", () => {
     const { container } = await renderView({ list, resolve: vi.fn() });
 
     expect(container.textContent).toContain("Không có khoản nào chờ bạn duyệt.");
-    const link = container.querySelector('a[href="/#kich-ban"]');
+    const link = container.querySelector('a[href="/lab"]');
     expect(link?.textContent).toContain("Chạy thử kịch bản S3 để xem AgentGuard hỏi lại");
   });
 

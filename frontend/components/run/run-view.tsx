@@ -236,6 +236,7 @@ export function RunView({
               {RUN_OUTCOME_LABELS[outcome]}
             </Badge>
             {detail.scenario_id ? <Badge variant="outline">Kịch bản {detail.scenario_id}</Badge> : null}
+            {detail.playground_product_id ? <Badge variant="outline">Thử phá</Badge> : null}
           </CardTitle>
           <CardDescription className="break-words">Yêu cầu: “{detail.task}”</CardDescription>
         </CardHeader>
@@ -313,6 +314,7 @@ export function RunView({
           task={detail.task}
           scenarioId={detail.scenario_id}
           guardEnabled={detail.guard_enabled}
+          playgroundProductId={detail.playground_product_id}
         />
       ) : null}
     </div>
