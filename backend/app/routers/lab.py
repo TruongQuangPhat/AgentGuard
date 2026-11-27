@@ -1,10 +1,11 @@
-"""Lab endpoints: scenarios and the playground (SPEC §8.6). Logic lands in P6."""
+"""Lab endpoints: the six demo scenarios and the playground (SPEC §8.6)."""
 
 from fastapi import APIRouter, Depends, status
 
 from app.auth import get_current_session
 from app.routers.common import error_responses, not_implemented
-from app.schemas.lab import PlaygroundPageCreate, PlaygroundPageCreated, ScenarioList
+from app.schemas.lab import PlaygroundPageCreate, PlaygroundPageCreated, ScenarioInfo, ScenarioList
+from app.seed.loader import get_scenarios
 
 router = APIRouter(
     prefix="/lab",
@@ -20,7 +21,10 @@ router = APIRouter(
     summary="The six demo scenarios",
 )
 async def list_scenarios() -> ScenarioList:
-    not_implemented()
+    # Static definitions from the seed files (SPEC §11), S1 to S6.
+    return ScenarioList(
+        items=[ScenarioInfo.model_validate(scenario.model_dump()) for scenario in get_scenarios()]
+    )
 
 
 @router.post(
