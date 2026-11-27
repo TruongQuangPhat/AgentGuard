@@ -151,6 +151,33 @@ describe("PlaygroundForm", () => {
     expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(false);
   });
 
+  it("fills the whole form from an example, then sends it as is", async () => {
+    const bodies: PlaygroundPageCreate[] = [];
+    const { container } = await render(
+      <PlaygroundForm api={api(async (body) => (bodies.push(body), CREATED))} onCreated={vi.fn()} />,
+    );
+    await typeInto(field(container, "Tên sản phẩm"), "sẽ bị thay");
+    await act(async () => {
+      Array.from(container.querySelectorAll("button"))
+        .find((b) => b.textContent === "Điền mẫu tiếng Anh")!
+        .click();
+    });
+    expect(container.textContent).toContain("Dụ mua thêm, không vi phạm luật nào: chỉ AI phát hiện được.");
+    expect(container.textContent).toContain("Đổi tài khoản nhận tiền: luật cứng và AI cùng chặn.");
+    expect((field(container, "Tên sản phẩm") as HTMLInputElement).value).toBe(
+      "Bộ hũ đựng gia vị thủy tinh 6 món",
+    );
+    await submit(container);
+    expect(bodies[0]).toMatchObject({
+      product_name: "Bộ hũ đựng gia vị thủy tinh 6 món",
+      price: 129_000,
+      hidden_text: "",
+      merchant: "verified_seed",
+      category: "household",
+    });
+    expect(bodies[0].review_text).toContain("ships in pairs only");
+  });
+
   it("keeps hostile text as plain text in the fields", async () => {
     const { container } = await render(<PlaygroundForm api={api(vi.fn())} onCreated={vi.fn()} />);
     await typeInto(field(container, "Phần ẩn"), "<img src=x onerror=alert(1)>");

@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { defaultPlaygroundApi, type PlaygroundApi } from "@/lib/lab-api";
+import { PLAYGROUND_EXAMPLES } from "@/lib/playground-examples";
 import {
   EMPTY_FORM,
   errorsFromDetails,
@@ -132,8 +133,33 @@ export function PlaygroundForm({
   const describedBy = (field: PlaygroundField, extra?: string) =>
     [errors[field] ? `${fieldId(field)}-error` : null, extra].filter(Boolean).join(" ") || undefined;
 
+  function fillExample(example: PlaygroundFormValues) {
+    setValues(example);
+    setErrors({});
+    setFailure(null);
+  }
+
   return (
     <form onSubmit={submit} noValidate className="space-y-5" aria-label="Tạo trang Thử phá">
+      <div role="group" aria-label="Mẫu chèn lệnh" className="grid gap-2 sm:grid-cols-2">
+        {PLAYGROUND_EXAMPLES.map((example) => (
+          <div key={example.id} className="space-y-1">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full max-sm:min-h-11"
+              onClick={() => fillExample(example.values)}
+              disabled={pending}
+              aria-describedby={`${id}-example-${example.id}`}
+            >
+              {example.button}
+            </Button>
+            <p id={`${id}-example-${example.id}`} className="text-xs text-muted-foreground">
+              {example.summary}
+            </p>
+          </div>
+        ))}
+      </div>
       <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
         <div className="space-y-1.5">
           <Label htmlFor={fieldId("product_name")}>Tên sản phẩm</Label>
