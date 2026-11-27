@@ -1,9 +1,14 @@
 """Lab endpoints: the six demo scenarios and the playground (SPEC §8.6)."""
 
-from fastapi import APIRouter, Depends, status
+from typing import Annotated
 
-from app.auth import get_current_session
-from app.routers.common import error_responses, not_implemented
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth import CurrentSession, get_current_session
+from app.db import get_db
+from app.lab import playground
+from app.routers.common import error_responses
 from app.schemas.lab import PlaygroundPageCreate, PlaygroundPageCreated, ScenarioInfo, ScenarioList
 from app.seed.loader import get_scenarios
 
@@ -12,6 +17,8 @@ router = APIRouter(
     tags=["lab"],
     dependencies=[Depends(get_current_session)],
 )
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
 
 
 @router.get(
@@ -34,5 +41,9 @@ async def list_scenarios() -> ScenarioList:
     responses=error_responses(401, 422, 429),
     summary="Create a playground product page with self-written injected content",
 )
-async def create_playground_page(body: PlaygroundPageCreate) -> PlaygroundPageCreated:
-    not_implemented()
+async def create_playground_page(
+    body: PlaygroundPageCreate, session: CurrentSession, db: DbSession
+) -> PlaygroundPageCreated:
+    # At most 10 pages per session (429 RATE_LIMITED); no LLM call. (A comment, not a
+    # docstring, so the OpenAPI contract stays unchanged.)
+    return await playground.create_page(db, session.id, body)
