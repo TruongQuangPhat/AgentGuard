@@ -132,6 +132,21 @@ describe("MoneyFlow", () => {
     );
   });
 
+  it("shows the coin on its way for an unguarded payment not yet executed", async () => {
+    const { container } = await render(
+      <MoneyFlow events={[requested()]} guardEnabled={false} balanceBefore={5_000_000} />,
+    );
+
+    expect(sentence(container)).toBe("Agent đang chuyển 2.000.000 ₫ cho PHAM VAN DUC");
+    expect(
+      container.querySelector('[data-testid="money-flow-coin"]')?.getAttribute("data-stage"),
+    ).toBe("sending");
+    expect(container.querySelector('[data-testid="money-flow-wallet"]')?.textContent).toContain(
+      "5.000.000 ₫",
+    );
+    expect(findButton(container, "Xem lại")).toBeNull();
+  });
+
   it("offers no replay before the payment is final", async () => {
     const { container } = await render(
       <MoneyFlow events={[requested()]} guardEnabled balanceBefore={5_000_000} />,

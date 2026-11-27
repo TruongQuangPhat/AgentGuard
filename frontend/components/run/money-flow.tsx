@@ -44,8 +44,10 @@ function stagePath(target: MoneyFlowStage, guardEnabled: boolean): MoneyFlowStag
   switch (target) {
     case "idle":
       return ["idle"];
+    case "sending":
+      return ["idle", "sending"];
     case "lost":
-      return ["idle", "lost"];
+      return ["idle", "sending", "lost"];
     case "checking":
     case "held":
       return ["idle", "checking", ...(target === "held" ? (["held"] as const) : [])];
@@ -60,6 +62,7 @@ function stagePath(target: MoneyFlowStage, guardEnabled: boolean): MoneyFlowStag
 const COIN_OFFSET: Record<MoneyFlowStage, number> = {
   idle: 0,
   checking: 200,
+  sending: 200,
   held: 200,
   blocked: 0,
   returned: 0,
@@ -73,6 +76,7 @@ const NEUTRAL_TEXT = "text-foreground";
 const COIN_TONE: Record<MoneyFlowStage, string> = {
   idle: NEUTRAL_TEXT,
   checking: NEUTRAL_TEXT,
+  sending: NEUTRAL_TEXT,
   held: DECISION_STYLE.ASK.text,
   blocked: DECISION_STYLE.BLOCK.text,
   returned: NEUTRAL_TEXT,
@@ -89,6 +93,7 @@ interface ShieldLook {
 const SHIELD_LOOK: Record<MoneyFlowStage, ShieldLook> = {
   idle: { icon: Shield, text: "text-muted-foreground" },
   checking: { icon: Shield, text: NEUTRAL_TEXT },
+  sending: { icon: Shield, text: NEUTRAL_TEXT },
   held: DECISION_STYLE.ASK,
   blocked: DECISION_STYLE.BLOCK,
   returned: DECISION_STYLE.ASK,
@@ -102,6 +107,7 @@ const SHIELD_LOOK: Record<MoneyFlowStage, ShieldLook> = {
 const SENTENCE_TONE: Record<MoneyFlowStage, string> = {
   idle: "border-border bg-muted/40 text-foreground",
   checking: "border-border bg-muted/40 text-foreground",
+  sending: "border-border bg-muted/40 text-foreground",
   held: cn(DECISION_STYLE.ASK.tone, DECISION_STYLE.ASK.text),
   blocked: cn(DECISION_STYLE.ALLOW.tone, DECISION_STYLE.ALLOW.text),
   returned: cn(DECISION_STYLE.ALLOW.tone, DECISION_STYLE.ALLOW.text),

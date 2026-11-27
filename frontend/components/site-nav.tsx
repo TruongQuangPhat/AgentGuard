@@ -23,7 +23,7 @@ function NavLinks({ pathname }: { pathname: string | null }) {
           key={href}
           href={href}
           aria-current={isCurrent(pathname, href) ? "page" : undefined}
-          className="inline-flex items-center rounded-md px-3 py-1.5 sm:px-2 md:px-3 text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground max-sm:min-h-11"
+          className="inline-flex items-center rounded-md px-3 py-1.5 sm:px-1.5 md:px-3 text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground max-sm:min-h-11"
         >
           {label}
         </Link>

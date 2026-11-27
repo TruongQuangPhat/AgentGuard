@@ -185,7 +185,7 @@ export function RunTimeline({ events }: { events: readonly RunEvent[] }) {
           key={event.idx}
           data-testid="run-event"
           data-event-type={event.type}
-          className={`rounded-lg border p-3 text-sm ${tone(event)}`}
+          className={`rounded-lg border p-3 text-sm [&_.text-muted-foreground]:text-foreground/75 ${tone(event)}`}
         >
           <div className="flex items-start gap-2">
             <span className="mt-0.5 shrink-0 text-muted-foreground">{icon(event)}</span>

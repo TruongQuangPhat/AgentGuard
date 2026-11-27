@@ -103,7 +103,7 @@ function SessionStatus({ className }: { className?: string }) {
 
   if (state.status === "error") {
     return (
-      <div className={cn("flex items-center gap-2 text-sm", className)}>
+      <div className={cn("flex items-center gap-1 text-xs whitespace-nowrap md:gap-2 md:text-sm", className)}>
         <span className="text-destructive">Chưa tải được phiên</span>
         <Button variant="ghost" size="sm" onClick={refresh}>
           <RefreshCw aria-hidden="true" />

@@ -304,9 +304,9 @@ export function MandateEditor({
               >
                 {trimmed.length}/1.000 ký tự
               </p>
-              <Button type="button" className="min-h-11 w-full sm:min-h-8 sm:w-auto" onClick={parse} disabled={!canParse}>
+              <Button type="button" className="min-h-11 w-full sm:min-h-8 sm:w-auto" onClick={parse} disabled={!canParse} aria-busy={parsing}>
                 {parsing ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Sparkles aria-hidden="true" />}
-                Tạo bản nháp
+                {parsing ? "Đang tạo bản nháp…" : "Tạo bản nháp"}
               </Button>
             </div>
             {parseError ? (
@@ -451,9 +451,9 @@ export function MandateEditor({
             ) : null}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button type="button" onClick={confirm} disabled={!confirmable || submitting} className="w-full sm:w-auto">
+              <Button type="button" onClick={confirm} disabled={!confirmable || submitting} aria-busy={submitting} className="w-full sm:w-auto">
                 {submitting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <ShieldCheck aria-hidden="true" />}
-                Xác nhận ủy quyền
+                {submitting ? "Đang xác nhận…" : "Xác nhận ủy quyền"}
               </Button>
               <Button
                 type="button"

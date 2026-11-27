@@ -129,7 +129,7 @@ function ScenarioCard({ scenario, api }: { scenario: Scenario; api: StartRunApi 
             ) : (
               <ShieldCheck aria-hidden="true" />
             )}
-            Chạy khi BẬT AgentGuard
+            {pending === "on" ? "Đang chạy…" : "Chạy khi BẬT AgentGuard"}
           </Button>
           <Button
             variant="destructive"
@@ -143,7 +143,7 @@ function ScenarioCard({ scenario, api }: { scenario: Scenario; api: StartRunApi 
             ) : (
               <ShieldOff aria-hidden="true" />
             )}
-            Chạy khi TẮT AgentGuard
+            {pending === "off" ? "Đang chạy…" : "Chạy khi TẮT AgentGuard"}
           </Button>
         </div>
         {error ? (

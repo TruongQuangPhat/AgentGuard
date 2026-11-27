@@ -67,6 +67,17 @@ describe("FreeTaskCard", () => {
     expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000ac");
   });
 
+  it("shows Đang giao việc… and aria-busy while the run starts", async () => {
+    const { container } = await renderCard({ createRun: () => new Promise<string>(() => {}) });
+
+    await type(container, "Mua giúp tôi một cái thớt gỗ");
+    await click(findButton(container, "Giao việc cho agent"));
+
+    const busy = container.querySelectorAll('button[aria-busy="true"]');
+    expect(busy).toHaveLength(1);
+    expect(busy[0].textContent).toContain("Đang giao việc…");
+  });
+
   it("enables the button and the task box again after a successful start", async () => {
     const { container } = await renderCard({
       createRun: async () => "0b8e9f0e-0000-4000-8000-0000000000ae",
