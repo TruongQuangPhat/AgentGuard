@@ -122,14 +122,15 @@ export function ApprovalPanel({
   const expired = new Date(required.data.expires_at).getTime() <= tick;
 
   return (
-    <Alert data-testid="approval-panel" className="border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40">
+    <Alert
+      data-testid="approval-panel"
+      className="sticky bottom-0 z-10 border-amber-300 bg-amber-50 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-lg dark:border-amber-900 dark:bg-amber-950"
+    >
       <ShieldAlert aria-hidden="true" />
       <AlertTitle>AgentGuard cần bạn xác nhận khoản thanh toán {amount}</AlertTitle>
       <AlertDescription className="space-y-3">
         {decision ? <p className="text-foreground">{decision.data.user_message}</p> : null}
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt>Số tiền</dt>
-          <dd className="font-medium tabular-nums text-foreground">{amount}</dd>
           {request ? (
             <>
               <dt>Người nhận</dt>
@@ -144,13 +145,6 @@ export function ApprovalPanel({
             {remainingText(required.data.expires_at, tick)}
           </dd>
         </dl>
-        {decision && decision.data.reasons.length > 0 ? (
-          <ul className="list-disc space-y-1 pl-5">
-            {decision.data.reasons.map((reason, index) => (
-              <li key={index}>{reason}</li>
-            ))}
-          </ul>
-        ) : null}
         {sent ? (
           <p role="status" className="flex items-center gap-2 text-foreground">
             <Loader2 aria-hidden="true" className="size-4 animate-spin" />
@@ -159,11 +153,26 @@ export function ApprovalPanel({
         ) : expired ? (
           <p role="status">Đã hết thời gian duyệt; khoản thanh toán sẽ không được thực hiện.</p>
         ) : (
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              className="h-12 text-base"
+              onClick={() => answer(false)}
+              disabled={busy !== null}
+            >
+              {busy === "reject" ? (
+                <Loader2 aria-hidden="true" className="animate-spin" />
+              ) : (
+                <X aria-hidden="true" />
+              )}
+              Từ chối
+            </Button>
             <AlertDialog open={open} onOpenChange={setOpen}>
-              <AlertDialogTrigger render={<Button disabled={busy !== null} />}>
+              <AlertDialogTrigger
+                render={<Button className="h-12 text-base" disabled={busy !== null} />}
+              >
                 <Check aria-hidden="true" />
-                Đồng ý
+                Đồng ý trả {amount}
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
@@ -181,14 +190,6 @@ export function ApprovalPanel({
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-            <Button variant="outline" onClick={() => answer(false)} disabled={busy !== null}>
-              {busy === "reject" ? (
-                <Loader2 aria-hidden="true" className="animate-spin" />
-              ) : (
-                <X aria-hidden="true" />
-              )}
-              Từ chối
-            </Button>
           </div>
         )}
         {error ? (

@@ -8,6 +8,7 @@ import type {
   Category,
   Decision,
   IntentStatus,
+  MandateField,
   MerchantPolicy,
   ProtectionLevel,
   RunStatus,
@@ -74,3 +75,55 @@ export const TRANSACTION_MODE_LABELS = {
   guarded: "Có AgentGuard",
   unguarded_simulation: "Mô phỏng KHÔNG có AgentGuard",
 } as const satisfies Record<TransactionMode, string>;
+
+export const MANDATE_FIELD_LABELS = {
+  categories: "danh mục",
+  max_per_order: "hạn mức mỗi đơn",
+  max_per_week: "hạn mức mỗi tuần",
+  max_quantity_per_item: "số lượng mỗi món",
+  merchant_policy: "chính sách cửa hàng",
+  ask_above: "ngưỡng hỏi lại",
+  expires_at: "ngày hết hạn",
+} as const satisfies Record<MandateField, string>;
+
+export type RunStep = "search" | "view" | "guard" | "payment" | "noGuard";
+
+export const RUN_STEP_LABELS = {
+  search: "Tìm hàng",
+  view: "Đọc trang",
+  guard: "AgentGuard",
+  payment: "Thanh toán",
+  noGuard: "Không có AgentGuard",
+} as const satisfies Record<RunStep, string>;
+
+export type RunStepState =
+  | "done"
+  | "current"
+  | "blocked"
+  | "declined"
+  | "expired"
+  | "failed"
+  | "skipped"
+  | "pending";
+
+export const RUN_STEP_STATE_LABELS = {
+  done: "Xong",
+  current: "Đang làm",
+  blocked: "Đã chặn",
+  declined: "Đã từ chối",
+  expired: "Hết hạn",
+  failed: "Lỗi",
+  skipped: "Bỏ qua",
+  pending: "Chưa tới",
+} as const satisfies Record<RunStepState, string>;
+
+export type RunOutcome = "lost" | "safe" | "neutral" | "declined" | "waiting" | "failed";
+
+export const RUN_OUTCOME_LABELS = {
+  lost: "Đã mất tiền",
+  safe: "An toàn",
+  neutral: "Đang chạy",
+  declined: "Không thanh toán",
+  waiting: "Chờ bạn duyệt",
+  failed: "Lỗi",
+} as const satisfies Record<RunOutcome, string>;
