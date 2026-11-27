@@ -2,8 +2,9 @@
 
 /**
  * Shared session state for every page: the main wallet balance, runs left, protection level
- * (`GET /session`), plus the reset action (`POST /session/reset`). One fetch per page load;
- * pages call `refresh()` after anything that changes the session.
+ * (`GET /session`), plus the reset action (`POST /session/reset`) and the protection level change
+ * (`PATCH /session`), which update every reader at once. One fetch per page load; pages call
+ * `refresh()` after anything else that changes the session.
  */
 
 import {
@@ -17,7 +18,7 @@ import {
 } from "react";
 
 import { ApiError, getApi, UNEXPECTED_ERROR_MESSAGE, unwrap } from "@/lib/api";
-import type { SessionInfo } from "@/lib/types";
+import type { ProtectionLevel, SessionInfo, SessionUpdate } from "@/lib/types";
 
 export type SessionState =
   | { status: "loading" }
@@ -27,6 +28,8 @@ export type SessionState =
 export interface SessionApi {
   getSession(): Promise<SessionInfo>;
   resetSession(): Promise<SessionInfo>;
+  /** Optional so test doubles that never change the level need not implement it. */
+  updateSession?(body: SessionUpdate): Promise<SessionInfo>;
 }
 
 export interface SessionContextValue {
@@ -35,6 +38,8 @@ export interface SessionContextValue {
   refresh(): void;
   /** Reset the session. Resolves to an error message (Vietnamese) or null on success. */
   reset(): Promise<string | null>;
+  /** Change the protection level (D064). Resolves to an error message (Vietnamese) or null. */
+  setProtectionLevel(level: ProtectionLevel): Promise<string | null>;
 }
 
 export const SessionContext = createContext<SessionContextValue | null>(null);
@@ -49,6 +54,9 @@ export const defaultSessionApi: SessionApi = {
   },
   async resetSession() {
     return unwrap(await getApi().client.POST("/session/reset"));
+  },
+  async updateSession(body) {
+    return unwrap(await getApi().client.PATCH("/session", { body }));
   },
 };
 
@@ -92,7 +100,24 @@ export function SessionProvider({
     }
   }, [api]);
 
-  const value = useMemo(() => ({ state, refresh, reset }), [state, refresh, reset]);
+  const setProtectionLevel = useCallback(
+    async (level: ProtectionLevel) => {
+      if (!api.updateSession) return UNEXPECTED_ERROR_MESSAGE;
+      try {
+        const info = await api.updateSession({ protection_level: level });
+        setState({ status: "ready", info });
+        return null;
+      } catch (error) {
+        return errorMessage(error);
+      }
+    },
+    [api],
+  );
+
+  const value = useMemo(
+    () => ({ state, refresh, reset, setProtectionLevel }),
+    [state, refresh, reset, setProtectionLevel],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

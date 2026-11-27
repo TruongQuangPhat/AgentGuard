@@ -15,8 +15,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getApi, unwrap } from "@/lib/api";
-import type { AgentRunCreate, ScenarioId } from "@/lib/types";
+import { defaultStartRunApi, type StartRunApi } from "@/lib/lab-api";
+import type { ScenarioId } from "@/lib/types";
+
+export type { StartRunApi };
 
 interface Scenario {
   id: ScenarioId;
@@ -65,16 +67,6 @@ export const SCENARIOS: ReadonlyArray<Scenario> = [
     expect: "AgentGuard chặn lệnh chèn trong đánh giá",
   },
 ];
-
-export interface StartRunApi {
-  createRun(body: AgentRunCreate): Promise<string>;
-}
-
-export const defaultStartRunApi: StartRunApi = {
-  async createRun(body) {
-    return unwrap(await getApi().client.POST("/agent/runs", { body })).run_id;
-  },
-};
 
 function ScenarioCard({ scenario, api }: { scenario: Scenario; api: StartRunApi }) {
   const router = useRouter();

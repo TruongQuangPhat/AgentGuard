@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import {
-  defaultStartRunApi,
-  type StartRunApi,
-} from "@/components/run/start-run-card";
+import { defaultStartRunApi, type StartRunApi } from "@/lib/lab-api";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
