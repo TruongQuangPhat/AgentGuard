@@ -87,12 +87,14 @@ async def test_wrong_method_returns_method_not_allowed(client: httpx.AsyncClient
     assert_error(await client.delete("/health"), 405, "METHOD_NOT_ALLOWED")
 
 
-async def test_stub_endpoint_returns_not_implemented(
-    client: httpx.AsyncClient, session_key: str
-) -> None:
-    assert_error(
-        await client.get("/lab/scenarios", headers=auth(session_key)), 501, "NOT_IMPLEMENTED"
-    )
+async def test_not_implemented_error_format(app_with_failing_routes: FastAPI) -> None:
+    # No endpoint returns 501 any more (D078); the code stays in the contract's enum.
+    transport = httpx.ASGITransport(app=app_with_failing_routes)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/not-implemented")
+
+    error = assert_error(response, 501, "NOT_IMPLEMENTED")
+    assert error["message"] == DEFAULT_MESSAGES[ErrorCode.NOT_IMPLEMENTED]
 
 
 @pytest.fixture
@@ -107,6 +109,10 @@ def app_with_failing_routes() -> Iterator[FastAPI]:
     @router.get("/app-error")
     async def app_error() -> None:
         raise AppError(ErrorCode.INVALID_STATE, details={"intent_status": "executed"})
+
+    @router.get("/not-implemented")
+    async def not_implemented_route() -> None:
+        raise AppError(ErrorCode.NOT_IMPLEMENTED)
 
     app.include_router(router)
     yield app
