@@ -10,7 +10,7 @@ Thiết kế kỹ thuật nằm ở `docs/SPEC.md` (dẫn chiếu dạng "SPEC �
 
 ## 1. Tổng quan
 
-Từ 24/11 (D093), **Người A làm toàn bộ**: code backend và frontend, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang. Claude Code soạn bản nháp (code, dữ liệu seed, ca eval, nội dung slide/video/hướng dẫn), Người A duyệt và sửa. Người B không tham gia phát triển: chỉ cần có mặt ở chung kết 11/12 nếu đội vào top 5 (Điều 15.3 thể lệ), và có thể kiểm thử như giám khảo (L6) nếu có thời gian, không bắt buộc.
+Từ 27/11 (D138, thay phần phân công của D093), **Người A** (chủ repo) làm backend (AgentGuard, agent, shop, ví, lab, giới hạn), hợp đồng API và `contracts/openapi.json`, dữ liệu seed, bộ eval dev và held-out, `evals/run_scenarios.py` và kiểm thử L4, hạ tầng và biến môi trường (Railway, Vercel, Supabase, OpenAI), toàn bộ P7 trừ sửa lỗi frontend, toàn bộ P8 và P9. **Người B** làm frontend từ P5 trở đi: đóng P5; frontend P6 (`/lab`, `/playground`, header có bộ chọn mức bảo vệ, nút copy `session_key`, link Swagger); sửa lỗi frontend ở P7; kiểm thử L6; vẫn có mặt ở chung kết 11/12 nếu đội vào top 5 (Điều 15.3 thể lệ). Cả hai dùng Claude Code và có quyền push; quy tắc phối hợp ở §2.2 và D138.
 
 Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4 → P5. Bộ eval held-out được soạn sớm trong P1–P3 và khóa ngay sau khi Người A duyệt, chắc chắn trước khi viết prompt judge ở P4 (SPEC §12).
 
@@ -21,11 +21,11 @@ Các phase chạy **nối tiếp** theo thứ tự số: P1 → P2 → P3 → P4
 | P2 | Agent ngây thơ | A | 26–27/11 | P1 |
 | P3 | AgentGuard lõi: luật cứng, token, quyết định | A | 27–28/11 | P1, P2 |
 | P4 | Bộ eval dev, AI judge, bộ chuyển ủy quyền | A | 28–29/11 | P3 (held-out đã khóa) |
-| P5 | Giao diện chính | A | 29/11 | P3, P4 |
-| P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A (B: L6 nếu có thời gian) | 30/11 | P3, P4, P5 |
-| P7 | Hoàn thiện, eval held-out, kiểm thử như giám khảo | A (B: L6 nếu có thời gian) | 1/12 | P6 |
-| P8 | Đóng gói, slide, video, hướng dẫn, nộp bài, đóng băng | A | 2–3/12 | P7 |
-| P9 | Vận hành đến chung kết | A (B có mặt chung kết nếu vào top 5) | 4–11/12 | P8 |
+| P5 | Giao diện chính | B (D138) | 29/11 | P3, P4 |
+| P6 | Tích hợp, Phòng thử nghiệm, Thử phá | A backend + B frontend (D138) | 30/11 | P3, P4, P5 |
+| P7 | Hoàn thiện, eval held-out, kiểm thử như giám khảo | A (B: sửa lỗi frontend, L6; D138) | 1/12 | P6 |
+| P8 | Đóng gói, slide, video, hướng dẫn, nộp bài, đóng băng | A (D138) | 2–3/12 | P7 |
+| P9 | Vận hành đến chung kết | A (B có mặt chung kết nếu vào top 5; D138) | 4–11/12 | P8 |
 | PX | Mở rộng (tùy chọn): ảnh, giọng nói | A | chỉ khi điều kiện ở §4 thỏa | P7 đạt cổng |
 
 ```mermaid
@@ -74,6 +74,11 @@ Các phase gối nhau nửa ngày: phase sau bắt đầu ngay khi phase trướ
 - **Bắt buộc sau mỗi lần merge hoặc push vào `main`** (D095): kiểm tra Railway tạo bản deploy mới cho **đúng commit đó** (không `SKIPPED`, không `FAILED`) và `SUCCESS`, `GET /health` trả 200; Vercel production deploy đúng commit đó và trang `https://agentguard-lovat.vercel.app` tải được, hiện số dư. Có sai lệch thì xử lý trước khi làm việc khác.
 - **Sau khi `railway up` một nhánh có migration mới** (D115): không bấm Redeploy và không đổi biến trên dashboard Railway cho tới khi nhánh đó merge, vì Railway sẽ build lại từ `main` (code cũ không biết migration mới, pre-deploy lỗi). Cần đổi biến thì dùng `railway variable set ... --skip-deploys` rồi `railway up` lại từ nhánh. Kiểm tra trên nhánh xong thì merge sớm.
 - Người A tự duyệt pull request của mỗi phase (D093). Dữ liệu do Claude Code soạn (seed, ca eval, nội dung slide) phải được Người A đọc và duyệt trước khi merge.
+- **Phối hợp hai người** (D138; quy tắc 1–3 về phạm vi file, hợp đồng API và bộ held-out ở D138):
+  - Mọi thay đổi vào `main` đi qua pull request; **người merge** làm kiểm tra sau merge ở trên (D095). Không merge khi người kia đang demo hoặc đang chạy L4, vì merge làm Railway redeploy và mất run đang chạy.
+  - Hai nhánh cùng thêm dòng cuối `docs/DECISIONS.md` dễ xung đột: trước khi merge phải rebase lên `main` mới nhất và đánh lại số D nếu trùng.
+  - Một phase có thể chia hai nhánh: `p<N>-<short-name>-backend` (A) và `p<N>-<short-name>-frontend` (B). `docs/plans/P<N>.md` có mục riêng cho từng phần; tag `p<N>-done` gắn khi cả hai phần qua cổng.
+  - MCP Railway, Vercel, Supabase mặc định chỉ đọc; không deploy, redeploy hay đổi biến môi trường khi chưa có Người A đồng ý rõ ràng.
 - Mọi thay đổi hợp đồng: trong cùng PR, xuất lại `contracts/openapi.json` (`python -m app.export_openapi`) và sinh lại `frontend/lib/types.ts` (`pnpm gen:types`), không sửa tay.
 
 ### 2.3. Các tầng kiểm thử
