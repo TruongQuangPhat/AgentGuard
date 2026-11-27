@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
-const NAV_LINKS = [
+export const NAV_LINKS = [
   { href: "/", label: "Trang chủ" },
+  { href: "/lab", label: "Thử nghiệm" },
+  { href: "/playground", label: "Thử phá" },
   { href: "/mandate", label: "Ủy quyền" },
   { href: "/history", label: "Lịch sử" },
 ] as const;
@@ -15,15 +18,30 @@ function isCurrent(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Five links; below `lg` the row scrolls sideways (D148) and the current link is scrolled into
+ * view, so a narrow phone still reaches every page without a third header row.
+ */
 function NavLinks({ pathname }: { pathname: string | null }) {
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const current = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [pathname]);
+
   return (
-    <nav aria-label="Điều hướng chính" className="flex items-center gap-1 text-sm">
+    <nav
+      ref={navRef}
+      aria-label="Điều hướng chính"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       {NAV_LINKS.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={isCurrent(pathname, href) ? "page" : undefined}
-          className="inline-flex items-center rounded-md px-3 py-1.5 sm:px-1.5 md:px-3 text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground max-sm:min-h-11"
+          className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-muted aria-[current=page]:font-medium aria-[current=page]:text-foreground max-lg:min-h-11 xl:px-3"
         >
           {label}
         </Link>

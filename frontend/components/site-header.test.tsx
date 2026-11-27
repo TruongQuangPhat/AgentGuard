@@ -43,14 +43,24 @@ function info(overrides: Partial<SessionInfo> = {}): SessionInfo {
   };
 }
 
+const menuDeps = { getKey: async () => "k", writeClipboard: async () => {}, apiBase: () => "https://api.test" };
+
 async function renderHeader(api: SessionApi) {
   const rendered = await render(
     <SessionProvider api={api}>
-      <SiteHeader />
+      <SiteHeader menuDeps={menuDeps} />
     </SessionProvider>,
   );
   await flush();
   return rendered;
+}
+
+/** "Đặt lại" lives in the "Phiên" popover (D148): open it, then the reset dialog. */
+async function openReset(container: HTMLElement) {
+  await click(container.querySelector('[data-testid="session-menu-trigger"]'));
+  await flush();
+  await click(findButton(document.querySelector('[data-testid="session-menu"]')!, "Đặt lại phiên"));
+  await flush();
 }
 
 afterEach(cleanup);
@@ -77,8 +87,7 @@ describe("SiteHeader", () => {
       resetSession,
     });
 
-    await click(findButton(container, "Đặt lại"));
-    await flush();
+    await openReset(container);
     expect(resetSession).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("Đặt lại phiên thử nghiệm?");
     expect(document.body.textContent).toContain("Lượt chạy đã dùng không được trả lại.");
@@ -100,8 +109,7 @@ describe("SiteHeader", () => {
       resetSession,
     });
 
-    await click(findButton(container, "Đặt lại"));
-    await flush();
+    await openReset(container);
     const dialog = document.querySelector('[data-slot="alert-dialog-content"]');
     await click(findButton(dialog!, "Hủy"));
     await flush();
@@ -116,8 +124,7 @@ describe("SiteHeader", () => {
       resetSession: vi.fn().mockRejectedValue(new ApiError(409, "RUN_IN_PROGRESS", message)),
     });
 
-    await click(findButton(container, "Đặt lại"));
-    await flush();
+    await openReset(container);
     const dialog = document.querySelector('[data-slot="alert-dialog-content"]');
     await click(findButton(dialog!, "Đặt lại"));
     await flush();
@@ -126,6 +133,18 @@ describe("SiteHeader", () => {
     expect(container.querySelector('[data-testid="header-balance"]')?.textContent).toBe(
       "3.750.000 ₫",
     );
+  });
+
+  it("always shows the current protection level and five nav links", async () => {
+    const { container } = await renderHeader({
+      getSession: vi.fn().mockResolvedValue(info({ protection_level: "strict" })),
+      resetSession: vi.fn(),
+    });
+    expect(container.querySelector('[data-testid="header-level"]')?.textContent).toBe("Nghiêm ngặt");
+    const links = Array.from(container.querySelectorAll('nav[aria-label="Điều hướng chính"] a')).map(
+      (a) => a.getAttribute("href"),
+    );
+    expect(links).toEqual(["/", "/lab", "/playground", "/mandate", "/history"]);
   });
 
   it("offers a retry when the session cannot be loaded", async () => {
