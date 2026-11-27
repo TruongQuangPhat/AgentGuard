@@ -380,13 +380,14 @@ Yêu cầu:
 - Sửa lỗi; dọn log; kiểm tra không có secret và log không chứa `session_key` hay payment token; kiểm tra CORS trên bản preview của Vercel.
 - Đặt UptimeRobot ping `/health` (có truy vấn DB) 5 phút một lần; xác nhận backend không "ngủ" và Supabase không bị tạm dừng.
 - Chốt giá trị các giới hạn và trần chi phí trên bản deploy (sau hạn nộp không được đổi, D077).
+- Buổi L6 chuyển từ P6 (D152): người chưa từng dùng sản phẩm tự dùng theo `docs/user-guide-draft.md`, Người B tổ chức và ghi theo checklist kèm theo; **xong trước 12:00 ngày 1/12** để còn thời gian sửa lỗi frontend.
 
 **Sản phẩm bàn giao:** báo cáo eval cuối trong `evals/reports/`; bảng số liệu cho slide.
 
 **Cổng chất lượng**
 - [ ] Q1–Q4 đo trên bộ **held-out** (không dùng để tinh chỉnh), Q5–Q10 đo trên bản deploy; tất cả đều đạt. Mục nào chưa đạt: ghi số thật và lý do vào DECISIONS, trình bày trung thực trong slide.
 - [ ] File held-out vẫn khớp `LOCK.sha256`; không có commit nào sửa held-out sau khi khóa.
-- [ ] Không lỗi nghiêm trọng trong checklist L6.
+- [ ] Không lỗi nghiêm trọng trong checklist L6, gồm buổi L6 chuyển từ P6 (người chưa từng dùng sản phẩm, xong trước 12:00 ngày 1/12, D152).
 - [ ] Giám sát uptime hoạt động.
 - [ ] Giới hạn lượt và trần chi phí đã chốt trên bản deploy.
 
