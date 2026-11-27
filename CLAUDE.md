@@ -48,6 +48,7 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
   5. Both branches appending to the end of `docs/DECISIONS.md` conflict easily: rebase on the latest `main` before merging and renumber D IDs if they collide.
   6. A phase may be split into `p<N>-<name>-backend` (A) and `p<N>-<name>-frontend` (B) branches; `docs/plans/P<N>.md` has a section for each part; tag `p<N>-done` only when both parts pass the gate.
   7. Railway, Vercel and Supabase MCP are read-only by default: no deploy, redeploy or environment-variable change without A's explicit consent.
+  8. PR review: A self-approves A's PRs and tells B; B's PRs need A's approval before merging, because A is responsible for the deployment and the API contract. Data drafted by Claude Code (seed, eval cases, slide content) must still be read and approved by A.
 
 ## How to work
 - Stay within the current phase's scope. Do not add features from other phases or features outside SPEC.

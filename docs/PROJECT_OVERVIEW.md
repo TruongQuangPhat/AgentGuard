@@ -224,7 +224,7 @@ Từ 27/11 (D138, thay phần phân công của D093), **Người A** (chủ rep
 
 **Người B** làm frontend từ P5 trở đi (đóng P5, giao diện phòng thử nghiệm và Thử phá ở P6, sửa lỗi frontend ở P7) và kiểm thử như giám khảo; có mặt ở chung kết ngày 11/12 nếu đội vào top 5 (thể lệ Điều 15.3). Cả hai dùng Claude Code để soạn bản nháp và duyệt lại trước khi merge.
 
-### 9.2. Lịch (Người A)
+### 9.2. Lịch
 
 | Ngày | Việc |
 |---|---|
