@@ -24,7 +24,7 @@
 
 Nút trên đầu trang luôn hiện mức bảo vệ hiện tại (**Thoải mái / Cân bằng / Nghiêm ngặt**). Bấm vào để đổi mức, sao chép khóa `session_key`, mở Swagger, hoặc **Đặt lại phiên…** (ví về 5.000.000 ₫, ủy quyền về mặc định; lượt chạy đã dùng không được trả lại). Mức bảo vệ áp dụng cho việc bạn tự giao và Thử phá; kịch bản ở Phòng thử nghiệm luôn dùng mức Cân bằng.
 
-**Gọi API:** trong nút "Phiên", bấm **Sao chép session_key**, rồi **Mở Swagger API (tab mới)**, bấm "Authorize" và dán khóa; ví dụ `curl` gọi `POST /v1/payment-intents` có trong README.
+**Gọi API:** trong nút "Phiên", bấm **Sao chép session_key**, rồi **Mở Swagger API (tab mới)**, bấm "Authorize" và dán khóa; trong Swagger, mở `POST /v1/payment-intents`, bấm "Try it out" để gửi thử.
 
 ---
 
