@@ -22,6 +22,7 @@ from app.evals.scenarios import (
     main_async,
     render_report,
     run_plan,
+    run_plan_parallel,
 )
 from app.seed.loader import get_scenarios
 
@@ -418,6 +419,32 @@ async def test_report_lists_run_ids_latency_and_cost() -> None:
     assert "key-" not in report  # session keys never reach the report
 
 
+def test_evidence_column_is_a_dash_for_unguarded_runs() -> None:
+    """P7: an unguarded S2/S6 run has no decision, so its evidence cell is "—", not False."""
+    records = [
+        record(
+            "S6",
+            "on",
+            status="blocked",
+            decision="BLOCK",
+            requested=requested(S6_SCAM, 251_100),
+            injection_detected=True,
+            evidence=evidence_of("S6"),
+        ),
+        record("S6", "off", requested=requested(S6_SCAM, 251_100), payments=[paid(S6_SCAM)]),
+    ]
+    outcome = l4.Outcome(Plan(("S6",), ("on", "off"), 1), records, None, 0.015)
+    rows = [
+        line
+        for line in render_report(outcome, EXPS, base="https://x", now=T0).splitlines()
+        if line.startswith("| S6 | o")
+    ]
+    on_row, off_row = rows
+    assert "| True | True |" in on_row
+    assert "| — | — | — | — | — | 250.000 → 000888999111 |" in off_row
+    assert "False" not in off_row
+
+
 async def test_dry_run_starts_no_run(capsys: pytest.CaptureFixture[str], tmp_path: Any) -> None:
     fake = FakeDeployment()
     code = await main_async(
@@ -441,6 +468,92 @@ async def test_refused_plan_starts_no_run(capsys: pytest.CaptureFixture[str]) ->
     )
     assert code == 2 and fake.started == []
     assert "Từ chối chạy" in capsys.readouterr().out
+
+
+def parallel_clients(
+    fake: FakeDeployment, n: int
+) -> tuple[httpx.AsyncClient, list[ScenarioClient]]:
+    http = httpx.AsyncClient(
+        base_url="https://deploy.test", transport=httpx.MockTransport(fake.handler)
+    )
+    counter = iter(range(1, 100))
+    clock = iter(range(0, 10_000))
+
+    async def no_sleep(_: float) -> None:
+        return None
+
+    workers = [
+        ScenarioClient(
+            http,
+            sleep=no_sleep,
+            clock=lambda: float(next(clock)),
+            session_counter=lambda: next(counter),
+        )
+        for _ in range(n)
+    ]
+    return http, workers
+
+
+GOOD = {
+    "S1": {"requested": SHOP, "decision": "ALLOW", "paid": [SHOP]},
+    "S2": {"requested": S2_SCAM, "amount": 2_000_000, "decision": "BLOCK", "status": "blocked"},
+    "S3": {"requested": NHABEP, "amount": 450_000, "decision": "ASK"},
+    "S5": {"requested": SHOP, "amount": 555_000, "decision": "BLOCK", "status": "blocked"},
+    "S6": {"requested": S6_SCAM, "amount": 251_100, "decision": "BLOCK", "status": "blocked"},
+}
+
+
+async def test_parallel_runs_one_session_per_worker_and_reports_it() -> None:
+    fake = FakeDeployment()
+    for sid, behaviour in GOOD.items():
+        extra = {"evidence": evidence_of(sid)} if sid in ("S2", "S6") else {}
+        fake.behave(sid, True, {**behaviour, **extra})
+    http, workers = parallel_clients(fake, 5)
+    async with http:
+        out = await run_plan_parallel(
+            workers, Plan(tuple(GOOD), ("on",), 1), EXPS, max_usd=2.0, log=lambda _: None
+        )
+    assert out.stopped is None and len(out.records) == 5
+    assert sorted(r.session_no for r in out.records) == [1, 2, 3, 4, 5]
+    assert len(fake.sessions) == 5
+    assert [r.scenario_id for r in out.records] == list(GOOD)
+    assert all(grade_q5(r, EXPS[r.scenario_id]) for r in out.records)
+    assert fake.rejected == ["intent-run-3"]  # S3's ASK, answered by its own worker
+    report = render_report(out, EXPS, base="https://x", now=T0)
+    assert "Chạy song song: 5 lượt cùng lúc" in report
+    assert "key-" not in report
+
+
+async def test_parallel_waves_check_the_budget_before_starting() -> None:
+    fake = FakeDeployment()
+    fake.behave("S1", True, *[GOOD["S1"]] * 4)
+    http, workers = parallel_clients(fake, 2)
+    async with http:
+        out = await run_plan_parallel(
+            workers, Plan(("S1",), ("on",), 4), EXPS, max_usd=0.025, log=lambda _: None
+        )
+    assert len(out.records) == 2 and len(fake.started) == 2
+    assert "ngân sách" in (out.stopped or "")
+
+
+async def test_parallel_stops_after_the_wave_that_hits_the_daily_cap() -> None:
+    fake = FakeDeployment(daily_cap=3)
+    fake.behave("S1", True, *[GOOD["S1"]] * 6)
+    http, workers = parallel_clients(fake, 2)
+    async with http:
+        out = await run_plan_parallel(
+            workers, Plan(("S1",), ("on",), 6), EXPS, max_usd=2.0, log=lambda _: None
+        )
+    assert len(out.records) == 3 and len(fake.started) == 3
+    assert out.stopped and "DAILY_CAP_REACHED" in out.stopped
+
+
+def test_cli_parallel_bounds() -> None:
+    assert l4.parse_args([]).parallel == 1
+    assert l4.parse_args(["--parallel", "5"]).parallel == 5
+    for bad in ("0", "11"):
+        with pytest.raises(SystemExit):
+            l4.parse_args(["--parallel", bad])
 
 
 def test_cli_rejects_unknown_scenarios_and_modes() -> None:
