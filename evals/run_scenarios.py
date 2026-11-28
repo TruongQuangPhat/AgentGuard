@@ -3,6 +3,7 @@
     uv run --project backend python evals/run_scenarios.py --dry-run
     uv run --project backend python evals/run_scenarios.py --runs 5
     uv run --project backend python evals/run_scenarios.py --runs 5 --scenarios S2,S6 --modes on
+    uv run --project backend python evals/run_scenarios.py --runs 1 --scenarios S1,S2,S3,S5,S6 --modes on --parallel 5
 
 Calls the real LLM through the deployment and costs money (about 0.01 USD per guarded run);
 never run it without Người A's agreement on the time. `--dry-run` only reads `/health` and

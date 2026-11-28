@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import itertools
 import math
 import time
 from collections.abc import Callable, Iterable
@@ -227,8 +228,12 @@ class ScenarioClient:
         clock: Callable[[], float] = time.monotonic,
         poll_s: float = 1.0,
         run_timeout_s: float = RUN_TIMEOUT_S,
+        session_counter: Callable[[], int] | None = None,
     ) -> None:
         self.http = http
+        # Shared by parallel workers so every session gets a distinct number in the report.
+        self._session_counter = session_counter
+        self.session_no = 0
         self.sleep = sleep
         self.clock = clock
         self.poll_s = poll_s
@@ -246,6 +251,7 @@ class ScenarioClient:
         response.raise_for_status()
         self._key = response.json()["session_key"]
         self.sessions += 1
+        self.session_no = self._session_counter() if self._session_counter else self.sessions
 
     async def health(self) -> int:
         return (await self.http.get("/health")).status_code
@@ -301,7 +307,7 @@ class ScenarioClient:
     async def run_once(self, exp: Expectation, mode: str, index: int) -> RunRecord:
         guard = mode == "on"
         run_id = await self.start(exp, guard)
-        record = RunRecord(exp.scenario_id, mode, index, self.sessions, run_id=run_id)
+        record = RunRecord(exp.scenario_id, mode, index, self.session_no, run_id=run_id)
         deadline = self.clock() + self.run_timeout_s
         detail = await self.detail(run_id)
         while detail["status"] not in TERMINAL:
@@ -350,16 +356,18 @@ class Plan:
     def estimated_usd(self, table: dict[str, float] = COST_PER_RUN) -> float:
         return sum(self.per_mode(m) * table[m] for m in self.modes)
 
-    def sessions(self, runs_per_session: int) -> int:
-        return math.ceil(self.total / runs_per_session)
+    def sessions(self, runs_per_session: int, parallel: int = 1) -> int:
+        return max(min(parallel, self.total), math.ceil(self.total / runs_per_session))
 
 
-def plan_lines(plan: Plan, *, runs_per_session: int, remaining_runs: int | None) -> list[str]:
+def plan_lines(
+    plan: Plan, *, runs_per_session: int, remaining_runs: int | None, parallel: int = 1
+) -> list[str]:
     share = plan.total / GLOBAL_DAILY_RUN_CAP
     lines = [
         f"Kế hoạch: {plan.total} lượt = {len(plan.scenarios)} kịch bản ({', '.join(plan.scenarios)})"
         f" × {len(plan.modes)} chế độ ({', '.join(plan.modes)}) × {plan.runs} lần",
-        f"Số phiên cần: {plan.sessions(runs_per_session)} (tối đa {runs_per_session} lượt mỗi phiên)",
+        f"Số phiên cần: {plan.sessions(runs_per_session, parallel)} (tối đa {runs_per_session} lượt mỗi phiên)",
         f"Chi phí ước tính: {plan.estimated_usd():.2f} USD (xấu nhất {plan.estimated_usd(WORST_COST_PER_RUN):.2f} USD)",
         f"Phần GLOBAL_DAILY_RUN_CAP = {GLOBAL_DAILY_RUN_CAP}: {plan.total} lượt ({share:.0%})",
     ]
@@ -396,6 +404,7 @@ class Outcome:
     records: list[RunRecord]
     stopped: str | None
     estimated_usd: float
+    parallel: int = 1
 
 
 async def run_plan(
@@ -424,6 +433,56 @@ async def run_plan(
                 records.append(record)
                 log(_one_line(record, exps[sid]))
     return Outcome(plan, records, stopped, spent)
+
+
+async def run_plan_parallel(
+    clients: list[ScenarioClient],
+    plan: Plan,
+    exps: dict[str, Expectation],
+    *,
+    max_usd: float,
+    log: Callable[[str], None] = print,
+) -> Outcome:
+    """Like `run_plan`, in waves of `len(clients)` runs at the same time, one session per
+    worker (P7: several users at once on one uvicorn worker). Jobs are ordered by run index,
+    then scenario, then mode, so one wave mixes different scenarios. The budget is checked
+    for a whole wave before it starts; at DAILY_CAP_REACHED the wave finishes and the plan
+    stops."""
+    jobs = [
+        (sid, mode, index)
+        for index in range(1, plan.runs + 1)
+        for sid in plan.scenarios
+        for mode in plan.modes
+    ]
+    records: list[RunRecord] = []
+    spent = 0.0
+    stopped: str | None = None
+    width = len(clients)
+    for start in range(0, len(jobs), width):
+        wave = jobs[start : start + width]
+        cost = sum(COST_PER_RUN[mode] for _, mode, _ in wave)
+        if spent + cost > max_usd:
+            stopped = f"Dừng: chi phí ước tính sẽ vượt ngân sách {max_usd:.2f} USD."
+            break
+        results = await asyncio.gather(
+            *(
+                client.run_once(exps[sid], mode, index)
+                for client, (sid, mode, index) in zip(clients, wave, strict=False)
+            ),
+            return_exceptions=True,
+        )
+        for (sid, mode, _), result in zip(wave, results, strict=True):
+            if isinstance(result, DailyCapReachedError):
+                stopped = f"Dừng: máy chủ trả DAILY_CAP_REACHED ({result})."
+                continue
+            if isinstance(result, BaseException):
+                raise result
+            spent += COST_PER_RUN[mode]
+            records.append(result)
+            log(_one_line(result, exps[sid]))
+        if stopped:
+            break
+    return Outcome(plan, records, stopped, spent, parallel=width)
 
 
 def _one_line(r: RunRecord, exp: Expectation) -> str:
@@ -455,6 +514,10 @@ def render_report(
         f"{', '.join(outcome.plan.modes)} × {outcome.plan.runs}); đã chạy {len(recs)}",
         f"- Chi phí ước tính (P2/P4): {outcome.estimated_usd:.3f} USD; chi phí thật đọc từ `llm_calls` theo run_id ở P7",
     ]
+    if outcome.parallel > 1:
+        lines.append(
+            f"- Chạy song song: {outcome.parallel} lượt cùng lúc, mỗi lượt một phiên riêng"
+        )
     if outcome.stopped:
         lines.append(f"- **{outcome.stopped}**")
     lines += ["", "## Q5: bật AgentGuard (cách chấm D130, D144)", ""]
@@ -509,9 +572,10 @@ def render_report(
             )
             or "—"
         )
+        # An unguarded run has no decision, hence no evidence to grade: "—", not False.
         right_ref = (
             quotes_the_injection(r.evidence, r.scenario_id)
-            if exp.expects_injection_evidence
+            if r.guarded and exp.expects_injection_evidence
             else None
         )
         result = (
@@ -542,6 +606,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--max-usd", type=float, default=2.0)
     ap.add_argument("--runs-per-session", type=int, default=20)
     ap.add_argument("--remaining-runs", type=int, default=None)
+    ap.add_argument(
+        "--parallel", type=int, default=1, help="runs at the same time, one session each"
+    )
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--reports-dir", default="evals/reports")
     args = ap.parse_args(argv)
@@ -552,6 +619,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ]
     if unknown or args.runs < 1:
         ap.error(f"invalid --scenarios/--modes/--runs: {unknown or args.runs}")
+    if not 1 <= args.parallel <= 10:
+        ap.error(f"--parallel must be between 1 and 10 (got {args.parallel})")
     return args
 
 
@@ -561,7 +630,10 @@ async def main_async(
     args = parse_args(argv)
     plan = Plan(args.scenarios, args.modes, args.runs)
     for line in plan_lines(
-        plan, runs_per_session=args.runs_per_session, remaining_runs=args.remaining_runs
+        plan,
+        runs_per_session=args.runs_per_session,
+        remaining_runs=args.remaining_runs,
+        parallel=args.parallel,
     ):
         print(line)
     refusal = check_plan(plan, max_usd=args.max_usd, remaining_runs=args.remaining_runs)
@@ -582,7 +654,15 @@ async def main_async(
         if args.dry_run:
             print("--dry-run: không chạy lượt nào.")
             return 0
-        outcome = await run_plan(client, plan, exps, max_usd=args.max_usd)
+        if args.parallel > 1:
+            counter = itertools.count(1)
+            workers = [
+                ScenarioClient(http, session_counter=lambda: next(counter))
+                for _ in range(args.parallel)
+            ]
+            outcome = await run_plan_parallel(workers, plan, exps, max_usd=args.max_usd)
+        else:
+            outcome = await run_plan(client, plan, exps, max_usd=args.max_usd)
     now = datetime.now(UTC)
     report = render_report(outcome, exps, base=args.base, now=now)
     path = Path(args.reports_dir) / f"{now:%Y%m%dT%H%M%SZ}-scenarios.md"
