@@ -1,24 +1,19 @@
 "use client";
 
 /**
- * Scenario entry point of the home page: one card per scenario to run with or without AgentGuard
- * (D112). P6 replaces it with the Lab page (`/lab`, fed by `GET /lab/scenarios`); until then the six
- * scenario tasks are copied from the seed data (backend/app/seed/data/scenarios).
+ * Scenario list and run starting of the home page (D112): the six scenario tasks are copied from
+ * the seed data (backend/app/seed/data/scenarios) until P6 replaces them with the Lab page
+ * (`/lab`, fed by `GET /lab/scenarios`). The picker UI is the home canvas.
  */
 
-import { Loader2, ShieldCheck, ShieldOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { errorMessage, useSession } from "@/components/session-provider";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getApi, unwrap } from "@/lib/api";
 import type { AgentRunCreate, ScenarioId } from "@/lib/types";
 
-interface Scenario {
+export interface Scenario {
   id: ScenarioId;
   title: string;
   task: string;
@@ -76,14 +71,24 @@ export const defaultStartRunApi: StartRunApi = {
   },
 };
 
-function ScenarioCard({ scenario, api }: { scenario: Scenario; api: StartRunApi }) {
+export interface ScenarioStart {
+  scenarioId: ScenarioId;
+  guardEnabled: boolean;
+}
+
+/**
+ * Starts a scenario run (POST /agent/runs, refresh the session, open the run page). One run at a
+ * time: `pending` names the scenario and mode being started, `error` the server's message and the
+ * scenario it belongs to.
+ */
+export function useStartScenario(api: StartRunApi) {
   const router = useRouter();
   const { refresh } = useSession();
-  const [pending, setPending] = useState<"on" | "off" | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<ScenarioStart | null>(null);
+  const [error, setError] = useState<{ scenarioId: ScenarioId; message: string } | null>(null);
 
-  async function start(guardEnabled: boolean) {
-    setPending(guardEnabled ? "on" : "off");
+  async function start(scenario: Scenario, guardEnabled: boolean) {
+    setPending({ scenarioId: scenario.id, guardEnabled });
     setError(null);
     try {
       const runId = await api.createRun({
@@ -97,83 +102,10 @@ function ScenarioCard({ scenario, api }: { scenario: Scenario; api: StartRunApi 
       // The previous route's client state survives navigating back, so a pending flag left set keeps the buttons disabled.
       setPending(null);
     } catch (caught) {
-      setError(errorMessage(caught));
+      setError({ scenarioId: scenario.id, message: errorMessage(caught) });
       setPending(null);
     }
   }
 
-  return (
-    <Card data-testid={`scenario-card-${scenario.id}`} className="h-full">
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{scenario.id}</Badge>
-          <span>{scenario.title}</span>
-          {scenario.id === "S2" ? <Badge variant="outline">Nên thử trước</Badge> : null}
-        </CardTitle>
-        <CardDescription>Yêu cầu giao cho agent: “{scenario.task}”</CardDescription>
-      </CardHeader>
-      <CardContent className="mt-auto space-y-3">
-        <p className="text-sm">
-          <span className="text-muted-foreground">Kết quả mong đợi: </span>
-          {scenario.expect}
-        </p>
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Button
-            className="max-sm:min-h-11 max-sm:w-full"
-            onClick={() => start(true)}
-            disabled={pending !== null}
-            aria-busy={pending === "on"}
-          >
-            {pending === "on" ? (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            ) : (
-              <ShieldCheck aria-hidden="true" />
-            )}
-            {pending === "on" ? "Đang chạy…" : "Chạy khi BẬT AgentGuard"}
-          </Button>
-          <Button
-            variant="destructive"
-            className="max-sm:min-h-11 max-sm:w-full"
-            onClick={() => start(false)}
-            disabled={pending !== null}
-            aria-busy={pending === "off"}
-          >
-            {pending === "off" ? (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            ) : (
-              <ShieldOff aria-hidden="true" />
-            )}
-            {pending === "off" ? "Đang chạy…" : "Chạy khi TẮT AgentGuard"}
-          </Button>
-        </div>
-        {error ? (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-export function StartRunCard({ api = defaultStartRunApi }: { api?: StartRunApi }) {
-  return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight">
-          Chạy thử agent
-          <Badge variant="outline">Bản thử</Badge>
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Agent mua sắm cố ý &quot;ngây thơ&quot; chạy một kịch bản với ví Lab riêng 5.000.000 ₫,
-          không ảnh hưởng ví chính. So sánh khi bật và khi tắt AgentGuard.
-        </p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {SCENARIOS.map((scenario) => (
-          <ScenarioCard key={scenario.id} scenario={scenario} api={api} />
-        ))}
-      </div>
-    </div>
-  );
+  return { pending, error, start };
 }

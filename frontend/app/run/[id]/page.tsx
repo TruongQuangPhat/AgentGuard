@@ -15,10 +15,10 @@ export const metadata: Metadata = {
  */
 export default function RunPage({ params }: PageProps<"/run/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-8">
+    <main className="mx-auto w-full max-w-[1100px] flex-1 space-y-8 px-4 py-8 sm:px-8 sm:py-10">
       <PageHeader
         title="Lượt chạy agent"
-        description="Theo dõi agent mua hàng và quyết định của AgentGuard"
+        description="Agent đi mua hàng, AgentGuard kiểm tra trước khi trả tiền."
       />
       <Suspense fallback={<Skeleton className="h-28 w-full" />}>
         {params.then(({ id }) => (

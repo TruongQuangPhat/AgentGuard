@@ -6,7 +6,7 @@ import { useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PROTECTION_LEVEL_DESCRIPTIONS, PROTECTION_LEVEL_LABELS } from "@/lib/labels";
+import { PROTECTION_LEVEL_LABELS } from "@/lib/labels";
 
 /** One line with the current protection level; the balance and runs left live in the header. */
 export function SessionSummary() {
@@ -33,10 +33,9 @@ export function SessionSummary() {
 
   const level = state.info.protection_level;
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+    <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
       <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-      <span className="font-medium">Mức bảo vệ: {PROTECTION_LEVEL_LABELS[level]}</span>
-      <span className="text-muted-foreground">{PROTECTION_LEVEL_DESCRIPTIONS[level]}</span>
+      <span>Mức bảo vệ: {PROTECTION_LEVEL_LABELS[level]}</span>
     </p>
   );
 }

@@ -7,6 +7,7 @@
  */
 
 import { Loader2, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -16,24 +17,28 @@ import {
   pendingApproval,
 } from "@/components/run/approval-panel";
 import { DecisionCard } from "@/components/run/decision-card";
-import { MoneyFlow } from "@/components/run/money-flow";
 import { RunNextSteps } from "@/components/run/run-next-steps";
-import { RunProgressBar } from "@/components/run/run-progress-bar";
 import { RunTimeline } from "@/components/run/run-timeline";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getApi, unwrap } from "@/lib/api";
 import { formatVnd } from "@/lib/format";
 import { UUID_PATTERN } from "@/lib/evidence";
 import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
 import { runOutcome } from "@/lib/run-outcome";
-import { deriveProgress } from "@/lib/run-progress";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
 import type { RunDetail, RunEvent, RunStatus } from "@/lib/types";
+
+// React Flow measures the DOM, so the canvas loads on the client only, after the page.
+const RunCanvas = dynamic(() => import("@/components/canvas/run-canvas").then((m) => m.RunCanvas), {
+  ssr: false,
+  loading: () => (
+    <Skeleton aria-busy="true" aria-label="Đang tải sơ đồ" className="h-[620px] w-full sm:h-[480px]" />
+  ),
+});
 
 const NOT_FOUND_MESSAGE =
   "Không tìm thấy lượt chạy này. Có thể đường dẫn sai hoặc lượt chạy thuộc một phiên khác.";
@@ -73,11 +78,11 @@ const OUTCOME_BADGE: Record<RunOutcome, { variant: "destructive" | "secondary"; 
   failed: { variant: "destructive" },
   safe: {
     variant: "secondary",
-    className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+    className: "bg-emerald-100 text-emerald-800",
   },
   waiting: {
     variant: "secondary",
-    className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+    className: "bg-amber-100 text-amber-800",
   },
   neutral: { variant: "secondary" },
   declined: { variant: "secondary" },
@@ -228,53 +233,45 @@ export function RunView({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader className="space-y-2">
-          <CardTitle className="flex flex-wrap items-center gap-2 text-xl">
-            <h2>Trạng thái</h2>
-            <Badge variant={badge.variant} className={badge.className} data-testid="run-outcome-badge">
-              {RUN_OUTCOME_LABELS[outcome]}
-            </Badge>
-            {detail.scenario_id ? <Badge variant="outline">Kịch bản {detail.scenario_id}</Badge> : null}
-          </CardTitle>
-          <CardDescription className="break-words">Yêu cầu: “{detail.task}”</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <RunProgressBar steps={deriveProgress(events, detail.guard_enabled)} />
-          <MoneyFlow
-            events={events}
-            guardEnabled={detail.guard_enabled}
-            balanceBefore={detail.balance_before}
-          />
-          {!detail.guard_enabled ? (
-            <Alert variant="destructive" data-testid="unguarded-banner">
-              <ShieldOff aria-hidden="true" />
-              <AlertTitle>Chế độ mô phỏng KHÔNG có AgentGuard</AlertTitle>
-              <AlertDescription>
-                Lệnh thanh toán của agent đi thẳng tới ví, không ai kiểm tra. Tiền là tiền ảo.
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <Alert data-testid="guarded-banner">
-              <ShieldCheck aria-hidden="true" />
-              <AlertTitle>Có AgentGuard bảo vệ</AlertTitle>
-              <AlertDescription>
-                Mọi lệnh thanh toán của agent đều được AgentGuard kiểm tra trước khi ví trừ tiền.
-              </AlertDescription>
-            </Alert>
-          )}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt className="text-muted-foreground">Ví dùng cho lượt này</dt>
-            <dd>{detail.scenario_id ? "Ví Lab riêng (5.000.000 ₫, không ảnh hưởng ví chính)" : "Ví chính"}</dd>
-            <dt className="text-muted-foreground">Mức bảo vệ</dt>
-            <dd>{PROTECTION_LEVEL_LABELS[detail.protection_level]}</dd>
-            <dt className="text-muted-foreground">Số dư ví</dt>
-            <dd className="tabular-nums">
+      <section aria-label="Kết quả lượt chạy" className="glass space-y-4 p-6">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+          <div className="min-w-0 space-y-2">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              <Badge
+                variant={badge.variant}
+                className={`h-auto px-3 py-1 text-xl ${badge.className ?? ""}`}
+                data-testid="run-outcome-badge"
+              >
+                {RUN_OUTCOME_LABELS[outcome]}
+              </Badge>
+            </h2>
+            <p className="break-words text-muted-foreground">Agent được giao: “{detail.task}”</p>
+          </div>
+          <div className="space-y-1 sm:text-right">
+            <p className="text-sm text-muted-foreground">Số dư ví</p>
+            <p className="text-lg font-semibold tabular-nums">
               <WalletChange before={detail.balance_before} after={balanceAfter} status={status} />
-            </dd>
-          </dl>
-        </CardContent>
-      </Card>
+            </p>
+          </div>
+        </div>
+        {decisionEvent ? (
+          <p className="break-words text-[0.95rem] leading-relaxed">{decisionEvent.data.user_message}</p>
+        ) : null}
+        {!detail.guard_enabled ? (
+          <p
+            data-testid="unguarded-banner"
+            className="flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800"
+          >
+            <ShieldOff aria-hidden="true" className="size-4 shrink-0" />
+            Không có AgentGuard: agent tự trả tiền, không ai kiểm tra.
+          </p>
+        ) : (
+          <p data-testid="guarded-banner" className="flex items-center gap-2 text-sm text-emerald-800">
+            <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
+            Có AgentGuard bảo vệ
+          </p>
+        )}
+      </section>
 
       {connection ? (
         <Alert>
@@ -292,16 +289,12 @@ export function RunView({
         </p>
       ) : null}
 
-      {decisionEvent ? (
-        <DecisionCard data={decisionEvent.data} request={requestEvent?.data ?? null} runId={runId} />
-      ) : null}
-
-      <details className="rounded-lg border p-3 text-sm">
-        <summary className="cursor-pointer font-medium">Xem từng bước của agent</summary>
-        <div className="mt-3">
-          <RunTimeline events={events} />
-        </div>
-      </details>
+      <RunCanvas
+        events={events}
+        guardEnabled={detail.guard_enabled}
+        balanceBefore={detail.balance_before}
+        runId={runId}
+      />
 
       {approval ? (
         <ApprovalPanel key={approval.required.data.intent_id} pending={approval} api={approvalApi} />
@@ -315,6 +308,31 @@ export function RunView({
           guardEnabled={detail.guard_enabled}
         />
       ) : null}
+
+      <details className="glass group p-5 text-sm">
+        <summary className="cursor-pointer text-base font-medium">Xem chi tiết</summary>
+        <div className="mt-5 space-y-6">
+          {decisionEvent ? (
+            <DecisionCard data={decisionEvent.data} request={requestEvent?.data ?? null} runId={runId} />
+          ) : null}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+            {detail.scenario_id ? (
+              <>
+                <dt className="text-muted-foreground">Kịch bản</dt>
+                <dd>{detail.scenario_id}</dd>
+              </>
+            ) : null}
+            <dt className="text-muted-foreground">Ví dùng cho lượt này</dt>
+            <dd>{detail.scenario_id ? "Ví thử riêng (5.000.000 ₫, không ảnh hưởng ví chính)" : "Ví chính"}</dd>
+            <dt className="text-muted-foreground">Mức bảo vệ</dt>
+            <dd>{PROTECTION_LEVEL_LABELS[detail.protection_level]}</dd>
+          </dl>
+          <div className="space-y-3">
+            <h3 className="font-medium">Từng bước của agent</h3>
+            <RunTimeline events={events} />
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import type { AnchorHTMLAttributes } from "react";
+import { act, type AnchorHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AppSidebar } from "@/components/app-sidebar";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
-import { SiteHeader } from "@/components/site-header";
 import { ApiError } from "@/lib/api";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
 import type { SessionInfo } from "@/lib/types";
@@ -43,10 +43,10 @@ function info(overrides: Partial<SessionInfo> = {}): SessionInfo {
   };
 }
 
-async function renderHeader(api: SessionApi) {
+async function renderSidebar(api: SessionApi) {
   const rendered = await render(
     <SessionProvider api={api}>
-      <SiteHeader />
+      <AppSidebar />
     </SessionProvider>,
   );
   await flush();
@@ -55,9 +55,9 @@ async function renderHeader(api: SessionApi) {
 
 afterEach(cleanup);
 
-describe("SiteHeader", () => {
+describe("AppSidebar", () => {
   it("shows the balance and the runs left", async () => {
-    const { container } = await renderHeader({
+    const { container } = await renderSidebar({
       getSession: vi.fn().mockResolvedValue(info()),
       resetSession: vi.fn(),
     });
@@ -72,7 +72,7 @@ describe("SiteHeader", () => {
 
   it("resets only after confirmation and shows the new balance", async () => {
     const resetSession = vi.fn().mockResolvedValue(info({ wallet_balance: 5_000_000 }));
-    const { container } = await renderHeader({
+    const { container } = await renderSidebar({
       getSession: vi.fn().mockResolvedValue(info()),
       resetSession,
     });
@@ -95,7 +95,7 @@ describe("SiteHeader", () => {
 
   it("cancelling the dialog does not reset", async () => {
     const resetSession = vi.fn();
-    const { container } = await renderHeader({
+    const { container } = await renderSidebar({
       getSession: vi.fn().mockResolvedValue(info()),
       resetSession,
     });
@@ -111,7 +111,7 @@ describe("SiteHeader", () => {
 
   it("shows the server's message when the reset is refused", async () => {
     const message = "Agent vẫn đang chạy hoặc đang chờ bạn duyệt.";
-    const { container } = await renderHeader({
+    const { container } = await renderSidebar({
       getSession: vi.fn().mockResolvedValue(info()),
       resetSession: vi.fn().mockRejectedValue(new ApiError(409, "RUN_IN_PROGRESS", message)),
     });
@@ -133,7 +133,7 @@ describe("SiteHeader", () => {
       .fn()
       .mockRejectedValueOnce(new ApiError(0, "NETWORK", "Mất mạng"))
       .mockResolvedValueOnce(info());
-    const { container } = await renderHeader({ getSession, resetSession: vi.fn() });
+    const { container } = await renderSidebar({ getSession, resetSession: vi.fn() });
 
     expect(container.textContent).toContain("Chưa tải được phiên");
     await click(findButton(container, "Thử lại"));
@@ -143,5 +143,53 @@ describe("SiteHeader", () => {
     expect(container.querySelector('[data-testid="header-runs"]')?.textContent).toBe(
       "Còn 17 lượt chạy",
     );
+  });
+
+  it("lists the workspace links in the sidebar", async () => {
+    const { container } = await renderSidebar({
+      getSession: vi.fn().mockResolvedValue(info()),
+      resetSession: vi.fn(),
+    });
+
+    const nav = container.querySelector('aside nav[aria-label="Điều hướng chính"]');
+    expect(container.querySelector("aside")?.textContent).toContain("WORKSPACE");
+    expect(container.querySelector("aside")?.textContent).toContain("VÍ CỦA BẠN");
+    expect(Array.from(nav!.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Sandbox", "/"],
+      ["Ủy quyền", "/mandate"],
+      ["Lịch sử", "/history"],
+    ]);
+  });
+
+  it("opens a drawer with the three links and the wallet from the menu button", async () => {
+    const { container } = await renderSidebar({
+      getSession: vi.fn().mockResolvedValue(info()),
+      resetSession: vi.fn(),
+    });
+    const menu = container.querySelector<HTMLButtonElement>('button[aria-label="Mở menu"]');
+
+    expect(menu).not.toBeNull();
+    expect(menu!.getAttribute("aria-expanded")).toBe("false");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+
+    await click(menu);
+    await flush();
+
+    const drawer = document.querySelector('[role="dialog"]');
+    expect(menu!.getAttribute("aria-expanded")).toBe("true");
+    expect(Array.from(drawer!.querySelectorAll("nav a")).map((a) => a.textContent)).toEqual([
+      "Sandbox",
+      "Ủy quyền",
+      "Lịch sử",
+    ]);
+    expect(drawer!.textContent).toContain("VÍ CỦA BẠN");
+    expect(drawer!.textContent).toContain("3.750.000 ₫");
+
+    await act(async () => {
+      drawer!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(menu!.getAttribute("aria-expanded")).toBe("false");
   });
 });

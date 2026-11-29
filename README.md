@@ -80,6 +80,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 | [Lucide](https://github.com/lucide-icons/lucide) | ISC | Icons |
 | [openapi-typescript](https://github.com/openapi-ts/openapi-typescript) | MIT | Types generated from `contracts/openapi.json` (dev) |
 | [openapi-fetch](https://github.com/openapi-ts/openapi-typescript) | MIT | Typed API client |
+| [React Flow](https://github.com/xyflow/xyflow) (`@xyflow/react` 12.12.1) | MIT | Run and scenario canvases |
 | [Vitest](https://github.com/vitest-dev/vitest) | MIT | Frontend unit tests (dev) |
 | [jsdom](https://github.com/jsdom/jsdom) | MIT | DOM for frontend component tests (dev) |
 | [ESLint](https://github.com/eslint/eslint) | MIT | Frontend linter (dev) |
