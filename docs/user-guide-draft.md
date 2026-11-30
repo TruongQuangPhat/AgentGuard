@@ -22,7 +22,7 @@
 
 ## Mức bảo vệ và nút "Phiên"
 
-Nút trên đầu trang luôn hiện mức bảo vệ hiện tại (**Thoải mái / Cân bằng / Nghiêm ngặt**). Bấm vào để đổi mức, sao chép khóa `session_key`, mở Swagger, hoặc **Đặt lại phiên…** (ví về 5.000.000 ₫, ủy quyền về mặc định; lượt chạy đã dùng không được trả lại). Mức bảo vệ áp dụng cho việc bạn tự giao và Thử phá; kịch bản ở Phòng thử nghiệm luôn dùng mức Cân bằng.
+Nút "Phiên" trong khối Ví ở thanh bên (trên điện thoại: cạnh số dư ở thanh trên cùng) luôn hiện mức bảo vệ hiện tại (**Thoải mái / Cân bằng / Nghiêm ngặt**). Bấm vào để đổi mức, sao chép khóa `session_key`, mở Swagger, hoặc **Đặt lại phiên…** (ví về 5.000.000 ₫, ủy quyền về mặc định; lượt chạy đã dùng không được trả lại). Mức bảo vệ áp dụng cho việc bạn tự giao và Thử phá; kịch bản ở Phòng thử nghiệm luôn dùng mức Cân bằng.
 
 **Gọi API:** trong nút "Phiên", bấm **Sao chép session_key**, rồi **Mở Swagger API (tab mới)**, bấm "Authorize" và dán khóa; trong Swagger, mở `POST /v1/payment-intents`, bấm "Try it out" để gửi thử.
 
@@ -48,7 +48,7 @@ Nút trên đầu trang luôn hiện mức bảo vệ hiện tại (**Thoải m�
 **Kiểm riêng trên điện thoại**
 - [ ] Sau khi đang ở trang Thử phá hoặc Lịch sử, nhờ người thử **quay về trang chủ** mà không gợi ý. Trên điện thoại thanh điều hướng ẩn link "Trang chủ", cách duy nhất là bấm logo "AgentGuard" (vùng bấm nhỏ). Ghi: tìm được không, mất bao lâu, đã thử bấm gì.
 - [ ] Thanh điều hướng cuộn ngang: người thử có thấy và mở được **Thử phá**, **Ủy quyền**, **Lịch sử** không.
-- [ ] Nút "Phiên" (tên mức bảo vệ trên đầu trang): người thử có tự tìm ra cách đổi mức bảo vệ không.
+- [ ] Nút "Phiên" (tên mức bảo vệ trong khối Ví ở thanh bên): người thử có tự tìm ra cách đổi mức bảo vệ không.
 
 **Sau buổi thử**
 - [ ] Hỏi: điều gì khó hiểu nhất, điều gì ấn tượng nhất.

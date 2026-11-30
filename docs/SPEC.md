@@ -745,7 +745,7 @@ Thứ tự ưu tiên:
 ## 14. Frontend (Next.js, tiếng Việt)
 
 Các trang:
-- `/` — Giới thiệu ngắn (vấn đề, giải pháp), nút "Vào Phòng thử nghiệm", số dư ví, mức bảo vệ.
+- `/` — Sandbox: danh sách kịch bản S1–S6 và ô "Tự giao việc", sơ đồ đường đi dự kiến, công tắc AgentGuard, nút chạy; số dư ví, mức bảo vệ và lối vào `/lab`, `/playground` ở thanh bên (D164).
 - `/lab` — Phòng thử nghiệm: thẻ 6 kịch bản, mỗi thẻ có 2 nút chạy (tắt/bật guard); ghi rõ mỗi lượt dùng ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví chính.
 - `/run/[id]` — Theo dõi agent theo thời gian thực: dòng thời gian các bước; thẻ quyết định AgentGuard (màu: xanh ALLOW, vàng ASK, đỏ BLOCK) với lý do, vi phạm luật, bằng chứng chèn lệnh được tô đậm; hộp duyệt khi ASK; số dư ví trước/sau (từ `balance_before`/`balance_after`).
 - `/mandate` — Ô gõ lời tự nhiên → bản nháp hiện trên form, trường không rõ tô đỏ → nút "Xác nhận ủy quyền". Hiển thị ủy quyền đang hiệu lực.

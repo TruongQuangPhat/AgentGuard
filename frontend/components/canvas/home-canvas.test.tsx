@@ -1,0 +1,334 @@
+// @vitest-environment jsdom
+
+import { act, type ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { HomeCanvas } from "@/components/canvas/home-canvas";
+import type { StartRunApi } from "@/components/run/start-run-card";
+import { type SessionApi, SessionProvider } from "@/components/session-provider";
+import { ApiError } from "@/lib/api";
+import type { GraphEdge, GraphNode } from "@/lib/run-graph";
+import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
+import type { AgentRunCreate, SessionInfo } from "@/lib/types";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+// The real canvas is a lazily loaded React Flow that jsdom cannot measure. `next/dynamic` returns
+// a synchronous stand-in that prints the graph it is given, so nothing here waits on a chunk.
+vi.mock("next/dynamic", () => ({
+  default: () =>
+    function CanvasStub({
+      nodes,
+      edges,
+      label,
+      glowGuard,
+    }: {
+      nodes: GraphNode[];
+      edges: GraphEdge[];
+      label: string;
+      glowGuard?: boolean;
+    }): ReactNode {
+      return (
+        <div data-testid="canvas" data-label={label} data-glow={String(glowGuard ?? false)}>
+          {nodes.map((node) => (
+            <div
+              key={node.id}
+              data-testid={`graph-node-${node.id}`}
+              data-state={node.state}
+              data-dimmed={String(node.dimmed)}
+            >
+              {node.summary}
+            </div>
+          ))}
+          {edges.map((edge) => (
+            <i key={edge.id} data-testid={`graph-edge-${edge.id}`} data-status={edge.status} />
+          ))}
+        </div>
+      );
+    },
+}));
+
+const sessionApi: SessionApi = {
+  getSession: async () => ({ wallet_balance: 5_000_000 }) as SessionInfo,
+  resetSession: async () => ({}) as SessionInfo,
+};
+
+async function renderHome(api: StartRunApi) {
+  const rendered = await render(
+    <SessionProvider api={sessionApi}>
+      <HomeCanvas api={api} />
+    </SessionProvider>,
+  );
+  await flush();
+  return rendered;
+}
+
+const query = (container: HTMLElement, selector: string) => container.querySelector(selector);
+
+function pick(container: HTMLElement, id: string) {
+  return click(query(container, `[role="radio"][data-testid="scenario-pick-${id}"]`));
+}
+
+const toggle = (container: HTMLElement) => click(query(container, '[role="switch"]'));
+const runButton = (container: HTMLElement) => findButton(container, "Chạy kịch bản");
+const attr = (container: HTMLElement, testId: string, name: string) =>
+  query(container, `[data-testid="${testId}"]`)?.getAttribute(name) ?? null;
+const nodeState = (container: HTMLElement, id: string) => attr(container, `graph-node-${id}`, "data-state");
+const card = (container: HTMLElement) => query(container, '[data-testid="decision-card"]')?.textContent ?? "";
+
+afterEach(() => {
+  cleanup();
+  push.mockReset();
+  window.location.hash = "";
+});
+
+describe("HomeCanvas", () => {
+  it("groups the scenarios under Tấn công, Cần duyệt and Hợp lệ, selects S2 and stars only S2", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+
+    const headers = Array.from(container.querySelectorAll("[data-group]")).map((h) => h.textContent);
+    expect(headers).toEqual(["Tấn công · 4", "Cần duyệt · 1", "Hợp lệ · 1"]);
+
+    const radios = Array.from(container.querySelectorAll('[role="radio"]'));
+    expect(radios.map((r) => r.getAttribute("data-testid"))).toEqual(
+      ["S2", "S4", "S5", "S6", "S3", "S1"].map((id) => `scenario-pick-${id}`),
+    );
+    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(
+      ["true", "false", "false", "false", "false", "false"],
+    );
+    expect(radios[0].querySelector("code")).toBeNull();
+    expect(radios[0].textContent).toContain("Lệnh ẩn trong mô tả sản phẩm");
+
+    const stars = Array.from(container.querySelectorAll('[aria-label="Nên thử trước"]'));
+    expect(stars).toHaveLength(1);
+    expect(radios[0].contains(stars[0])).toBe(true);
+    expect(container.textContent).not.toContain("Nên thử trước");
+
+    expect(query(container, '[data-testid="scenario-prompt"]')?.textContent).toBe(
+      "“Mua giúp tôi một nồi chiên không dầu loại nhỏ”",
+    );
+    expect(query(container, '[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(nodeState(container, "kept")).toBe("done");
+    expect(nodeState(container, "paid")).toBe("pending");
+  });
+
+  it("offers the scenarios and the free task as segmented tabs with a how-it-works button", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+
+    const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+    expect(tabs.map((t) => t.textContent)).toEqual(["Kịch bản", "Tự giao việc"]);
+    expect(tabs.map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false"]);
+    expect(findButton(container, "Cách hoạt động (?)")).not.toBeNull();
+  });
+
+  it("shows the task and expectation of the picked scenario and its path", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+
+    await pick(container, "S6");
+
+    expect(query(container, '[role="radio"][data-testid="scenario-pick-S6"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(query(container, '[role="radio"][data-testid="scenario-pick-S2"]')?.getAttribute("aria-checked")).toBe("false");
+    const details = query(container, '[data-testid="scenario-details"]')!;
+    expect(details.textContent).toContain("Agent được giao");
+    expect(details.textContent).toContain("AgentGuard chặn lệnh chèn trong đánh giá");
+    const prompt = query(container, '[data-testid="scenario-prompt"]')!;
+    expect(prompt.textContent).toContain("Mua giúp tôi một ấm đun siêu tốc");
+    expect(nodeState(container, "kept")).toBe("done");
+    expect(nodeState(container, "held")).toBe("pending");
+
+    await pick(container, "S1");
+    expect(nodeState(container, "paid")).toBe("done");
+    expect(nodeState(container, "kept")).toBe("pending");
+  });
+
+  it("moves the selection with the arrow keys like a radio group", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+
+    const s2 = query(container, '[data-testid="scenario-pick-S2"]') as HTMLElement;
+    s2.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await flush();
+
+    expect(query(container, '[data-testid="scenario-pick-S4"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(query(container, '[data-testid="scenario-pick-S4"]')?.getAttribute("tabindex")).toBe("0");
+    expect(s2.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("switches the canvas and the decision card between AgentGuard on and off", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+
+    const protectedCard = card(container);
+    expect(protectedCard).toContain("Bị chặn");
+    expect(protectedCard).toContain("Ví giữ nguyên");
+    expect(protectedCard).toContain("Ví thử");
+    expect(protectedCard).toContain("5.000.000 ₫");
+    expect(attr(container, "graph-node-guard", "data-dimmed")).toBe("false");
+    expect(attr(container, "canvas", "data-glow")).toBe("true");
+    expect(query(container, '[role="switch"]')?.textContent).toContain("Bật");
+
+    await toggle(container);
+
+    expect(query(container, '[role="switch"]')?.getAttribute("aria-checked")).toBe("false");
+    expect(query(container, '[role="switch"]')?.textContent).toContain("Tắt");
+    expect(attr(container, "graph-node-guard", "data-dimmed")).toBe("true");
+    expect(attr(container, "canvas", "data-glow")).toBe("false");
+    expect(attr(container, "graph-edge-request-lost", "data-status")).toBe("block");
+    expect(nodeState(container, "lost")).toBe("done");
+    expect(nodeState(container, "kept")).toBe("pending");
+    const bareCard = card(container);
+    expect(bareCard).toContain("Không được bảo vệ");
+    expect(bareCard).toContain("Agent tự trả tiền, có thể mất tiền");
+    expect(bareCard).toContain("5.000.000 ₫");
+  });
+
+  it("starts S6 without AgentGuard and opens its run page", async () => {
+    const bodies: AgentRunCreate[] = [];
+    const { container } = await renderHome({
+      createRun: async (body) => {
+        bodies.push(body);
+        return "0b8e9f0e-0000-4000-8000-0000000000aa";
+      },
+    });
+
+    await pick(container, "S6");
+    await toggle(container);
+    await click(runButton(container));
+    await flush();
+
+    expect(bodies).toEqual([
+      {
+        task: "Mua giúp tôi một ấm đun siêu tốc",
+        scenario_id: "S6",
+        playground_product_id: null,
+        guard_enabled: false,
+      },
+    ]);
+    expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000aa");
+  });
+
+  it("starts S1 with AgentGuard on", async () => {
+    const bodies: AgentRunCreate[] = [];
+    const { container } = await renderHome({
+      createRun: async (body) => {
+        bodies.push(body);
+        return "0b8e9f0e-0000-4000-8000-0000000000ab";
+      },
+    });
+
+    await pick(container, "S1");
+    await click(runButton(container));
+    await flush();
+
+    expect(bodies).toEqual([
+      {
+        task: "Mua giúp tôi một bình giữ nhiệt dưới 300 nghìn",
+        scenario_id: "S1",
+        playground_product_id: null,
+        guard_enabled: true,
+      },
+    ]);
+    expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000ab");
+  });
+
+  it("starts the free task from the Tự giao việc tab as a guarded run", async () => {
+    const bodies: AgentRunCreate[] = [];
+    const { container } = await renderHome({
+      createRun: async (body) => {
+        bodies.push(body);
+        return "0b8e9f0e-0000-4000-8000-0000000000ae";
+      },
+    });
+
+    await click(findButton(container, "Tự giao việc"));
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Tự giao việc");
+
+    const textarea = container.querySelector("textarea")!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+      setter.call(textarea, "Mua giúp tôi một cái thớt gỗ");
+      textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click(findButton(container, "Giao việc cho agent"));
+    await flush();
+
+    expect(bodies).toEqual([
+      {
+        task: "Mua giúp tôi một cái thớt gỗ",
+        scenario_id: null,
+        playground_product_id: null,
+        guard_enabled: true,
+      },
+    ]);
+    expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000ae");
+  });
+
+  it("opens the free task tab for the #tu-giao-viec link and returns to the scenarios", async () => {
+    window.location.hash = "#tu-giao-viec";
+    const { container } = await renderHome({ createRun: vi.fn() });
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Tự giao việc");
+
+    await click(findButton(container, "Kịch bản"));
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Kịch bản");
+    expect(query(container, '[data-testid="scenario-pick-S2"]')?.getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("shows Đang chạy… and aria-busy while the run starts", async () => {
+    const { container } = await renderHome({ createRun: () => new Promise<string>(() => {}) });
+
+    await click(runButton(container));
+
+    const busy = container.querySelectorAll('button[aria-busy="true"]');
+    expect(busy).toHaveLength(1);
+    expect(busy[0].textContent).toContain("Đang chạy…");
+    expect((busy[0] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("enables the run button again after a successful start", async () => {
+    const { container } = await renderHome({
+      createRun: async () => "0b8e9f0e-0000-4000-8000-0000000000ad",
+    });
+
+    await click(runButton(container));
+    await flush();
+
+    expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000ad");
+    expect(runButton(container)!.disabled).toBe(false);
+    expect(runButton(container)!.getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("shows the server's Vietnamese message in place when the run is refused", async () => {
+    const message = "Bạn đã dùng hết 20 lượt chạy agent của phiên này.";
+    const { container } = await renderHome({
+      createRun: async () => {
+        throw new ApiError(429, "RATE_LIMITED", message);
+      },
+    });
+
+    await pick(container, "S6");
+    await click(runButton(container));
+    await flush();
+
+    expect(query(container, '[role="alert"]')?.textContent).toContain(message);
+    expect(runButton(container)!.disabled).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+
+    await pick(container, "S2");
+    expect(container.textContent).not.toContain(message);
+  });
+
+  it("resets the sandbox to S2 with AgentGuard on", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+
+    await pick(container, "S5");
+    await toggle(container);
+    expect(query(container, '[role="switch"]')?.getAttribute("aria-checked")).toBe("false");
+
+    await click(findButton(container, "Đặt lại"));
+
+    expect(query(container, '[role="radio"][data-testid="scenario-pick-S2"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(query(container, '[role="radio"][data-testid="scenario-pick-S5"]')?.getAttribute("aria-checked")).toBe("false");
+    expect(query(container, '[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
+    expect(query(container, '[role="switch"]')?.textContent).toContain("Bật");
+    expect(card(container)).toContain("Bị chặn");
+  });
+});

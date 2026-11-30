@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ApiError } from "@/lib/api";
+import { groupByDay } from "@/lib/day-groups";
 import type { PaymentIntentSummary } from "@/lib/types";
 
 type TabId = "pending" | "all";
@@ -92,11 +93,8 @@ function EmptyState({ tab }: { tab: TabId }) {
     return (
       <div className="space-y-2 rounded-lg border border-dashed p-6 text-center" data-testid="empty-state">
         <p className="font-medium">Không có khoản nào chờ bạn duyệt.</p>
-        <Link
-          href="/lab"
-          className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline sm:min-h-0"
-        >
-          Chạy thử kịch bản S3 để xem AgentGuard hỏi lại
+        <Link href="/#kich-ban" className="text-primary underline-offset-4 hover:underline">
+          Chạy thử kịch bản “Mua hàng hợp lệ nhưng vượt ngưỡng hỏi”
         </Link>
       </div>
     );
@@ -211,25 +209,46 @@ export function HistoryView({
     body = <EmptyState tab={tab} />;
   } else {
     body = (
-      <ul className="space-y-3">
-        {state.items.map((item) => (
-          <IntentItem
-            key={item.intent_id}
-            item={item}
-            now={tick}
-            busy={busyId === item.intent_id}
-            onResolve={resolve}
-          />
+      <div className="space-y-10 pt-4">
+        {groupByDay(state.items, tick).map((group) => (
+          <section
+            key={group.key}
+            aria-label={`${group.label}, ${group.day} ${group.monthYear}`}
+            className="grid gap-4 sm:grid-cols-[8rem_1fr] sm:gap-8"
+            data-testid="day-group"
+          >
+            <header className="flex items-baseline gap-3 sm:flex-col sm:items-start sm:gap-0.5">
+              <span className="text-4xl font-semibold leading-none tabular-nums sm:text-5xl">
+                {group.day}
+              </span>
+              <div className="text-sm">
+                <p className="font-medium text-foreground">{group.label}</p>
+                <p className="text-muted-foreground">{group.monthYear}</p>
+                <p className="text-muted-foreground">{group.countLabel}</p>
+              </div>
+            </header>
+            <ul className="min-w-0 space-y-3">
+              {group.items.map((item) => (
+                <IntentItem
+                  key={item.intent_id}
+                  item={item}
+                  now={tick}
+                  busy={busyId === item.intent_id}
+                  onResolve={resolve}
+                />
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="Lịch sử quyết định"
-        description="Các lệnh thanh toán agent đã gửi và quyết định của AgentGuard"
+        description="Mọi khoản agent muốn trả và AgentGuard đã quyết định ra sao."
         action={
           <Button variant="outline" size="sm" className="max-sm:min-h-11" onClick={retry}>
             <RefreshCw aria-hidden="true" />
@@ -247,7 +266,7 @@ export function HistoryView({
       ) : null}
       {issued ? <TokenBlock issued={issued} /> : null}
       <Tabs value={tab} onValueChange={(value) => changeTab(value as TabId)}>
-        <TabsList className="w-full max-sm:group-data-horizontal/tabs:h-auto">
+        <TabsList className="w-full max-w-sm max-sm:group-data-horizontal/tabs:h-auto">
           <TabsTrigger value="pending" className="max-sm:min-h-11">
             Chờ duyệt
           </TabsTrigger>

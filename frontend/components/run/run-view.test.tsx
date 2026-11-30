@@ -158,7 +158,7 @@ describe("RunView", () => {
     const { api } = fakeApi(detail([started]));
     const { container } = await renderRun(api);
     const banner = container.querySelector('[data-testid="unguarded-banner"]');
-    expect(banner?.textContent).toContain("Chế độ mô phỏng KHÔNG có AgentGuard");
+    expect(banner?.textContent).toContain("Không có AgentGuard");
   });
 
   it("renders agent and shop text as plain text", async () => {

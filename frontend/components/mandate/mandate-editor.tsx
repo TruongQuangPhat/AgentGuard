@@ -263,8 +263,8 @@ export function MandateEditor({
         <CardTitle>{initial ? `Sửa ${focusField ? MANDATE_FIELD_LABELS[focusField] : "ủy quyền"}` : "Tạo ủy quyền mới"}</CardTitle>
         <CardDescription>
           {initial
-            ? "Chỉnh giá trị rồi xác nhận. Ủy quyền cũ sẽ được thay bằng ủy quyền này."
-            : "Viết một câu bình thường, AgentGuard sẽ tách thành các giới hạn để bạn kiểm tra trước khi xác nhận."}
+            ? "Kiểm tra lại rồi xác nhận."
+            : "Viết một câu, AgentGuard tách thành các giới hạn."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">

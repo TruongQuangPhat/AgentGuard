@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Geist_Mono } from "next/font/google";
 
+import { AppSidebar } from "@/components/app-sidebar";
 import { SessionProvider } from "@/components/session-provider";
-import { SiteHeader } from "@/components/site-header";
 
 import "./globals.css";
 
@@ -26,10 +26,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${sans.variable} ${mono.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+      <body className="flex min-h-full flex-col text-foreground lg:flex-row">
         <SessionProvider>
-          <SiteHeader />
-          {children}
+          <AppSidebar />
+          <div className="flex min-w-0 flex-1 flex-col">{children}</div>
         </SessionProvider>
       </body>
     </html>

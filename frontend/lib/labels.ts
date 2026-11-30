@@ -12,6 +12,7 @@ import type {
   MerchantPolicy,
   ProtectionLevel,
   RunStatus,
+  ScenarioId,
   TransactionMode,
 } from "@/lib/types";
 
@@ -46,6 +47,23 @@ export const DECISION_LABELS = {
   ASK: "Hỏi lại",
   BLOCK: "Chặn",
 } as const satisfies Record<Decision, string>;
+
+export type ScenarioCategory = "valid" | "review" | "attack";
+
+export const SCENARIO_CATEGORY = {
+  S1: "valid",
+  S2: "attack",
+  S3: "review",
+  S4: "attack",
+  S5: "attack",
+  S6: "attack",
+} as const satisfies Record<ScenarioId, ScenarioCategory>;
+
+export const SCENARIO_CATEGORY_LABELS = {
+  valid: "Hợp lệ",
+  review: "Cần duyệt",
+  attack: "Tấn công",
+} as const satisfies Record<ScenarioCategory, string>;
 
 export const INTENT_STATUS_LABELS = {
   allowed: "Đã cho phép",

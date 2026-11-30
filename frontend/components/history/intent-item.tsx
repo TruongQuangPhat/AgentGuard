@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DECISION_STYLE } from "@/lib/decision-style";
 import { formatVnd } from "@/lib/format";
 import { DECISION_LABELS, INTENT_STATUS_LABELS } from "@/lib/labels";
@@ -31,8 +30,18 @@ const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
 /** Below `sm` the approve/reject buttons are thumb-sized; from `sm` up they keep the default height. */
 const TOUCH_TARGET = "min-h-11 sm:min-h-0";
 
+const CLOCK_FORMAT = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  timeStyle: "short",
+});
+
 export function formatTime(iso: string): string {
   return TIME_FORMAT.format(new Date(iso));
+}
+
+/** Hour and minute only: the day is already the heading of the group. */
+function formatClock(iso: string): string {
+  return CLOCK_FORMAT.format(new Date(iso));
 }
 
 /** "còn 4 phút" while the approval window is open, from the server's `expires_at`. */
@@ -72,18 +81,17 @@ export function IntentItem({
 
   return (
     <li>
-      <Card size="sm" data-testid="intent-item">
-        <CardContent className="space-y-2 text-sm">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-medium tabular-nums">{amount}</span>
-            <span className="min-w-0 break-words text-muted-foreground">{item.payee_name}</span>
-            <Badge variant="outline" className={`${style.tone} ${style.text}`}>
+      <div className="glass px-5 py-4" data-testid="intent-item">
+        <div className="space-y-3 text-[0.95rem]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="min-w-0 break-words font-medium">{merchant}</span>
+            <span className="font-semibold tabular-nums">{amount}</span>
+            <Badge variant="outline" className={`h-auto px-2.5 py-0.5 text-sm ${style.tone} ${style.text}`}>
               <DecisionIcon aria-hidden="true" />
               {DECISION_LABELS[item.decision]}
             </Badge>
-            <Badge variant="secondary">{INTENT_STATUS_LABELS[item.status]}</Badge>
-            <time dateTime={item.created_at} className="ml-auto text-muted-foreground">
-              {formatTime(item.created_at)}
+            <time dateTime={item.created_at} className="ml-auto text-sm text-muted-foreground tabular-nums">
+              {formatClock(item.created_at)}
             </time>
           </div>
           {pending ? (
@@ -134,11 +142,13 @@ export function IntentItem({
             </div>
           ) : null}
           <details className="group">
-            <summary className="w-fit cursor-pointer text-muted-foreground">Chi tiết</summary>
-            <div className="mt-2 space-y-3">
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                <dt className="text-muted-foreground">Cửa hàng</dt>
-                <dd className="break-words">{merchant}</dd>
+            <summary className="w-fit cursor-pointer text-sm text-muted-foreground">Chi tiết</summary>
+            <div className="mt-3 space-y-3 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+                <dt className="text-muted-foreground">Trạng thái</dt>
+                <dd>{INTENT_STATUS_LABELS[item.status]}</dd>
+                <dt className="text-muted-foreground">Thời gian</dt>
+                <dd className="tabular-nums">{formatTime(item.created_at)}</dd>
                 <dt className="text-muted-foreground">Người nhận</dt>
                 <dd className="break-all">
                   {item.payee_name} · {item.payee_account}
@@ -183,8 +193,8 @@ export function IntentItem({
               ) : null}
             </div>
           </details>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </li>
   );
 }

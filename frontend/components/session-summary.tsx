@@ -1,15 +1,14 @@
 "use client";
 
-import { RefreshCw, ShieldCheck, Wallet } from "lucide-react";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 
 import { useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatVnd } from "@/lib/format";
-import { PROTECTION_LEVEL_DESCRIPTIONS, PROTECTION_LEVEL_LABELS } from "@/lib/labels";
+import { PROTECTION_LEVEL_LABELS } from "@/lib/labels";
 
-/** The main wallet balance and the protection level, for the home page (SPEC §14). */
+/** One line with the current protection level; the balance and runs left live in the header. */
 export function SessionSummary() {
   const { state, refresh } = useSession();
 
@@ -34,19 +33,9 @@ export function SessionSummary() {
 
   const level = state.info.protection_level;
   return (
-    <div className="space-y-1 text-sm" data-testid="session-summary">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Wallet aria-hidden="true" className="size-4 shrink-0" />
-        <span className="font-medium">Ví chính: {formatVnd(state.info.wallet_balance)}</span>
-        <span className="text-muted-foreground">(tiền ảo)</span>
-      </p>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
-        <span className="font-medium">Mức bảo vệ: {PROTECTION_LEVEL_LABELS[level]}</span>
-        <span className="text-muted-foreground">
-          {PROTECTION_LEVEL_DESCRIPTIONS[level]} Đổi ở nút mức bảo vệ trên đầu trang.
-        </span>
-      </p>
-    </div>
+    <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+      <ShieldCheck aria-hidden="true" className="size-4 shrink-0" />
+      <span>Mức bảo vệ: {PROTECTION_LEVEL_LABELS[level]}</span>
+    </p>
   );
 }

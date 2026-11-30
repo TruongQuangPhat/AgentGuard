@@ -160,8 +160,8 @@ describe("HistoryView", () => {
     const { container } = await renderView({ list, resolve: vi.fn() });
 
     expect(container.textContent).toContain("Không có khoản nào chờ bạn duyệt.");
-    const link = container.querySelector('a[href="/lab"]');
-    expect(link?.textContent).toContain("Chạy thử kịch bản S3 để xem AgentGuard hỏi lại");
+    const link = container.querySelector('a[href="/#kich-ban"]');
+    expect(link?.textContent).toContain("Chạy thử kịch bản “Mua hàng hợp lệ nhưng vượt ngưỡng hỏi”");
   });
 
   it("loads every intent when the 'Tất cả' tab opens and offers retry on failure", async () => {

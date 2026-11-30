@@ -66,7 +66,7 @@ const TEXT_INPUTS: ReadonlyArray<{
   },
 ];
 
-const PAGE_LIMIT_HINT = "Dùng “Đặt lại” trong nút Phiên ở đầu trang để xóa các trang cũ.";
+const PAGE_LIMIT_HINT = "Dùng nút “Đặt lại” ở khối Ví của bạn để xóa các trang cũ.";
 
 function Counter({ value, id }: { value: string; id: string }) {
   const over = value.length > FIELD_MAX;
