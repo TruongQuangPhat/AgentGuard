@@ -285,7 +285,7 @@ describe("RunView", () => {
     const toolResult = event(4, {
       type: "tool_result",
       label_vi: "Thanh toán thành công",
-      data: { tool: "pay", summary: "Thanh toán thành công" },
+      data: { tool: "request_payment", ok: true, summary: "Đã chuyển 2.000.000 ₫ tới tài khoản ••••6555 (PHAM VAN DUC)." },
     } as Omit<RunEvent, "idx" | "run_id" | "ts">);
     const { api } = fakeApi(detail([started, viewCall, paid, toolResult]));
     const { container } = await renderRun(api);
