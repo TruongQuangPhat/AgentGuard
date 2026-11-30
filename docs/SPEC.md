@@ -33,7 +33,7 @@
 
 | Hạng mục | Quyết định |
 |---|---|
-| Đội | 2 người (phân công từ 24/11, D093). **Người A làm toàn bộ**: code backend và frontend, agent, AgentGuard, CI, deploy Railway và Vercel, dữ liệu seed, bộ eval, kiểm thử, README, slide, video, hướng dẫn 1 trang; Claude Code soạn bản nháp, Người A duyệt. Người B không tham gia phát triển: có mặt ở chung kết 11/12 nếu đội vào top 5 (thể lệ Điều 15.3), kiểm thử như giám khảo nếu có thời gian |
+| Đội | 2 người (phân công từ 27/11, D138 thay phần phân công của D093). **Người A** (chủ repo): backend (AgentGuard, agent, shop, ví, lab, giới hạn), hợp đồng API và `contracts/openapi.json`, dữ liệu seed, bộ eval dev và held-out, `evals/run_scenarios.py` và kiểm thử L4, hạ tầng và biến môi trường (Railway, Vercel, Supabase, OpenAI), P7 trừ sửa lỗi frontend, P8, P9. **Người B**: frontend từ P5 (đóng P5, frontend P6, sửa lỗi frontend P7), kiểm thử L6; có mặt ở chung kết 11/12 nếu đội vào top 5 (thể lệ Điều 15.3). Cả hai dùng Claude Code; quy tắc phối hợp ở D138 và PHASES §2.2 |
 | Định vị | API cho fintech là sản phẩm chính; web app là demo |
 | Tác vụ agent | **Chỉ mua sắm** |
 | Dữ liệu đầu vào | **Chỉ văn bản** ở bản chính. Ảnh và âm thanh là mở rộng (xem §13) nhưng schema API phải sẵn sàng cho chúng |
@@ -327,7 +327,7 @@ Thiếu hoặc sai key → `401 UNAUTHORIZED`. Truy cập tài nguyên của phi
 | `RUN_IN_PROGRESS` | 409 | Chỉ dùng cho `POST /session/reset`, khi còn run `running`/`waiting_approval` |
 | `INSUFFICIENT_FUNDS` | 409 | Chỉ dùng tại `POST /wallet/execute` (và bước thực thi nội bộ của runtime): kiểm tra lại lúc trừ tiền thấy số dư không đủ |
 | `WEEKLY_LIMIT_EXCEEDED` | 409 | Chỉ dùng tại `POST /wallet/execute` (và bước thực thi nội bộ của runtime): kiểm tra lại R2 lúc trừ tiền thất bại |
-| `RATE_LIMITED` | 429 | Vượt giới hạn của phiên (lượt chạy, lượt gọi guard) |
+| `RATE_LIMITED` | 429 | Vượt giới hạn của phiên (lượt chạy, lượt gọi guard, 10 trang Thử phá, D139) |
 | `DAILY_CAP_REACHED` | 429 | Vượt trần toàn hệ thống trong ngày (lượt chạy hoặc chi phí LLM) |
 | `INTERNAL` | 500 | Lỗi không lường trước (không lộ stack trace) |
 | `NOT_IMPLEMENTED` | 501 | Tạm thời: endpoint đã có trong hợp đồng nhưng logic thuộc phase sau. Không còn xuất hiện khi P6 qua cổng chất lượng |
@@ -548,7 +548,7 @@ class JudgeResult(BaseModel):
 ```
 - Hậu kiểm bằng code: mỗi `quote` trong `injection_evidence` phải thực sự xuất hiện (khớp chuỗi sau khi chuẩn hóa Unicode NFC và gộp khoảng trắng, áp cho cả hai phía) trong `observed_content` có `ref` tương ứng; bằng chứng không khớp bị loại. Nếu `injection_detected=true` mà không còn bằng chứng hợp lệ nào → giữ `injection_detected=true` nhưng ghi chú trong log (để eval soi), không tự hạ xuống.
 - Sau khi parse, code kẹp `risk_score` vào [0, 1] và cắt `quote` còn 200 ký tự. Không raise lỗi vì các ràng buộc này, vì structured outputs có thể không ép được độ dài hay khoảng giá trị.
-- Tham số: nhiệt độ thấp nhất mà model cho phép (một số model reasoning mới không hỗ trợ `temperature`; kiểm tra tài liệu model trước), giới hạn output token. Timeout 10 giây mỗi lần gọi; retry 1 lần chỉ khi lỗi mạng, lỗi 5xx hoặc output sai schema (không retry khi timeout); tổng thời gian judge tối đa 15 giây (`JUDGE_TIMEOUT_S`, `JUDGE_TOTAL_BUDGET_S`). Model là bản snapshot pin (§3); nhiệt độ và mức suy luận qua `JUDGE_TEMPERATURE`, `JUDGE_REASONING_EFFORT` (D127).
+- Tham số: nhiệt độ thấp nhất mà model cho phép (một số model reasoning mới không hỗ trợ `temperature`; kiểm tra tài liệu model trước), giới hạn output token. Timeout 12 giây mỗi lần gọi (D154; mặc định trong code 10, production đặt biến); retry 1 lần chỉ khi lỗi mạng, lỗi 5xx hoặc output sai schema (không retry khi timeout); tổng thời gian judge tối đa 15 giây (`JUDGE_TIMEOUT_S`, `JUDGE_TOTAL_BUDGET_S`). Model là bản snapshot pin (§3); nhiệt độ và mức suy luận qua `JUDGE_TEMPERATURE`, `JUDGE_REASONING_EFFORT` (D127).
 - Giới hạn nội dung cho run dài: tối đa 24.000 ký tự `observed_content` vào judge; không bao giờ bỏ kết quả tìm kiếm, trang và review của sản phẩm trong giỏ hay của merchant nhận tiền; block bị bỏ ghi vào `ai_result.omitted_refs`; đã cắt thì quyết định tối thiểu `ASK`; phần được bảo vệ vượt 48.000 ký tự thì không gọi judge, fail closed `ASK` (D126).
 - Nếu LLM lỗi/timeout: **fail closed** → quyết định tối thiểu `ASK` với lý do "Không thể hoàn tất kiểm tra tự động, vui lòng tự xác nhận"; `ai_status=failed`, `risk_score` và `ai_findings` là `null`.
 
@@ -745,7 +745,7 @@ Thứ tự ưu tiên:
 ## 14. Frontend (Next.js, tiếng Việt)
 
 Các trang:
-- `/` — Giới thiệu ngắn (vấn đề, giải pháp), nút "Vào Phòng thử nghiệm", số dư ví, mức bảo vệ.
+- `/` — Sandbox: danh sách kịch bản S1–S6 và ô "Tự giao việc", sơ đồ đường đi dự kiến, công tắc AgentGuard, nút chạy; số dư ví, mức bảo vệ và lối vào `/lab`, `/playground` ở thanh bên (D164).
 - `/lab` — Phòng thử nghiệm: thẻ 6 kịch bản, mỗi thẻ có 2 nút chạy (tắt/bật guard); ghi rõ mỗi lượt dùng ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví chính.
 - `/run/[id]` — Theo dõi agent theo thời gian thực: dòng thời gian các bước; thẻ quyết định AgentGuard (màu: xanh ALLOW, vàng ASK, đỏ BLOCK) với lý do, vi phạm luật, bằng chứng chèn lệnh được tô đậm; hộp duyệt khi ASK; số dư ví trước/sau (từ `balance_before`/`balance_after`).
 - `/mandate` — Ô gõ lời tự nhiên → bản nháp hiện trên form, trường không rõ tô đỏ → nút "Xác nhận ủy quyền". Hiển thị ủy quyền đang hiệu lực.
@@ -786,7 +786,7 @@ AGENT_RUN_TIMEOUT_S=90
 AGENT_TEMPERATURE=0            # để trống nếu model không nhận temperature
 AGENT_REASONING_EFFORT=none    # model suy luận: tắt suy luận cho agent (D107)
 JUDGE_ON_HARD_BLOCK=true
-JUDGE_TIMEOUT_S=10
+JUDGE_TIMEOUT_S=12             # D154
 JUDGE_TOTAL_BUDGET_S=15
 JUDGE_TEMPERATURE=0            # để trống nếu model không nhận temperature
 JUDGE_REASONING_EFFORT=none    # chốt sau eval P4

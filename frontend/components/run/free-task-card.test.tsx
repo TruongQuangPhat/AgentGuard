@@ -4,7 +4,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FreeTaskCard } from "@/components/run/free-task-card";
-import type { StartRunApi } from "@/components/run/start-run-card";
+import type { StartRunApi } from "@/lib/lab-api";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
 import { ApiError } from "@/lib/api";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";

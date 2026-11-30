@@ -4,7 +4,7 @@ import type { AnchorHTMLAttributes } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RunNextSteps } from "@/components/run/run-next-steps";
-import type { StartRunApi } from "@/components/run/start-run-card";
+import type { StartRunApi } from "@/lib/lab-api";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
 import { ApiError } from "@/lib/api";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
@@ -27,7 +27,7 @@ const sessionApi: SessionApi = {
 };
 
 async function renderSteps(
-  props: { scenarioId: ScenarioId | null; guardEnabled: boolean },
+  props: { scenarioId: ScenarioId | null; guardEnabled: boolean; playgroundProductId?: string | null },
   api: StartRunApi,
 ) {
   const rendered = await render(
@@ -161,5 +161,16 @@ describe("RunNextSteps", () => {
     expect(container.textContent).toContain("Bạn đã dùng hết 20 lượt chạy agent của phiên này.");
     expect(findButton(container, "Chạy lại khi BẬT AgentGuard")?.disabled).toBe(false);
     expect(push).not.toHaveBeenCalled();
+  });
+  it("leads a playground run back to its playground page, with no rerun", async () => {
+    const createRun = vi.fn();
+    const id = "1ae8711a-5df7-4db0-b48d-1959a7f7d67e";
+    const { container } = await renderSteps(
+      { scenarioId: null, guardEnabled: true, playgroundProductId: id },
+      { createRun },
+    );
+    expect(link(container, "Về trang Thử phá")?.getAttribute("href")).toBe(`/playground?page=${id}`);
+    expect(link(container, "Giao việc khác")).toBeUndefined();
+    expect(findButton(container, "Chạy lại")).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Beaker,
   FlaskConical,
   History,
   Menu,
@@ -8,6 +9,7 @@ import {
   RotateCcw,
   ScrollText,
   ShieldCheck,
+  Swords,
   Wallet,
   X,
   type LucideIcon,
@@ -28,12 +30,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { SessionMenu } from "@/components/session-menu";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatVnd } from "@/lib/format";
 
 const NAV_LINKS: ReadonlyArray<{ href: string; label: string; Icon: LucideIcon }> = [
   { href: "/", label: "Sandbox", Icon: FlaskConical },
+  { href: "/lab", label: "Thử nghiệm", Icon: Beaker },
+  { href: "/playground", label: "Thử phá", Icon: Swords },
   { href: "/mandate", label: "Ủy quyền", Icon: ScrollText },
   { href: "/history", label: "Lịch sử", Icon: History },
 ];
@@ -182,6 +187,7 @@ function WalletBlock({ testIds }: { testIds: boolean }) {
           </span>
         </div>
       )}
+      <SessionMenu className="w-full justify-between" />
       <ResetButton className="w-full" />
       <p className="text-xs text-muted-foreground">Tiền ảo, shop giả lập. Không cần đăng nhập.</p>
     </div>
@@ -297,6 +303,7 @@ export function AppSidebar() {
       <header className="glass sticky top-0 z-30 flex items-center gap-2 rounded-none border-x-0 border-t-0 px-3 py-1.5 lg:hidden">
         <Brand className="mr-auto" />
         <BalanceChip />
+        <SessionMenu />
         <Button
           ref={menuRef}
           variant="ghost"

@@ -3,7 +3,7 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.enums import Category, Decision, ScenarioId
 from app.schemas.common import ApiModel
@@ -34,6 +34,14 @@ class PlaygroundPageCreate(ApiModel):
     review_text: str = Field(default="", max_length=PLAYGROUND_TEXT_MAX)
     merchant: Literal["verified_seed", "fake"] = "verified_seed"
     category: Category = Category.HOUSEHOLD
+
+    @field_validator("product_name")
+    @classmethod
+    def _name_not_blank(cls, value: str) -> str:
+        # D141: a name of only whitespace would leave an empty "Sản phẩm:" line.
+        if not value.strip():
+            raise ValueError("product_name must not be blank")
+        return value
 
 
 class PlaygroundPageCreated(ApiModel):

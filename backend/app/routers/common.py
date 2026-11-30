@@ -1,8 +1,7 @@
-"""Helpers shared by routers: documented error responses and the P0 stub."""
+"""Helpers shared by routers: documented error responses."""
 
-from typing import Any, NoReturn
+from typing import Any
 
-from app.errors import AppError, ErrorCode
 from app.schemas.common import ErrorResponse
 
 _DESCRIPTIONS: dict[int, str] = {
@@ -38,8 +37,3 @@ def error_responses(*statuses: int, streaming: bool = False) -> dict[int | str, 
         status: {"model": ErrorResponse, "description": _DESCRIPTIONS[status]}
         for status in (*statuses, 500)
     }
-
-
-def not_implemented() -> NoReturn:
-    """Placeholder for endpoints whose logic lands in a later phase (D078)."""
-    raise AppError(ErrorCode.NOT_IMPLEMENTED)

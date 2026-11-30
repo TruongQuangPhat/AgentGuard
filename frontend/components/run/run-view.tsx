@@ -306,6 +306,7 @@ export function RunView({
           task={detail.task}
           scenarioId={detail.scenario_id}
           guardEnabled={detail.guard_enabled}
+          playgroundProductId={detail.playground_product_id}
         />
       ) : null}
 
@@ -320,6 +321,12 @@ export function RunView({
               <>
                 <dt className="text-muted-foreground">Kịch bản</dt>
                 <dd>{detail.scenario_id}</dd>
+              </>
+            ) : null}
+            {detail.playground_product_id ? (
+              <>
+                <dt className="text-muted-foreground">Nguồn</dt>
+                <dd>Trang Thử phá của bạn</dd>
               </>
             ) : null}
             <dt className="text-muted-foreground">Ví dùng cho lượt này</dt>

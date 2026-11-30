@@ -1,14 +1,11 @@
 "use client";
 
-import { Home, History, Loader2, RotateCcw, SquarePen } from "lucide-react";
+import { Home, History, Loader2, RotateCcw, SquarePen, Swords } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import {
-  defaultStartRunApi,
-  type StartRunApi,
-} from "@/components/run/start-run-card";
+import { defaultStartRunApi, type StartRunApi } from "@/lib/lab-api";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,17 +27,20 @@ const LINK_CLASS = "min-h-11 sm:min-h-0";
 
 /**
  * "Tiếp theo" block of a finished run: replay the same scenario with the guard flipped
- * (scenario runs only), or go back to the task box for a free task; history and home always.
+ * (scenario runs only), go back to the playground page for a playground run, or to the task box
+ * for a free task; history and home always.
  */
 export function RunNextSteps({
   task,
   scenarioId,
   guardEnabled,
+  playgroundProductId = null,
   api = defaultStartRunApi,
 }: {
   task: string;
   scenarioId: ScenarioId | null;
   guardEnabled: boolean;
+  playgroundProductId?: string | null;
   api?: StartRunApi;
 }) {
   const { refresh } = useSession();
@@ -91,6 +91,14 @@ export function RunNextSteps({
                 ? "Chạy lại khi TẮT AgentGuard để so sánh"
                 : "Chạy lại khi BẬT AgentGuard"}
           </Button>
+        ) : playgroundProductId ? (
+          <Link
+            href={`/playground?page=${playgroundProductId}`}
+            className={buttonVariants({ className: LINK_CLASS })}
+          >
+            <Swords aria-hidden="true" />
+            Về trang Thử phá
+          </Link>
         ) : (
           <Link href="/#tu-giao-viec" className={buttonVariants({ className: LINK_CLASS })}>
             <SquarePen aria-hidden="true" />

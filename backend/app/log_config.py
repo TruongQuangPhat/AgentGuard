@@ -6,6 +6,7 @@ leaks of bearer credentials, OpenAI keys or `session_key` values.
 
 import logging
 import re
+import sys
 
 _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+"), r"\1[REDACTED]"),
@@ -34,10 +35,16 @@ class RedactingFilter(logging.Filter):
         return True
 
 
+def _stderr_to_stdout(handler: logging.Handler) -> None:
+    """Railway marks every line written to stderr as an error (D157)."""
+    if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stderr:
+        handler.setStream(sys.stdout)
+
+
 def configure_logging(level: str) -> None:
     root = logging.getLogger()
     if not any(isinstance(h, logging.StreamHandler) for h in root.handlers):
-        handler = logging.StreamHandler()
+        handler = logging.StreamHandler(sys.stdout)
         handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
         root.addHandler(handler)
     root.setLevel(level)
@@ -48,5 +55,6 @@ def configure_logging(level: str) -> None:
         if not any(isinstance(f, RedactingFilter) for f in logger.filters):
             logger.addFilter(redacting_filter)
         for handler in logger.handlers:
+            _stderr_to_stdout(handler)
             if not any(isinstance(f, RedactingFilter) for f in handler.filters):
                 handler.addFilter(redacting_filter)

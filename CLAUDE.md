@@ -3,7 +3,7 @@
 ## Project
 AgentGuard is a payment-control API for AI agents, entered in MoMo Tech Contest 2026. The user sets a spending mandate in natural language; AgentGuard checks every payment request from the agent and returns `ALLOW` / `ASK` / `BLOCK` with an explanation in Vietnamese. The demo includes a simulated shop, a simulated wallet, a deliberately "naive" shopping agent and a Vietnamese web app.
 
-**Current phase: P5 — Main UI** ("Giao diện chính" in `docs/PHASES.md`; update this line when the phase changes)
+**Current phase: P7 — Polish, held-out eval, judge-style testing** ("Hoàn thiện, eval held-out, kiểm thử như giám khảo" in `docs/PHASES.md`; update this line when the phase changes). P5 closure (results, tag p5-done) still open with Person B.
 
 ## Docs (read before working)
 | File | When to read |
@@ -37,6 +37,19 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
 - Simulated data content (products, descriptions, reviews, injected text in scenarios and eval cases): Vietnamese or English, depending on the scenario.
 - Full rule: SPEC §16.
 
+## Team (D138)
+- Person A (repo owner): backend (AgentGuard, agent, shop, wallet, lab, limits), API contract and `contracts/openapi.json`, seed data, dev and held-out eval sets, `evals/run_scenarios.py` and L4 tests, infrastructure and environment variables (Railway, Vercel, Supabase, OpenAI), all of P7 except frontend fixes, all of P8 and P9.
+- Person B: frontend from P5 on: closing P5; P6 frontend (`/lab`, `/playground`, header protection-level selector, copy `session_key` button, Swagger link); P7 frontend fixes; L6 tests. Attends the final on 2026-12-11 if the team reaches the top 5.
+- Both use Claude Code and can push. Coordination rules:
+  1. File scope: B edits `frontend/**` and B's own parts of `docs/plans/`; A edits `backend/**`, `evals/**`, `contracts/**`. Anything outside your scope: tell the other person first.
+  2. A owns the API contract. B never edits the backend or `contracts/openapi.json`; B proposes changes, A approves and follows the contract-change process in "How to work". `frontend/lib/types.ts` is only regenerated with `pnpm gen:types`.
+  3. B never opens, edits or runs `evals/cases/heldout/` (SPEC §12).
+  4. Every change to `main` goes through a pull request; whoever merges runs the post-merge checks (PHASES §2.2). Never merge while the other person is demoing or running L4: a merge redeploys Railway and kills in-flight runs (D095).
+  5. Both branches appending to the end of `docs/DECISIONS.md` conflict easily: rebase on the latest `main` before merging and renumber D IDs if they collide.
+  6. A phase may be split into `p<N>-<name>-backend` (A) and `p<N>-<name>-frontend` (B) branches; `docs/plans/P<N>.md` has a section for each part; tag `p<N>-done` only when both parts pass the gate.
+  7. Railway, Vercel and Supabase MCP are read-only by default: no deploy, redeploy or environment-variable change without A's explicit consent.
+  8. PR review: A self-approves A's PRs and tells B; B's PRs need A's approval before merging, because A is responsible for the deployment and the API contract. Data drafted by Claude Code (seed, eval cases, slide content) must still be read and approved by A.
+
 ## How to work
 - Stay within the current phase's scope. Do not add features from other phases or features outside SPEC.
 - Before coding: make a plan (files to create/change, order, tests) and wait for the user's approval.
@@ -46,6 +59,7 @@ If files conflict: `docs/SPEC.md` wins, then `docs/DECISIONS.md` (latest row). T
 - Write tests together with code. Unit and integration tests never call a real LLM (mock `backend/app/llm/client.py`); tests that need a real LLM are marked `@pytest.mark.llm`.
 - At the end of a phase: run all tests and report each item of the phase's quality gate: passed / not passed / reason.
 - For every open-source library used, record its name and license for the README.
+- Use Context7 for current library docs (Next.js 16, shadcn/ui, FastAPI, OpenAI). Use Playwright MCP for L6 UI checks.
 
 ## Commands
 ```bash
