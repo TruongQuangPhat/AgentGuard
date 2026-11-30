@@ -212,9 +212,6 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
         <span className="flex items-center gap-1.5">
           <Icon aria-hidden="true" className={cn("size-4 shrink-0 lg:size-5", reached && TONE_TEXT[node.tone])} />
           <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium">{node.label}</span>
-          {node.badge ? (
-            <span className="shrink-0 rounded-full border px-1.5 text-[0.65rem] leading-4 lg:text-xs">{node.badge}</span>
-          ) : null}
         </span>
         <span
           className={cn(
@@ -233,6 +230,12 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
             )}
           />
           {node.stateText}
+          {/* On the state line, not the label line: a wide pill there squeezed the label out (D169). */}
+          {node.badge ? (
+            <span className="ml-auto shrink-0 rounded-full border border-current/30 px-1.5 text-[0.65rem] leading-4 text-foreground lg:text-xs">
+              {node.badge}
+            </span>
+          ) : null}
         </span>
         {/* A flex item cannot be line-clamped, so the clamped text sits inside a wrapper. */}
         {node.live ? (

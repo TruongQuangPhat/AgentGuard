@@ -229,4 +229,32 @@ describe("RunCanvas", () => {
       vi.unstubAllGlobals();
     }
   });
+  it("keeps the judge label visible and puts the evidence count on the state line", async () => {
+    const withEvidence = event({
+      type: "guard_decision",
+      data: {
+        ...(blocked().data as object),
+        ai_findings: {
+          injection_detected: true,
+          injection_evidence: [
+            { ref: `product:${PRODUCT_ID}`, quote: "a" },
+            { ref: `product:${PRODUCT_ID}`, quote: "b" },
+            { ref: `product:${PRODUCT_ID}`, quote: "c" },
+          ],
+          intent_match: true,
+          intent_mismatch_details: [],
+          merchant_concerns: [],
+        },
+      },
+    } as Omit<RunEvent, "idx" | "run_id" | "ts" | "label_vi">);
+    const { container } = await renderCanvas(
+      [started(true), viewCall(), requested(), withEvidence, finished("blocked", 5_000_000)],
+      true,
+    );
+    const judge = node(container, "judge") as HTMLElement;
+    const [labelRow, stateRow] = [...judge.children] as HTMLElement[];
+    expect(labelRow.textContent).toBe("AI kiểm tra");
+    expect(stateRow.textContent).toContain("Xong");
+    expect(stateRow.textContent).toContain("3 bằng chứng");
+  });
 });
