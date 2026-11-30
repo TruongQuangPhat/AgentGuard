@@ -166,7 +166,7 @@ function MoneyBlock({ node, reduced }: { node: GraphNode; reduced: boolean }) {
   );
   if (!money) return null;
   return (
-    <span className={cn("mt-1 block space-y-0.5 leading-tight", SMALL_TEXT)}>
+    <span className={cn("mt-0.5 block space-y-0.5 leading-tight", SMALL_TEXT)}>
       {/* The outcome sentence already names the amount and the payee; the account is in the details. */}
       {!node.live && (money.amount !== null || money.payeeName !== null) ? (
         <span className="block truncate">
@@ -236,7 +236,7 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
         </span>
         {/* A flex item cannot be line-clamped, so the clamped text sits inside a wrapper. */}
         {node.live ? (
-          <span className="mt-1 block shrink-0">
+          <span className="mt-0.5 block shrink-0">
             <span
               aria-live="polite"
               className={cn(
