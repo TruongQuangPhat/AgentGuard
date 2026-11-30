@@ -54,10 +54,12 @@ const sessionApi: SessionApi = {
   resetSession: async () => ({}) as SessionInfo,
 };
 
+const shopApi = { search: vi.fn().mockResolvedValue([]) };
+
 async function renderHome(api: StartRunApi) {
   const rendered = await render(
     <SessionProvider api={sessionApi}>
-      <HomeCanvas api={api} />
+      <HomeCanvas api={api} shopApi={shopApi} />
     </SessionProvider>,
   );
   await flush();

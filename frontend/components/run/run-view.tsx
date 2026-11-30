@@ -18,6 +18,7 @@ import {
 } from "@/components/run/approval-panel";
 import { DecisionCard } from "@/components/run/decision-card";
 import { RunNextSteps } from "@/components/run/run-next-steps";
+import { scenarioTitle } from "@/components/run/start-run-card";
 import { RunTimeline } from "@/components/run/run-timeline";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -29,6 +30,7 @@ import { formatVnd } from "@/lib/format";
 import { UUID_PATTERN } from "@/lib/evidence";
 import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
 import { runOutcome } from "@/lib/run-outcome";
+import { maskNumbers } from "@/lib/step-label";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
 import type { RunDetail, RunEvent, RunStatus } from "@/lib/types";
 
@@ -255,7 +257,7 @@ export function RunView({
           </div>
         </div>
         {decisionEvent ? (
-          <p className="break-words text-[0.95rem] leading-relaxed">{decisionEvent.data.user_message}</p>
+          <p className="break-words text-[0.95rem] leading-relaxed">{maskNumbers(decisionEvent.data.user_message)}</p>
         ) : null}
         {!detail.guard_enabled ? (
           <p
@@ -320,7 +322,7 @@ export function RunView({
             {detail.scenario_id ? (
               <>
                 <dt className="text-muted-foreground">Kịch bản</dt>
-                <dd>{detail.scenario_id}</dd>
+                <dd>{scenarioTitle(detail.scenario_id)}</dd>
               </>
             ) : null}
             {detail.playground_product_id ? (

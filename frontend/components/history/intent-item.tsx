@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { DECISION_STYLE } from "@/lib/decision-style";
 import { formatVnd } from "@/lib/format";
 import { DECISION_LABELS, INTENT_STATUS_LABELS } from "@/lib/labels";
+import { maskAccount, maskNumbers } from "@/lib/step-label";
 import type { PaymentIntentSummary } from "@/lib/types";
 
 const TIME_FORMAT = new Intl.DateTimeFormat("vi-VN", {
@@ -151,37 +152,23 @@ export function IntentItem({
                 <dd className="tabular-nums">{formatTime(item.created_at)}</dd>
                 <dt className="text-muted-foreground">Người nhận</dt>
                 <dd className="break-all">
-                  {item.payee_name} · {item.payee_account}
+                  {item.payee_name} · {maskAccount(item.payee_account)}
                 </dd>
               </dl>
               {item.scenario_id ? (
                 <Badge variant="outline">
                   <FlaskConical aria-hidden="true" />
-                  Lượt Lab
+                  Lượt chạy thử
                 </Badge>
               ) : null}
               {item.reasons.length > 0 ? (
                 <ul className="list-disc space-y-1 pl-5">
-                  {item.reasons.map((reason, index) => (
+                  {item.reasons.slice(0, 3).map((reason, index) => (
                     <li key={index} className="break-words">
-                      {reason}
+                      {maskNumbers(reason)}
                     </li>
                   ))}
                 </ul>
-              ) : null}
-              {item.rule_violation_codes.length > 0 ? (
-                <div>
-                  <p className="text-muted-foreground">
-                    Luật vi phạm ({item.rule_violation_codes.length})
-                  </p>
-                  <ul className="mt-1 flex flex-wrap gap-1">
-                    {item.rule_violation_codes.map((code) => (
-                      <li key={code}>
-                        <code className="break-all rounded bg-muted px-1.5 py-0.5 text-xs">{code}</code>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               ) : null}
               {item.run_id ? (
                 <Link

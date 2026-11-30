@@ -183,7 +183,7 @@ describe("HistoryView", () => {
     await click(findButton(container, "Thử lại"));
     await flush();
     expect(container.textContent).toContain("Đã thanh toán");
-    expect(container.textContent).toContain("Lượt Lab");
+    expect(container.textContent).toContain("Lượt chạy thử");
     expect(container.textContent).toContain("Cho phép");
   });
 });

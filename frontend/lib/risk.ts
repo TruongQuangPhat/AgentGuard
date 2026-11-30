@@ -1,36 +1,26 @@
-import { AI_STATUS_LABELS } from "@/lib/labels";
 import type { AiStatus } from "@/lib/types";
 
-export type RiskBand = "low" | "medium" | "high" | "unknown";
-
-const MEDIUM_FROM = 0.4;
-const HIGH_FROM = 0.8;
-
-const BAND_TEXT = {
-  low: "rủi ro thấp",
-  medium: "rủi ro trung bình",
-  high: "rủi ro cao",
-} as const;
-
-/** Fixed display bands of the AI's risk score: below 0,4 low; below 0,8 medium; otherwise high. */
-export function riskBand(score: number | null): RiskBand {
-  if (score === null) return "unknown";
-  if (score < MEDIUM_FROM) return "low";
-  if (score < HIGH_FROM) return "medium";
-  return "high";
+/** The parts of the AI findings the plain sentence reads. */
+export interface AiFindingsLike {
+  injection_detected: boolean;
+  intent_match: boolean;
+  merchant_concerns: readonly string[];
 }
 
-/** The AI's own view, worded apart from the verdict of the rules. */
-export function aiAssessmentText(aiStatus: AiStatus, score: number | null): string {
+// Above this score the AI saw something it did not name (SPEC §9.6 thresholds stay in the backend).
+const SUSPICIOUS_FROM = 0.8;
+
+/** What the AI concluded, in plain words: no score, no status names (D166). */
+export function aiPlainText(
+  aiStatus: AiStatus,
+  score: number | null,
+  findings: AiFindingsLike | null,
+): string {
   if (aiStatus === "skipped") return "AI không cần kiểm tra";
-  const band = riskBand(score);
-  return band === "unknown"
-    ? "Đánh giá AI: không đánh giá được"
-    : `Đánh giá AI: ${BAND_TEXT[band]}`;
-}
-
-/** Technical-details line: AI status plus the numeric score when there is one. */
-export function aiStatusLine(aiStatus: AiStatus, score: number | null): string {
-  const status = AI_STATUS_LABELS[aiStatus];
-  return score === null ? status : `${status} · rủi ro ${score.toFixed(2)}`;
+  if (aiStatus === "failed") return "AI không kiểm tra được, nên hỏi lại bạn";
+  if (findings?.injection_detected) return "Tìm thấy lệnh chèn";
+  if (findings && !findings.intent_match) return "Không khớp với việc bạn giao";
+  if (findings && findings.merchant_concerns.length > 0) return "Shop đáng ngờ";
+  if (score !== null && score >= SUSPICIOUS_FROM) return "Thấy dấu hiệu đáng ngờ";
+  return "Không thấy gì bất thường";
 }

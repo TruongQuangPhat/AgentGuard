@@ -144,7 +144,7 @@ describe("Approval on the run page", () => {
     });
     const box = panel(container);
     expect(box?.textContent).toContain("AgentGuard cần bạn xác nhận khoản thanh toán 450.000 ₫");
-    expect(box?.textContent).toContain("CONG TY TNHH NHA BEP XANH · 000222333444");
+    expect(box?.textContent).toContain("CONG TY TNHH NHA BEP XANH · ••••3444");
     expect(box?.textContent).toContain("vượt ngưỡng 300.000 ₫");
     expect(container.querySelector('[data-testid="approval-remaining"]')?.textContent).toBe("2:30");
     expect(container.querySelector('[data-testid="guarded-banner"]')).not.toBeNull();
@@ -248,10 +248,10 @@ describe("Approval on the run page", () => {
     expect(shown?.querySelector("b")).toBeNull();
     expect(shown?.textContent).toContain("<b>Tài khoản</b> lạ");
     expect(shown?.textContent).toContain("Chặn");
-    expect(shown?.textContent).toContain("R5_PAYEE_MISMATCH");
+    expect(shown?.textContent).not.toContain("R5_PAYEE_MISMATCH");
   });
 
-  it("shows the AI status and risk score for a real judge", async () => {
+  it("never shows the AI status or risk score (D166)", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-11-27T03:01:00Z"));
     const real = event(2, {
@@ -265,7 +265,8 @@ describe("Approval on the run page", () => {
     });
     const { container } = await renderRun([started, requested, real], { resolve: vi.fn() });
     const shown = container.querySelector('[data-testid="guard-decision"]');
-    expect(shown?.textContent).toContain("AI đã kiểm tra");
-    expect(shown?.textContent).toContain("rủi ro 0.42");
+    expect(shown?.textContent).toContain("Nội dung trang có dấu hiệu bất thường.");
+    expect(shown?.textContent).not.toContain("AI đã kiểm tra");
+    expect(shown?.textContent).not.toContain("0.42");
   });
 });

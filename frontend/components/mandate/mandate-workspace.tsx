@@ -49,7 +49,7 @@ export function MandateWorkspace({
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2">
+    <div className="space-y-8">
       <ActiveMandate state={active} onEdit={setEditing} onRetry={retry} />
       {editing !== null && active.status === "ready" ? (
         <MandateEditor

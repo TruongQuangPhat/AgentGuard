@@ -49,13 +49,6 @@ async function renderCard(data: GuardDecisionData, req: PaymentRequestedData | n
   return { container, card, details };
 }
 
-/** Card text without the collapsed technical details. */
-function visibleText(card: HTMLElement): string {
-  const clone = card.cloneNode(true) as HTMLElement;
-  clone.querySelector("details")?.remove();
-  return clone.textContent ?? "";
-}
-
 function elementWithText(root: HTMLElement, text: string): HTMLElement | undefined {
   return [...root.querySelectorAll<HTMLElement>("*")].find(
     (el) => el.children.length === 0 && el.textContent === text,
@@ -65,39 +58,29 @@ function elementWithText(root: HTMLElement, text: string): HTMLElement | undefin
 afterEach(cleanup);
 
 describe("DecisionCard", () => {
-  it("keeps rules and the AI's view apart: rules block, AI saw low risk", async () => {
+  it("shows the verdict, message and reasons with no codes, scores or AI status (D166)", async () => {
     const { card, details } = await renderCard(decision());
 
-    const verdict = elementWithText(card, "Chặn");
-    const assessment = elementWithText(card, "Đánh giá AI: rủi ro thấp");
-    expect(verdict).toBeDefined();
-    expect(assessment).toBeDefined();
-    expect(verdict).not.toBe(assessment);
-
     const text = card.textContent ?? "";
+    expect(elementWithText(card, "Chặn")).toBeDefined();
     expect(text.indexOf("Mình đã chặn khoản này")).toBeGreaterThan(text.indexOf("Chặn"));
-    expect(text.indexOf("Mình đã chặn khoản này")).toBeLessThan(
-      text.indexOf("Đánh giá AI: rủi ro thấp"),
-    );
-
-    const outside = visibleText(card);
-    expect(outside).not.toContain("R2_ITEM_NOT_ALLOWED");
-    expect(outside).not.toContain("rủi ro 0.10");
-    expect(details.textContent).toContain("R2_ITEM_NOT_ALLOWED — Danh mục không được phép");
-    expect(details.textContent).toContain("AI đã kiểm tra · rủi ro 0.10");
-    expect(details.querySelector("summary")?.textContent).toBe("Chi tiết kỹ thuật");
+    expect(text).toContain("Danh mục sản phẩm không nằm trong ủy quyền.");
+    expect(details).toBeNull();
+    expect(text).not.toContain("R2_ITEM_NOT_ALLOWED");
+    expect(text).not.toContain("0.10");
+    expect(text).not.toContain("Đánh giá AI");
+    expect(text).not.toContain("Chi tiết kỹ thuật");
   });
 
-  it("states that the AI did not need to check when it was skipped", async () => {
-    const { card } = await renderCard(decision({ ai_status: "skipped", risk_score: null }));
-    expect(elementWithText(card, "AI không cần kiểm tra")).toBeDefined();
+  it("shows at most three reasons", async () => {
+    const { card } = await renderCard(decision({ reasons: ["một", "hai", "ba", "bốn"] }));
+    expect(Array.from(card.querySelectorAll("li")).map((li) => li.textContent)).toEqual(["một", "hai", "ba"]);
+  });
+
+  it.each(["skipped", "failed"] as const)("says nothing technical when the AI status is %s", async (status) => {
+    const { card } = await renderCard(decision({ ai_status: status, risk_score: null }));
     expect(card.textContent).not.toContain("Đánh giá AI");
-  });
-
-  it("says so when the AI could not check", async () => {
-    const { card, details } = await renderCard(decision({ ai_status: "failed", risk_score: null }));
-    expect(elementWithText(card, "Đánh giá AI: không đánh giá được")).toBeDefined();
-    expect(details.textContent).toContain("AI không kiểm tra được");
+    expect(card.textContent).not.toContain("AI đã");
   });
 
   it("shows injection evidence as a bold quote with a linked source, no <b>", async () => {

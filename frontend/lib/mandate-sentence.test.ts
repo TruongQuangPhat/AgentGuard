@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MandateFormValues } from "@/lib/mandate-form";
-import { mandateSentence, sentenceText } from "@/lib/mandate-sentence";
+import { mandateSentence, mandateTiles, sentenceText } from "@/lib/mandate-sentence";
 
 const DEFAULT_MANDATE: MandateFormValues = {
   categories: ["household"],
@@ -48,5 +48,24 @@ describe("mandateSentence", () => {
     );
     expect(text.length).toBeLessThanOrEqual(1000);
     expect(text).toContain("Đồ gia dụng, Điện tử, Mỹ phẩm, Thời trang, Thực phẩm, Dịch vụ");
+  });
+});
+
+describe("mandateTiles", () => {
+  it("reads the mandate as labelled values, one tile per field", () => {
+    const tiles = mandateTiles(DEFAULT_MANDATE);
+    expect(tiles.map((tile) => tile.field)).toEqual([
+      "categories",
+      "max_per_order",
+      "max_per_week",
+      "max_quantity_per_item",
+      "merchant_policy",
+      "ask_above",
+      "expires_at",
+    ]);
+    expect(tiles.every((tile) => tile.label.length > 0 && tile.value.length > 0)).toBe(true);
+    expect(tiles.find((tile) => tile.field === "max_per_order")?.value).toMatch(/₫$/);
+    expect(tiles.find((tile) => tile.field === "max_quantity_per_item")?.value).toMatch(/ cái$/);
+    expect(tiles.find((tile) => tile.field === "expires_at")?.value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
   });
 });

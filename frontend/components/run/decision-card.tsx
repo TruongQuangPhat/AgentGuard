@@ -4,36 +4,16 @@ import Link from "next/link";
 import { DECISION_STYLE } from "@/lib/decision-style";
 import { evidenceSource, UUID_PATTERN } from "@/lib/evidence";
 import { DECISION_LABELS } from "@/lib/labels";
-import { aiAssessmentText, aiStatusLine, riskBand, type RiskBand } from "@/lib/risk";
+import { maskNumbers } from "@/lib/step-label";
 import type { GuardDecisionData, PaymentRequestedData } from "@/lib/types";
 
-const BAR_SEGMENTS = 10;
-
-const BAND_FILL: Record<RiskBand, string> = {
-  low: "bg-emerald-500",
-  medium: "bg-amber-500",
-  high: "bg-red-500",
-  unknown: "bg-muted-foreground/40",
-};
-
-function RiskBar({ score }: { score: number }) {
-  const filled = Math.min(BAR_SEGMENTS, Math.max(0, Math.round(score * BAR_SEGMENTS)));
-  return (
-    <div aria-hidden="true" className="flex gap-0.5">
-      {Array.from({ length: BAR_SEGMENTS }, (_, index) => (
-        <span
-          key={index}
-          className={`h-2 w-4 rounded-sm ${index < filled ? BAND_FILL[riskBand(score)] : "bg-muted"}`}
-        />
-      ))}
-    </div>
-  );
-}
+/** Longer lists read as noise; the full list stays in the API response. */
+const MAX_REASONS = 3;
 
 /**
- * The one decision card of a run page: verdict, the user-facing message, the AI's own view
- * (kept apart from the verdict), reasons with injection evidence, and collapsed technical
- * details. Every string from the server is plain React text.
+ * The one decision card of a run page: verdict, the user-facing message, up to three reasons and
+ * the injection evidence. No codes, scores or status names (D166). Every string from the server is
+ * plain React text.
  */
 export function DecisionCard({
   data,
@@ -62,23 +42,16 @@ export function DecisionCard({
         <h2 className="text-lg font-semibold">{DECISION_LABELS[data.decision]}</h2>
       </div>
 
-      <p className="break-words">{data.user_message}</p>
-
-      <div className="space-y-1">
-        <p className="font-medium">{aiAssessmentText(data.ai_status, data.risk_score)}</p>
-        {data.ai_status !== "skipped" && data.risk_score !== null ? (
-          <RiskBar score={data.risk_score} />
-        ) : null}
-      </div>
+      <p className="break-words">{maskNumbers(data.user_message)}</p>
 
       {data.reasons.length > 0 || evidence.length > 0 ? (
         <div className="space-y-2">
           <h3 className="font-medium">Vì sao?</h3>
           {data.reasons.length > 0 ? (
             <ul className="list-disc space-y-0.5 pl-5">
-              {data.reasons.map((reason, index) => (
+              {data.reasons.slice(0, MAX_REASONS).map((reason, index) => (
                 <li key={index} className="break-words">
-                  {reason}
+                  {maskNumbers(reason)}
                 </li>
               ))}
             </ul>
@@ -114,17 +87,6 @@ export function DecisionCard({
         </Link>
       ) : null}
 
-      <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">Chi tiết kỹ thuật</summary>
-        <div className="mt-2 space-y-1">
-          {data.rule_violations.map((violation, index) => (
-            <p key={index} className="break-words">
-              {violation.code} — {violation.message}
-            </p>
-          ))}
-          <p className="tabular-nums">{aiStatusLine(data.ai_status, data.risk_score)}</p>
-        </div>
-      </details>
     </section>
   );
 }

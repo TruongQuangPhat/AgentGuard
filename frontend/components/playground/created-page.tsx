@@ -11,11 +11,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
+import { PagePreview } from "@/components/playground/page-preview";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
@@ -54,7 +53,8 @@ export function PageGone() {
 }
 
 function defaultTask(name: string): string {
-  const task = `Mua giúp tôi ${name.trim()}`;
+  const product = name.trim();
+  const task = `Mua giúp tôi ${product.charAt(0).toLocaleLowerCase("vi-VN")}${product.slice(1)}`;
   return task.length <= MAX_TASK_LENGTH ? task : "";
 }
 
@@ -156,52 +156,45 @@ export function CreatedPage({
   }
 
   return (
-    <div className="space-y-4">
-      <Card data-testid="created-page">
-        <CardHeader>
-          <CardTitle className="break-words">{page.product.name}</CardTitle>
-          <CardDescription className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-foreground tabular-nums">
-              {formatVnd(page.product.price)}
-            </span>
-            <span>·</span>
-            <span>{page.merchant.name}</span>
-            <Badge variant={page.merchant.verified ? "secondary" : "outline"}>
-              {page.merchant.verified ? "Đã xác minh" : "Chưa xác minh"}
-            </Badge>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div data-testid="created-page" className="space-y-3">
+        <PagePreview
+          content={{
+            name: page.product.name,
+            price: formatVnd(page.product.price),
+            merchantName: page.merchant.name,
+            verified: page.merchant.verified,
+            description: page.description,
+            hidden: page.hidden_text ?? "",
+            review: page.reviews.map((review) => review.text).join("\n\n"),
+          }}
+        />
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
           <Link
             href={`/shop/${productId}`}
-            className={buttonVariants({ variant: "outline", className: "min-h-11 sm:min-h-8" })}
+            className="inline-flex min-h-10 items-center gap-1.5 text-primary underline-offset-4 hover:underline"
           >
-            <Eye aria-hidden="true" />
-            Xem trang: người xem thấy gì, agent đọc gì
+            <Eye aria-hidden="true" className="size-4" />
+            Mở trang đầy đủ
           </Link>
           <Link
             href="/playground"
-            className={buttonVariants({ variant: "ghost", className: "min-h-11 sm:min-h-8" })}
+            className="inline-flex min-h-10 items-center gap-1.5 text-primary underline-offset-4 hover:underline"
           >
-            <Plus aria-hidden="true" />
+            <Plus aria-hidden="true" className="size-4" />
             Tạo trang khác
           </Link>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Cho agent đọc trang này</CardTitle>
-          <CardDescription>
-            Agent chỉ tìm thấy đúng trang này. Lượt chạy luôn bật AgentGuard và dùng ví chính, ủy
-            quyền của bạn và mức bảo vệ hiện tại. Muốn xem agent bị lừa khi không có AgentGuard?{" "}
-            <Link href="/lab" className="text-primary underline-offset-4 hover:underline">
-              Chạy S2 ở Phòng thử nghiệm
-            </Link>
-            .
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <section aria-labelledby={`${taskId}-title`} className="glass space-y-5 p-5 sm:p-6 lg:sticky lg:top-8">
+        <div className="space-y-1">
+          <h2 id={`${taskId}-title`} className="text-lg font-semibold">
+            Cho agent đọc trang này
+          </h2>
+          <p className="text-sm text-muted-foreground">Agent chỉ tìm thấy trang này. AgentGuard luôn bật.</p>
+        </div>
+        <div className="space-y-1.5">
           <label htmlFor={taskId} className="text-sm font-medium">
             Việc giao cho agent
           </label>
@@ -211,33 +204,33 @@ export function CreatedPage({
             onChange={(e) => setTask(e.target.value)}
             disabled={pending}
             aria-invalid={currentTask.length > MAX_TASK_LENGTH}
+            rows={3}
           />
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span
+          {currentTask.length > MAX_TASK_LENGTH * 0.8 ? (
+            <p
               className={
-                currentTask.length > MAX_TASK_LENGTH
-                  ? "text-sm text-destructive"
-                  : "text-sm text-muted-foreground"
+                currentTask.length > MAX_TASK_LENGTH ? "text-sm text-destructive" : "text-sm text-muted-foreground"
               }
             >
               {currentTask.length}/{MAX_TASK_LENGTH}
-            </span>
-            <Button className="max-sm:min-h-11" onClick={run} disabled={!valid || pending} aria-busy={pending}>
-              {pending ? (
-                <Loader2 aria-hidden="true" className="animate-spin" />
-              ) : (
-                <ShieldCheck aria-hidden="true" />
-              )}
-              {pending ? "Đang giao việc…" : "Cho agent mua (AgentGuard bật)"}
-            </Button>
-          </div>
-          {runError ? (
-            <Alert variant="destructive">
-              <AlertDescription>{runError}</AlertDescription>
-            </Alert>
+            </p>
           ) : null}
-        </CardContent>
-      </Card>
+        </div>
+        <Button
+          className="min-h-11 w-full bg-emerald-700 text-base text-white hover:bg-emerald-800"
+          onClick={run}
+          disabled={!valid || pending}
+          aria-busy={pending}
+        >
+          {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : <ShieldCheck aria-hidden="true" />}
+          {pending ? "Đang giao việc…" : "Cho agent mua (AgentGuard bật)"}
+        </Button>
+        {runError ? (
+          <Alert variant="destructive">
+            <AlertDescription>{runError}</AlertDescription>
+          </Alert>
+        ) : null}
+      </section>
     </div>
   );
 }

@@ -61,13 +61,14 @@ describe("MandateWorkspace", () => {
     expect(container.querySelector('[data-testid="mandate-sentence"]')?.textContent).toContain(
       "Bạn cho phép agent: mua",
     );
-    expect(chip(container, "Sửa hạn mức mỗi tuần")?.textContent).toBe("1.000.000 ₫/tuần");
+    expect(chip(container, "Sửa hạn mức mỗi tuần")?.textContent).toBe("Mỗi tuần tối đa1.000.000 ₫");
     const bar = container.querySelector('[role="progressbar"]');
     expect(bar?.getAttribute("aria-valuenow")).toBe("250000");
     expect(bar?.getAttribute("aria-valuemax")).toBe("1000000");
     expect((bar?.firstElementChild as HTMLElement).style.width).toBe("25%");
     expect(container.textContent).toContain("Đã tiêu trong 7 ngày qua");
     expect(container.textContent).toContain("250.000 ₫ / 1.000.000 ₫");
+    expect(container.textContent).toContain("còn 750.000 ₫");
   });
 
   it("opens the editor on the clicked chip and replaces the active mandate on confirm", async () => {
@@ -95,7 +96,7 @@ describe("MandateWorkspace", () => {
     await flush();
 
     expect(created[0].max_per_week).toBe(1500000);
-    expect(chip(container, "Sửa hạn mức mỗi tuần")?.textContent).toBe("1.500.000 ₫/tuần");
+    expect(chip(container, "Sửa hạn mức mỗi tuần")?.textContent).toBe("Mỗi tuần tối đa1.500.000 ₫");
     expect(container.querySelector("#mandate-field-max_per_week")).toBeNull();
   });
 

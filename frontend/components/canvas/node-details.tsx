@@ -24,7 +24,6 @@ export function NodeDetails({ node, onClose }: { node: GraphNode; onClose: () =>
   const empty =
     detail.lines.length === 0 &&
     detail.facts.length === 0 &&
-    detail.violations.length === 0 &&
     detail.evidence.length === 0;
 
   return (
@@ -60,16 +59,6 @@ export function NodeDetails({ node, onClose }: { node: GraphNode; onClose: () =>
             </div>
           ))}
         </dl>
-      ) : null}
-
-      {detail.violations.length > 0 ? (
-        <ul className="space-y-1">
-          {detail.violations.map((violation, index) => (
-            <li key={index} className="break-words">
-              <strong>{violation.code}</strong> — {violation.message}
-            </li>
-          ))}
-        </ul>
       ) : null}
 
       {detail.evidence.map((item, index) => (

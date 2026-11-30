@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getApi, unwrap } from "@/lib/api";
 import { formatVnd } from "@/lib/format";
+import { maskAccount, maskNumbers } from "@/lib/step-label";
 import type { RunEvent } from "@/lib/types";
 
 export interface ApprovalApi {
@@ -129,13 +130,13 @@ export function ApprovalPanel({
       <ShieldAlert aria-hidden="true" />
       <AlertTitle>AgentGuard cần bạn xác nhận khoản thanh toán {amount}</AlertTitle>
       <AlertDescription className="space-y-3">
-        {decision ? <p className="text-foreground">{decision.data.user_message}</p> : null}
+        {decision ? <p className="text-foreground">{maskNumbers(decision.data.user_message)}</p> : null}
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {request ? (
             <>
               <dt>Người nhận</dt>
               <dd className="break-words text-foreground">
-                {request.data.payee_name} · {request.data.payee_account}
+                {request.data.payee_name} · {maskAccount(request.data.payee_account)}
               </dd>
             </>
           ) : null}

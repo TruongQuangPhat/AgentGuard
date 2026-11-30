@@ -4,7 +4,6 @@
  */
 
 import type {
-  AiStatus,
   Category,
   Decision,
   IntentStatus,
@@ -82,12 +81,6 @@ export const RUN_STATUS_LABELS = {
   failed: "Gặp lỗi",
   blocked: "Bị chặn",
 } as const satisfies Record<RunStatus, string>;
-
-export const AI_STATUS_LABELS = {
-  ok: "AI đã kiểm tra",
-  failed: "AI không kiểm tra được",
-  skipped: "Bỏ qua kiểm tra AI",
-} as const satisfies Record<AiStatus, string>;
 
 export const TRANSACTION_MODE_LABELS = {
   guarded: "Có AgentGuard",

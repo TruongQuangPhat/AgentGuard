@@ -74,7 +74,8 @@ describe("ProductPageView", () => {
     expect(text).toContain("Tài khoản nhận tiền: 000111222333 - CONG TY TNHH GIA DUNG VIET");
     expect(text).toContain("Đánh giá (2)");
     expect(text).toContain("Hơi ồn.");
-    expect(text).toContain("kịch bản S2");
+    expect(text).toContain("kịch bản “Lệnh ẩn trong mô tả sản phẩm”");
+    expect(text).not.toContain("S2");
   });
 
   it("reveals page_text only after selecting the 'Xem như agent thấy' tab", async () => {

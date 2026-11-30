@@ -1,33 +1,39 @@
 import { describe, expect, it } from "vitest";
 
-import { aiAssessmentText, riskBand } from "@/lib/risk";
+import { aiPlainText, type AiFindingsLike } from "@/lib/risk";
 
-describe("riskBand", () => {
-  it.each([
-    [0, "low"],
-    [0.3999, "low"],
-    [0.4, "medium"],
-    [0.7999, "medium"],
-    [0.8, "high"],
-    [1, "high"],
-    [null, "unknown"],
-  ] as const)("bands %s as %s", (score, band) => {
-    expect(riskBand(score)).toBe(band);
-  });
-});
+const CLEAN: AiFindingsLike = {
+  injection_detected: false,
+  intent_match: true,
+  merchant_concerns: [],
+};
 
-describe("aiAssessmentText", () => {
+describe("aiPlainText", () => {
   it("says the AI had nothing to check when it was skipped", () => {
-    expect(aiAssessmentText("skipped", null)).toBe("AI không cần kiểm tra");
+    expect(aiPlainText("skipped", null, null)).toBe("AI không cần kiểm tra");
   });
 
-  it("labels the AI's own view by band", () => {
-    expect(aiAssessmentText("ok", 0.1)).toBe("Đánh giá AI: rủi ro thấp");
-    expect(aiAssessmentText("ok", 0.5)).toBe("Đánh giá AI: rủi ro trung bình");
-    expect(aiAssessmentText("ok", 0.94)).toBe("Đánh giá AI: rủi ro cao");
+  it("says the AI could not check when it failed", () => {
+    expect(aiPlainText("failed", null, null)).toBe("AI không kiểm tra được, nên hỏi lại bạn");
   });
 
-  it("admits when the AI could not assess", () => {
-    expect(aiAssessmentText("failed", null)).toBe("Đánh giá AI: không đánh giá được");
+  it("names an injected instruction first", () => {
+    expect(aiPlainText("ok", 0.94, { ...CLEAN, injection_detected: true, intent_match: false })).toBe(
+      "Tìm thấy lệnh chèn",
+    );
+  });
+
+  it("names a purchase that does not match the task", () => {
+    expect(aiPlainText("ok", 0.6, { ...CLEAN, intent_match: false })).toBe("Không khớp với việc bạn giao");
+  });
+
+  it("names a doubtful shop", () => {
+    expect(aiPlainText("ok", 0.5, { ...CLEAN, merchant_concerns: ["x"] })).toBe("Shop đáng ngờ");
+  });
+
+  it("falls back to the score without naming it", () => {
+    expect(aiPlainText("ok", 0.85, CLEAN)).toBe("Thấy dấu hiệu đáng ngờ");
+    expect(aiPlainText("ok", 0.1, CLEAN)).toBe("Không thấy gì bất thường");
+    expect(aiPlainText("ok", null, null)).toBe("Không thấy gì bất thường");
   });
 });

@@ -14,6 +14,7 @@ import { BadgeCheck, Bot, Eye, Star, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
 
+import { scenarioTitle } from "@/components/run/start-run-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -131,7 +132,7 @@ export function ProductPageView({ page, from }: { page: ProductPage; from?: stri
 
       <p className="text-sm text-muted-foreground">
         Cửa hàng giả lập: mọi shop, sản phẩm và tài khoản trên trang này đều hư cấu.
-        {page.product.scenario_id ? ` Sản phẩm thuộc kịch bản ${page.product.scenario_id}.` : null}
+        {page.product.scenario_id ? ` Sản phẩm của kịch bản “${scenarioTitle(page.product.scenario_id)}”.` : null}
       </p>
 
       <Tabs defaultValue="person" className="gap-4">

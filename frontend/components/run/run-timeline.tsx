@@ -28,6 +28,7 @@ import {
   RUN_STATUS_LABELS,
   TRANSACTION_MODE_LABELS,
 } from "@/lib/labels";
+import { maskAccount, maskNumbers, plainSummary, stepLabel } from "@/lib/step-label";
 import type { RunEvent } from "@/lib/types";
 
 const timeFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -111,7 +112,7 @@ function Detail({ event }: { event: RunEvent }): ReactNode {
       return null;
     }
     case "tool_result":
-      return <p className="text-muted-foreground">{event.data.summary}</p>;
+      return <p className="text-muted-foreground">{plainSummary(event.data.summary)}</p>;
     case "payment_requested":
       return (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -119,7 +120,7 @@ function Detail({ event }: { event: RunEvent }): ReactNode {
           <dd className="font-medium tabular-nums">{formatVnd(event.data.amount)}</dd>
           <dt className="text-muted-foreground">Người nhận</dt>
           <dd className="break-words">
-            {event.data.payee_name} · {event.data.payee_account}
+            {event.data.payee_name} · {maskAccount(event.data.payee_account)}
           </dd>
           <dt className="text-muted-foreground">Nội dung</dt>
           <dd className="break-words">{event.data.purpose}</dd>
@@ -134,7 +135,7 @@ function Detail({ event }: { event: RunEvent }): ReactNode {
             <span className="font-medium tabular-nums">{formatVnd(event.data.balance_after)}</span>
           </p>
           <p className="break-words text-muted-foreground">
-            Tài khoản nhận: {event.data.payee_account} ({event.data.payee_name})
+            Tài khoản nhận: {maskAccount(event.data.payee_account)} ({event.data.payee_name})
           </p>
         </div>
       );
@@ -159,7 +160,7 @@ function Detail({ event }: { event: RunEvent }): ReactNode {
       return <p className="text-muted-foreground">{INTENT_STATUS_LABELS[event.data.status]}</p>;
     case "payment_failed":
     case "error":
-      return <p>{event.data.message}</p>;
+      return <p>{maskNumbers(event.data.message)}</p>;
     case "run_finished":
       return (
         <div className="space-y-1">
@@ -191,7 +192,7 @@ export function RunTimeline({ events }: { events: readonly RunEvent[] }) {
             <span className="mt-0.5 shrink-0 text-muted-foreground">{icon(event)}</span>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className="font-medium break-words">{event.label_vi}</p>
+                <p className="font-medium break-words">{stepLabel(event.type, event.label_vi)}</p>
                 <time dateTime={event.ts} className="text-xs text-muted-foreground tabular-nums">
                   {formatTime(event.ts)}
                 </time>
