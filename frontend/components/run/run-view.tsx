@@ -41,7 +41,7 @@ import type { PaymentRequestedData, RunDetail, RunEvent, RunStatus } from "@/lib
 const RunCanvas = dynamic(() => import("@/components/canvas/run-canvas").then((m) => m.RunCanvas), {
   ssr: false,
   loading: () => (
-    <Skeleton aria-busy="true" aria-label="Đang tải sơ đồ" className="h-[620px] w-full sm:h-[480px]" />
+    <Skeleton aria-busy="true" aria-label="Đang tải sơ đồ" className="h-[620px] w-full sm:h-[480px] lg:h-[560px]" />
   ),
 });
 

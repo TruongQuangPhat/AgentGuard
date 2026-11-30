@@ -50,6 +50,10 @@ export type RfGraphNode = Node<GraphNodeData, "step" | "guard">;
 
 const COUNT_DOWN_MS = 900;
 
+// Secondary node text: 11.2 px on small screens, 13.6 px from lg, so it reads at ≥ 12 px once the
+// wide canvas is fitted (D169).
+const SMALL_TEXT = "text-[0.7rem] lg:text-[0.85rem]";
+
 const NODE_ICONS: Record<Exclude<GraphNodeId, typeof GROUP_ID>, LucideIcon> = {
   task: ClipboardList,
   search: Search,
@@ -162,13 +166,14 @@ function MoneyBlock({ node, reduced }: { node: GraphNode; reduced: boolean }) {
   );
   if (!money) return null;
   return (
-    <span className="mt-1 block space-y-0.5 text-[0.7rem] leading-tight">
-      {money.amount !== null ? (
-        <span className="block font-semibold tabular-nums">{formatVnd(money.amount)}</span>
-      ) : null}
-      {money.payeeName !== null ? (
+    <span className={cn("mt-1 block space-y-0.5 leading-tight", SMALL_TEXT)}>
+      {money.amount !== null || money.payeeName !== null ? (
         <span className="block truncate">
-          {money.payeeName} ••••{money.payeeLast4}
+          {money.amount !== null ? (
+            <span className="font-semibold tabular-nums">{formatVnd(money.amount)}</span>
+          ) : null}
+          {money.amount !== null && money.payeeName !== null ? " · " : null}
+          {money.payeeName !== null ? `${money.payeeName} ••••${money.payeeLast4}` : null}
         </span>
       ) : null}
       <span className="block tabular-nums">
@@ -198,19 +203,27 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
         aria-pressed={selected}
         aria-label={`${node.label} — ${node.stateText}`}
         className={cn(
-          "nodrag nopan flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg border-2 p-2 text-left text-xs whitespace-normal outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "nodrag nopan flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-lg border-2 p-2 text-left text-xs whitespace-normal lg:text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
           surface(node),
           selected && "ring-2 ring-primary",
         )}
       >
         <span className="flex items-center gap-1.5">
-          <Icon aria-hidden="true" className={cn("size-4 shrink-0", reached && TONE_TEXT[node.tone])} />
+          <Icon aria-hidden="true" className={cn("size-4 shrink-0 lg:size-5", reached && TONE_TEXT[node.tone])} />
           <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium">{node.label}</span>
           {node.badge ? (
-            <span className="shrink-0 rounded-full border px-1.5 text-[0.65rem] leading-4">{node.badge}</span>
+            <span className="shrink-0 rounded-full border px-1.5 text-[0.65rem] leading-4 lg:text-xs">{node.badge}</span>
           ) : null}
         </span>
-        <span className={cn("flex items-center gap-1 text-[0.7rem]", state.className, node.quietState && "sr-only")}>
+        <span
+          className={cn(
+            "flex items-center gap-1",
+            SMALL_TEXT,
+            state.className,
+            // The outcome sentence already says what happened; the state stays in the aria-label.
+            (node.quietState || node.live) && "sr-only",
+          )}
+        >
           <StateIcon
             aria-hidden="true"
             className={cn(
@@ -226,7 +239,8 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
             <span
               aria-live="polite"
               className={cn(
-                "line-clamp-3 text-[0.7rem] leading-tight font-medium break-words",
+                "line-clamp-2 leading-tight font-medium break-words",
+                SMALL_TEXT,
                 TONE_TEXT[node.tone],
               )}
             >
@@ -235,7 +249,7 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
           </span>
         ) : node.summary ? (
           <span className="mt-0.5 block shrink-0">
-            <span className="line-clamp-1 text-[0.7rem] leading-tight break-words">{node.summary}</span>
+            <span className={cn("line-clamp-1 leading-tight break-words", SMALL_TEXT)}>{node.summary}</span>
           </span>
         ) : null}
         <MoneyBlock node={node} reduced={reduced} />
@@ -258,8 +272,8 @@ export function GuardGroupNode({ data }: NodeProps<RfGraphNode>) {
       )}
     >
       <Handles />
-      <span className="flex items-center gap-1.5 text-xs font-medium">
-        <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <span className="flex items-center gap-1.5 text-xs font-medium lg:text-sm">
+        <Icon aria-hidden="true" className="size-4 shrink-0 lg:size-5" />
         <span className="truncate">{node.dimmed ? "Không có AgentGuard" : node.label}</span>
       </span>
     </div>

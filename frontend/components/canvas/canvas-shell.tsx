@@ -174,7 +174,7 @@ function Flow({
       data-orientation={orientation}
       className={
         className ??
-        "h-[620px] w-full min-w-0 overflow-hidden rounded-lg border bg-muted/20 sm:h-[480px]"
+        "h-[620px] w-full min-w-0 overflow-hidden rounded-lg border bg-muted/20 sm:h-[480px] lg:h-[560px]"
       }
     >
       <ReactFlow
