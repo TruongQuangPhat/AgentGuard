@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, type ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HomeCanvas } from "@/components/canvas/home-canvas";
 import type { StartRunApi } from "@/components/run/start-run-card";
@@ -9,6 +9,7 @@ import { type SessionApi, SessionProvider } from "@/components/session-provider"
 import { ApiError } from "@/lib/api";
 import type { GraphEdge, GraphNode } from "@/lib/run-graph";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
+import { mockScreenWidth } from "@/lib/testing/media";
 import type { AgentRunCreate, SessionInfo } from "@/lib/types";
 
 const push = vi.fn();
@@ -325,12 +326,60 @@ describe("HomeCanvas", () => {
     await toggle(container);
     expect(query(container, '[role="switch"]')?.getAttribute("aria-checked")).toBe("false");
 
-    await click(findButton(container, "Đặt lại"));
+    await click(findButton(container, "Về mặc định"));
 
     expect(query(container, '[role="radio"][data-testid="scenario-pick-S2"]')?.getAttribute("aria-checked")).toBe("true");
     expect(query(container, '[role="radio"][data-testid="scenario-pick-S5"]')?.getAttribute("aria-checked")).toBe("false");
     expect(query(container, '[role="switch"]')?.getAttribute("aria-checked")).toBe("true");
     expect(query(container, '[role="switch"]')?.textContent).toContain("Bật");
-    expect(card(container)).toContain("Bị chặn");
+    expect(card(container)).toContain("Dự kiến: Bị chặn · Ví giữ nguyên");
+  });
+
+  it("labels the card under the canvas as a prediction", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+    expect(card(container).startsWith("Dự kiến: ")).toBe(true);
+    await toggle(container);
+    expect(card(container)).toContain("Dự kiến: Không được bảo vệ");
+  });
+
+  it("floats the toolbar over the canvas from lg", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+    const canvasColumn = query(container, '[aria-label="Sơ đồ đường đi"]') as HTMLElement;
+    expect(canvasColumn.querySelector('[data-testid="toolbar-overlay"] [role="switch"]')).not.toBeNull();
+    expect(query(container, '[data-testid="toolbar-inline"]')).toBeNull();
+  });
+
+  describe("below lg", () => {
+    beforeEach(() => mockScreenWidth(390));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("puts the toolbar next to the task, above the canvas and outside it", async () => {
+      const { container } = await renderHome({ createRun: vi.fn() });
+      const panel = query(container, '[aria-label="Chọn kịch bản"]') as HTMLElement;
+      const canvasColumn = query(container, '[aria-label="Sơ đồ đường đi"]') as HTMLElement;
+
+      expect(container.querySelectorAll('[role="switch"]')).toHaveLength(1);
+      expect(canvasColumn.querySelector('[role="switch"]')).toBeNull();
+      expect(query(container, '[data-testid="toolbar-overlay"]')).toBeNull();
+      const inline = panel.querySelector('[data-testid="toolbar-inline"]') as HTMLElement;
+      expect(inline.querySelector('[role="switch"]')).not.toBeNull();
+      expect(findButton(inline, "Chạy kịch bản")).not.toBeNull();
+      // Right after "Agent được giao / Dự kiến", before the products the agent sees.
+      expect(inline.previousElementSibling?.getAttribute("data-testid")).toBe("scenario-details");
+
+      // The prediction sits under the canvas, not over it.
+      const canvasBox = query(container, '[data-testid="canvas"]')!.parentElement!;
+      expect(canvasBox.querySelector('[data-testid="decision-card"]')).toBeNull();
+      expect(canvasColumn.querySelector('[data-testid="decision-card"]')).not.toBeNull();
+    });
+
+    it("still runs the selected scenario from the inline toolbar", async () => {
+      const createRun = vi.fn().mockResolvedValue({ run_id: "0b8e9f0e-0000-4000-8000-0000000000aa" });
+      const { container } = await renderHome({ createRun });
+      await toggle(container);
+      await click(runButton(container));
+      await flush();
+      expect(createRun).toHaveBeenCalledWith(expect.objectContaining({ scenario_id: "S2", guard_enabled: false }));
+    });
   });
 });

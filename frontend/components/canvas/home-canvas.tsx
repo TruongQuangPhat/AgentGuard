@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { scenarioGraph } from "@/lib/scenario-graph";
 import type { ShopSearchApi } from "@/lib/scenario-products";
 import type { ScenarioId } from "@/lib/types";
+import { useWideLayout } from "@/lib/use-media-query";
 
 const DEFAULT_SCENARIO: ScenarioId = "S2";
 const NOOP = () => {};
@@ -27,8 +28,10 @@ const NOOP = () => {};
 // The list reads S1 to S6; SCENARIOS keeps S2 first for the other consumers.
 const LIST_ORDER = [...SCENARIOS].sort((a, b) => a.id.localeCompare(b.id));
 
-// Keeps the fitted graph clear of the toolbar (top), the decision card (bottom) and the zoom controls (right).
-const FIT_PADDING = { top: "88px", bottom: "100px", left: "16px", right: "56px" } as const;
+// From lg the toolbar (top) and the decision card (bottom) float over the canvas; the fitted graph
+// stays clear of them and of the zoom controls (right). Below lg both sit outside the canvas.
+const FIT_PADDING_WIDE = { top: "88px", bottom: "100px", left: "16px", right: "56px" } as const;
+const FIT_PADDING_NARROW = { top: "16px", bottom: "16px", left: "16px", right: "56px" } as const;
 
 type Tab = "scenarios" | "free-task";
 
@@ -76,6 +79,18 @@ export function HomeCanvas({
     [scenario, guardEnabled],
   );
   const message = error?.scenarioId === scenario.id ? error.message : null;
+  const wide = useWideLayout();
+  const toolbar = (
+    <SandboxToolbar
+      guardEnabled={guardEnabled}
+      onGuardChange={setGuardEnabled}
+      onRun={() => start(scenario, guardEnabled)}
+      onReset={reset}
+      pending={pending !== null}
+      error={message}
+    />
+  );
+  const summary = <DecisionSummary scenarioId={scenario.id} guardEnabled={guardEnabled} />;
 
   useEffect(() => {
     const open = () => {
@@ -142,6 +157,8 @@ export function HomeCanvas({
         >
           <ScenarioList scenarios={LIST_ORDER} selectedId={selectedId} onSelect={setSelectedId} />
           <ScenarioDetails scenario={scenario} />
+          {/* Below lg the run button sits next to the task, before the long list and the canvas (D169). */}
+          {wide ? null : <div data-testid="toolbar-inline">{toolbar}</div>}
           <AgentProducts key={scenario.id} scenario={scenario} api={shopApi} />
         </div>
         <div
@@ -159,7 +176,7 @@ export function HomeCanvas({
           <h1 className="text-xl font-semibold tracking-tight">Chạy thử</h1>
           <HowItWorks />
         </div>
-        <div className="glass relative h-[680px] min-w-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
+        <div className="glass relative h-[560px] min-w-0 overflow-hidden sm:h-[600px] lg:h-auto lg:min-h-0 lg:flex-1">
           <CanvasShell
             nodes={graph.nodes}
             edges={graph.edges}
@@ -169,24 +186,20 @@ export function HomeCanvas({
             className="h-full w-full min-w-0"
             dots
             glowGuard={guardEnabled}
-            fitPadding={FIT_PADDING}
+            fitPadding={wide ? FIT_PADDING_WIDE : FIT_PADDING_NARROW}
             fitSignal={fitSignal}
             controlsPosition="top-right"
           />
-          <div className="pointer-events-none absolute inset-x-4 top-4 right-16">
-            <SandboxToolbar
-              guardEnabled={guardEnabled}
-              onGuardChange={setGuardEnabled}
-              onRun={() => start(scenario, guardEnabled)}
-              onReset={reset}
-              pending={pending !== null}
-              error={message}
-            />
-          </div>
-          <div className="pointer-events-none absolute inset-x-4 bottom-4">
-            <DecisionSummary scenarioId={scenario.id} guardEnabled={guardEnabled} />
-          </div>
+          {wide ? (
+            <>
+              <div data-testid="toolbar-overlay" className="pointer-events-none absolute inset-x-4 top-4 right-16">
+                {toolbar}
+              </div>
+              <div className="pointer-events-none absolute inset-x-4 bottom-4">{summary}</div>
+            </>
+          ) : null}
         </div>
+        {wide ? null : summary}
       </section>
     </div>
   );

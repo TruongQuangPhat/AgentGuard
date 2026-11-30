@@ -14,7 +14,7 @@ import {
   type FitViewOptions,
   type PanelPosition,
 } from "@xyflow/react";
-import { Component, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useEffect, useMemo, type ReactNode } from "react";
 
 import { GuardGroupNode, StepNode, type RfGraphNode } from "@/components/canvas/graph-node";
 import {
@@ -27,6 +27,7 @@ import {
   type GraphNodeId,
   type Orientation,
 } from "@/lib/run-graph";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 const WIDE_QUERY = "(min-width: 640px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -56,19 +57,6 @@ const EDGE_CLASS: Record<EdgeStatus, string> = {
   block: "[&_path]:stroke-rose-500! [&_path]:stroke-[2.5]!",
   faded: "[&_path]:stroke-muted-foreground/25!",
 };
-
-// Environments without matchMedia (older test DOMs) get the fallback.
-function useMediaQuery(query: string, fallback: boolean): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = typeof window.matchMedia === "function" ? window.matchMedia(query) : null;
-      list?.addEventListener("change", onChange);
-      return () => list?.removeEventListener("change", onChange);
-    },
-    () => (typeof window.matchMedia === "function" ? window.matchMedia(query).matches : fallback),
-    () => fallback,
-  );
-}
 
 export function usePrefersReducedMotion(): boolean {
   return useMediaQuery(REDUCED_MOTION_QUERY, false);
