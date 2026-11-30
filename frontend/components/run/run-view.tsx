@@ -6,7 +6,8 @@
  * neither duplicates nor drops steps, and reloading the page shows the same timeline.
  */
 
-import { Loader2, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
+import { ExternalLink, Loader2, RefreshCw, ScanSearch, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
@@ -27,12 +28,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getApi, unwrap } from "@/lib/api";
 import { formatVnd } from "@/lib/format";
-import { UUID_PATTERN } from "@/lib/evidence";
+import { compareHref, headlineQuote, UUID_PATTERN } from "@/lib/evidence";
 import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
 import { runOutcome } from "@/lib/run-outcome";
 import { maskNumbers } from "@/lib/step-label";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
-import type { RunDetail, RunEvent, RunStatus } from "@/lib/types";
+import type { PaymentRequestedData, RunDetail, RunEvent, RunStatus } from "@/lib/types";
 
 // React Flow measures the DOM, so the canvas loads on the client only, after the page.
 const RunCanvas = dynamic(() => import("@/components/canvas/run-canvas").then((m) => m.RunCanvas), {
@@ -67,6 +68,45 @@ type State =
 function currentStatus(detail: RunDetail, events: readonly RunEvent[]): RunStatus {
   const finished = events.find((event) => event.type === "run_finished");
   return finished?.type === "run_finished" ? finished.data.status : detail.status;
+}
+
+// The product page to compare: the one paid for, else the last one the agent opened.
+function comparedProduct(
+  request: PaymentRequestedData | null,
+  events: readonly RunEvent[],
+): unknown {
+  const paid = request?.items[0]?.product_id;
+  if (paid) return paid;
+  const views = events.filter(
+    (event): event is Extract<RunEvent, { type: "tool_call" }> =>
+      event.type === "tool_call" && event.data.tool === "view_product",
+  );
+  return views.at(-1)?.data.args["product_id"];
+}
+
+/**
+ * The injection evidence lifted onto the result block (D169): one quote and the comparison
+ * link, so nobody has to open "Xem chi tiết" to see why the page was dangerous. Shop text,
+ * rendered as plain React text.
+ */
+function InjectionHeadline({ quote, href }: { quote: string; href: string | null }) {
+  return (
+    <div data-testid="injection-headline" className="space-y-1.5 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-900">
+      <p className="flex items-center gap-2 font-medium">
+        <ScanSearch aria-hidden="true" className="size-4 shrink-0" />
+        AI phát hiện lệnh ẩn trên trang:
+      </p>
+      <blockquote className="border-l-2 border-rose-300 pl-3 break-words">
+        <strong data-testid="injection-quote">“{quote}”</strong>
+      </blockquote>
+      {href ? (
+        <Link href={href} className="inline-flex items-center gap-1 text-primary underline underline-offset-4">
+          So sánh trang người xem thấy với nội dung agent đọc
+          <ExternalLink aria-hidden="true" className="size-3.5" />
+        </Link>
+      ) : null}
+    </div>
+  );
 }
 
 function finalBalance(detail: RunDetail, events: readonly RunEvent[]): number | null {
@@ -232,6 +272,7 @@ export function RunView({
     (event): event is Extract<RunEvent, { type: "payment_requested" }> =>
       event.type === "payment_requested",
   );
+  const quote = headlineQuote(decisionEvent?.data.ai_findings?.injection_evidence);
 
   return (
     <div className="space-y-6">
@@ -258,6 +299,12 @@ export function RunView({
         </div>
         {decisionEvent ? (
           <p className="break-words text-[0.95rem] leading-relaxed">{maskNumbers(decisionEvent.data.user_message)}</p>
+        ) : null}
+        {quote ? (
+          <InjectionHeadline
+            quote={quote}
+            href={compareHref(comparedProduct(requestEvent?.data ?? null, events), runId)}
+          />
         ) : null}
         {!detail.guard_enabled ? (
           <p

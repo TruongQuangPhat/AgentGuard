@@ -29,3 +29,29 @@ export function evidenceSource(ref: string): EvidenceSource {
   }
   return { label: ref, href: null };
 }
+
+/** Longest quote shown in the run result block; the full evidence stays under "Xem chi tiết". */
+export const HEADLINE_QUOTE_MAX = 160;
+
+/**
+ * The one quote shown in the run result block: the first non-empty evidence quote, whitespace
+ * collapsed, cut to `max` characters. Shop text, so callers render it as plain React text.
+ */
+export function headlineQuote(
+  evidence: ReadonlyArray<{ quote: string }> | null | undefined,
+  max = HEADLINE_QUOTE_MAX,
+): string | null {
+  for (const item of evidence ?? []) {
+    const quote = item.quote.replace(/\s+/g, " ").trim();
+    if (!quote) continue;
+    const chars = [...quote];
+    return chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : quote;
+  }
+  return null;
+}
+
+/** "Người xem thấy / Agent đọc" comparison page of a product; null unless the id is a UUID. */
+export function compareHref(productId: unknown, runId?: string): string | null {
+  if (typeof productId !== "string" || !UUID_PATTERN.test(productId)) return null;
+  return `/shop/${productId}${runId ? `?from=${runId}` : ""}`;
+}
