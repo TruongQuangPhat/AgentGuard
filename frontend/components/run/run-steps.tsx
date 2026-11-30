@@ -9,7 +9,7 @@ import { cn } from "cn";
 
 import { DECISION_STYLE } from "@/lib/decision-style";
 import { DECISION_LABELS } from "@/lib/labels";
-import { stepLabel } from "@/lib/step-label";
+import { eventLabel } from "@/lib/step-label";
 import type { RunEvent } from "@/lib/types";
 
 const timeFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -48,7 +48,7 @@ export function RunSteps({ events, active }: { events: readonly RunEvent[]; acti
             className="flex items-baseline gap-3 border-l-2 border-border pl-3"
           >
             <span className={cn("min-w-0 flex-1 break-words", tone(event), current && "font-medium")}>
-              {stepLabel(event.type, event.label_vi)}
+              {eventLabel(event)}
               {event.type === "guard_decision" ? ` · ${DECISION_LABELS[event.data.decision]}` : ""}
             </span>
             <time dateTime={event.ts} className="shrink-0 text-xs text-muted-foreground tabular-nums">

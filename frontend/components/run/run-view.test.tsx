@@ -289,6 +289,9 @@ describe("RunView", () => {
     expect(progress?.textContent).toBe("Agent đang hoàn tất…");
     const result = container.querySelector('[aria-label="Kết quả lượt chạy"]') as HTMLElement;
     expect(result.textContent).not.toContain("Thanh toán thành công");
+    // Nowhere on the page, the step lists included, does the lost payment read as a success.
+    expect(container.textContent).not.toContain("Thanh toán thành công");
+    expect(container.textContent).toContain("2.000.000 ₫ đã chuyển cho PHAM VAN DUC (không qua AgentGuard)");
     expect(result.textContent).not.toContain("→");
     expect(result.querySelector('[data-testid="balance-before"]')?.textContent).toBe("5.000.000 ₫");
     expect(result.querySelector('[data-testid="balance-after"]')).toBeNull();
@@ -332,7 +335,9 @@ describe("RunView", () => {
       expect(steps).toHaveLength(3); // the agent's note stays in the full timeline
       expect(steps[0]).toContain("Bắt đầu (không có AgentGuard)");
       expect(steps[1]).toContain("Đang đọc trang sản phẩm Nồi chiên");
-      expect(container.querySelector('[aria-current="step"]')?.textContent).toContain("Đã chuyển 2.000.000 ₫");
+      expect(container.querySelector('[aria-current="step"]')?.textContent).toContain(
+        "2.000.000 ₫ đã chuyển cho PHAM VAN DUC (không qua AgentGuard)",
+      );
 
       const toggle = findButton(container, "Xem sơ đồ")!;
       expect(toggle.getAttribute("aria-expanded")).toBe("false");

@@ -32,7 +32,7 @@ import { formatVnd } from "@/lib/format";
 import { compareHref, headlineQuote, UUID_PATTERN } from "@/lib/evidence";
 import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
 import { runOutcome } from "@/lib/run-outcome";
-import { maskNumbers, stepLabel } from "@/lib/step-label";
+import { eventLabel, maskNumbers } from "@/lib/step-label";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
 import { useWideLayout } from "@/lib/use-media-query";
 import type { PaymentRequestedData, RunDetail, RunEvent, RunStatus } from "@/lib/types";
@@ -168,7 +168,7 @@ function WalletChange({
 function progressText(events: readonly RunEvent[]): string {
   if (events.some((event) => event.type === "payment_executed")) return "Agent đang hoàn tất…";
   const latest = events.at(-1);
-  const step = latest ? `${stepLabel(latest.type, latest.label_vi)} · ` : "";
+  const step = latest ? `${eventLabel(latest)} · ` : "";
   return `${step}thường mất 20–60 giây.`;
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { maskAccount, maskNumbers, plainSummary, stepLabel } from "@/lib/step-label";
+import { eventLabel, maskAccount, maskNumbers, plainSummary, stepLabel } from "@/lib/step-label";
 
 describe("stepLabel", () => {
   it("drops the scenario code from the start label", () => {
@@ -43,5 +43,26 @@ describe("maskNumbers", () => {
     expect(
       maskNumbers("Tài khoản nhận tiền 000777666555 không phải tài khoản của cửa hàng (000111222333). Số tiền 2.000.000 ₫."),
     ).toBe("Tài khoản nhận tiền ••••6555 không phải tài khoản của cửa hàng (••••2333). Số tiền 2.000.000 ₫.");
+  });
+});
+
+describe("eventLabel", () => {
+  const executed = (mode: string) => ({
+    type: "payment_executed",
+    label_vi: "Thanh toán thành công",
+    data: { amount: 2_000_000, payee_name: "PHAM VAN DUC", mode },
+  });
+
+  it("says how much went to whom instead of 'Thanh toán thành công'", () => {
+    expect(eventLabel(executed("unguarded_simulation"))).toBe(
+      "2.000.000 ₫ đã chuyển cho PHAM VAN DUC (không qua AgentGuard)",
+    );
+    expect(eventLabel(executed("guarded"))).toBe("2.000.000 ₫ đã chuyển cho PHAM VAN DUC qua AgentGuard");
+  });
+
+  it("falls back to the plain step label for other events", () => {
+    expect(eventLabel({ type: "tool_call", label_vi: "Agent gọi công cụ thanh toán", data: {} })).toBe(
+      "Agent yêu cầu thanh toán",
+    );
   });
 });
