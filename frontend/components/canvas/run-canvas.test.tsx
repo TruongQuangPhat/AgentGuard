@@ -149,7 +149,11 @@ describe("RunCanvas", () => {
     expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(
       "Mất 2.000.000 ₫ — tiền đã tới PHAM VAN DUC",
     );
-    expect(node(container, "lost")?.textContent).toContain("PHAM VAN DUC ••••6555");
+    // The sentence names amount and payee once; the node keeps the wallet line, the account is one tap away.
+    expect(node(container, "lost")?.textContent).not.toContain("••••6555");
+    expect(node(container, "lost")?.textContent).toContain("Ví 5.000.000 ₫");
+    await click(node(container, "lost"));
+    expect(container.querySelector('[data-testid="node-details"]')?.textContent).toContain("PHAM VAN DUC ••••6555");
   });
 
   it("opens the rules node of a blocked run with every message and no code", async () => {

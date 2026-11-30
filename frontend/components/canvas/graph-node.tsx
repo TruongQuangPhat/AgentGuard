@@ -167,7 +167,8 @@ function MoneyBlock({ node, reduced }: { node: GraphNode; reduced: boolean }) {
   if (!money) return null;
   return (
     <span className={cn("mt-1 block space-y-0.5 leading-tight", SMALL_TEXT)}>
-      {money.amount !== null || money.payeeName !== null ? (
+      {/* The outcome sentence already names the amount and the payee; the account is in the details. */}
+      {!node.live && (money.amount !== null || money.payeeName !== null) ? (
         <span className="block truncate">
           {money.amount !== null ? (
             <span className="font-semibold tabular-nums">{formatVnd(money.amount)}</span>
