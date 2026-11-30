@@ -282,7 +282,12 @@ describe("RunView", () => {
       label_vi: "Thanh toán thành công",
       data: { ...(executed.data as object) },
     } as Omit<RunEvent, "idx" | "run_id" | "ts">);
-    const { api } = fakeApi(detail([started, viewCall, paid]));
+    const toolResult = event(4, {
+      type: "tool_result",
+      label_vi: "Thanh toán thành công",
+      data: { tool: "pay", summary: "Thanh toán thành công" },
+    } as Omit<RunEvent, "idx" | "run_id" | "ts">);
+    const { api } = fakeApi(detail([started, viewCall, paid, toolResult]));
     const { container } = await renderRun(api);
 
     const progress = container.querySelector('[data-testid="run-progress"]');

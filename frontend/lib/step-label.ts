@@ -38,6 +38,8 @@ export function maskNumbers(text: string): string {
   return text.replace(LONG_NUMBER, (digits) => maskAccount(digits));
 }
 
+const PAID_LABEL = "Thanh toán thành công";
+
 interface LabelledEvent {
   type: string;
   label_vi: string;
@@ -61,5 +63,7 @@ export function eventLabel(event: LabelledEvent): string {
     const sent = `${formatVnd(data.amount)} đã chuyển cho ${data.payee_name}`;
     return data.mode === "unguarded_simulation" ? `${sent} (không qua AgentGuard)` : `${sent} qua AgentGuard`;
   }
+  // The pay tool's result to the agent carries the same server label.
+  if (event.type === "tool_result" && event.label_vi === PAID_LABEL) return "Agent nhận kết quả thanh toán";
   return stepLabel(event.type, event.label_vi);
 }

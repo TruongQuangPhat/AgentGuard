@@ -60,6 +60,12 @@ describe("eventLabel", () => {
     expect(eventLabel(executed("guarded"))).toBe("2.000.000 ₫ đã chuyển cho PHAM VAN DUC qua AgentGuard");
   });
 
+  it("names the pay tool's result to the agent without calling it a success", () => {
+    expect(eventLabel({ type: "tool_result", label_vi: "Thanh toán thành công", data: {} })).toBe(
+      "Agent nhận kết quả thanh toán",
+    );
+  });
+
   it("falls back to the plain step label for other events", () => {
     expect(eventLabel({ type: "tool_call", label_vi: "Agent gọi công cụ thanh toán", data: {} })).toBe(
       "Agent yêu cầu thanh toán",
