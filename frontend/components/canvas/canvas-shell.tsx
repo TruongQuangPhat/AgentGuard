@@ -14,7 +14,7 @@ import {
   type FitViewOptions,
   type PanelPosition,
 } from "@xyflow/react";
-import { Component, useEffect, useMemo, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { GuardGroupNode, StepNode, type RfGraphNode } from "@/components/canvas/graph-node";
 import {
@@ -166,8 +166,31 @@ function Flow({
     return () => cancelAnimationFrame(frame);
   }, [stage, fitView, reduced, fitPadding]);
 
+  // The first fit can run before the page settles (the session and product list load and the
+  // column resizes), which left the graph small; refit whenever the canvas box changes size.
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = boxRef.current;
+    if (!element || typeof ResizeObserver !== "function") return;
+    let frame = 0;
+    let last = "";
+    const observer = new ResizeObserver(([entry]) => {
+      const size = `${Math.round(entry.contentRect.width)}x${Math.round(entry.contentRect.height)}`;
+      if (size === last) return;
+      last = size;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => void fitView({ padding: fitPadding, duration: 0 }));
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [fitView, fitPadding]);
+
   return (
     <div
+      ref={boxRef}
       role="group"
       aria-label={label}
       data-testid="canvas"

@@ -7,6 +7,8 @@ import { RunCanvas } from "@/components/canvas/run-canvas";
 import { click, cleanup, render } from "@/lib/testing/render";
 import type { RunEvent } from "@/lib/types";
 
+const fitView = vi.hoisted(() => vi.fn());
+
 // React Flow measures the DOM, which jsdom cannot do: the mock renders each node through
 // its custom component as a list item and forwards clicks like the real `onNodeClick`.
 vi.mock("@xyflow/react", () => ({
@@ -14,7 +16,7 @@ vi.mock("@xyflow/react", () => ({
   Handle: () => null,
   Controls: () => null,
   ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-  useReactFlow: () => ({ fitView: vi.fn() }),
+  useReactFlow: () => ({ fitView }),
   ReactFlow: ({
     nodes,
     nodeTypes,
@@ -187,5 +189,40 @@ describe("RunCanvas", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(container.querySelector('[data-testid="node-details"]')).toBeNull();
+  });
+  it("refits the graph when the canvas box changes size", async () => {
+    const observers: Array<(entries: Array<{ contentRect: { width: number; height: number } }>) => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: Array<{ contentRect: { width: number; height: number } }>) => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    try {
+      await render(<RunCanvas events={[started(true)]} guardEnabled balanceBefore={5_000_000} runId={RUN_ID} />);
+      expect(observers).toHaveLength(1);
+      fitView.mockClear();
+
+      await act(async () => observers[0]([{ contentRect: { width: 400, height: 300 } }]));
+      expect(fitView).toHaveBeenCalledTimes(1);
+      expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
+
+      // The same size again (e.g. a re-layout with nothing moved) does not refit.
+      await act(async () => observers[0]([{ contentRect: { width: 400, height: 300 } }]));
+      expect(fitView).toHaveBeenCalledTimes(1);
+
+      await act(async () => observers[0]([{ contentRect: { width: 770, height: 798 } }]));
+      expect(fitView).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
