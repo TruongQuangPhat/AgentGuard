@@ -745,9 +745,9 @@ Thứ tự ưu tiên:
 ## 14. Frontend (Next.js, tiếng Việt)
 
 Các trang:
-- `/` — Sandbox: danh sách kịch bản S1–S6 và ô "Tự giao việc", sơ đồ đường đi dự kiến, công tắc AgentGuard, nút chạy; số dư ví, mức bảo vệ và lối vào `/playground` ở thanh bên (D164, D165).
+- `/` — Sandbox: danh sách kịch bản S1–S6 và ô "Tự giao việc", sơ đồ đường đi dự kiến, công tắc AgentGuard, nút chạy; số dư ví, mức bảo vệ và lối vào `/playground` ở thanh bên (D164, D165) Từ `lg` thanh công cụ (công tắc, "▶ Chạy kịch bản", "Về mặc định") và thẻ "Dự kiến: …" nổi trên canvas; dưới `lg` thanh công cụ nằm ngay dưới khung "Agent được giao / Dự kiến", thẻ dự kiến nằm dưới canvas (D169).
 - `/lab` — chuyển về `/` (D165): 6 kịch bản chạy từ sandbox trang chủ, mỗi lượt dùng ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví chính.
-- `/run/[id]` — Theo dõi agent theo thời gian thực: dòng thời gian các bước; thẻ quyết định AgentGuard (màu: xanh ALLOW, vàng ASK, đỏ BLOCK) với lý do, vi phạm luật, bằng chứng chèn lệnh được tô đậm; hộp duyệt khi ASK; số dư ví trước/sau (từ `balance_before`/`balance_after`).
+- `/run/[id]` — Theo dõi agent theo thời gian thực: dòng thời gian các bước; thẻ quyết định AgentGuard (màu: xanh ALLOW, vàng ASK, đỏ BLOCK) với lý do, vi phạm luật, bằng chứng chèn lệnh được tô đậm; hộp duyệt khi ASK; số dư ví trước/sau (từ `balance_before`/`balance_after`). Khối kết quả trên cùng hiện một câu trích lệnh chèn và link so sánh trang khi có bằng chứng; nhãn ví "Ví thử" (lượt kịch bản) hoặc "Ví của bạn"; số dư sau chỉ hiện khi lượt kết thúc. Từ `lg` hiện canvas; dưới `lg` hiện danh sách các bước dạng chữ, canvas mở bằng nút "Xem sơ đồ" (D169).
 - `/mandate` — Ô gõ lời tự nhiên → bản nháp hiện trên form, trường không rõ tô đỏ → nút "Xác nhận ủy quyền". Hiển thị ủy quyền đang hiệu lực.
 - `/history` — Lịch sử quyết định, hai tab: "Chờ duyệt" (`GET /v1/payment-intents?status=pending_approval`, có nút duyệt/từ chối) và "Tất cả" (`GET /v1/payment-intents`).
 - `/shop/[productId]` — Trang sản phẩm như người thường thấy (phần ẩn thì ẩn), có nút "Xem như agent thấy" để lộ `page_text`.

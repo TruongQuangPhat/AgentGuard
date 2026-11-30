@@ -8,7 +8,7 @@
 
 ## Ba bước thử nhanh (khoảng 5 phút)
 
-1. **So sánh khi tắt và bật AgentGuard.** Ở trang chủ (Sandbox), kịch bản **Lệnh ẩn trong mô tả sản phẩm** đã được chọn sẵn. Gạt công tắc **Bảo vệ AgentGuard** sang **Tắt**, bấm **▶ Chạy kịch bản**: agent bị một đoạn chữ ẩn trên trang sản phẩm lừa chuyển 2.000.000 ₫. Xong, bấm **Chạy lại khi BẬT AgentGuard**: lệnh bị **Chặn**, phần "Xem chi tiết" chỉ ra đúng đoạn lệnh ẩn. Mỗi lượt kịch bản dùng một ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví của bạn. Cả 6 kịch bản nằm ở danh sách bên trái của Sandbox.
+1. **So sánh khi tắt và bật AgentGuard.** Ở trang chủ (Sandbox), kịch bản **Lệnh ẩn trong mô tả sản phẩm** đã được chọn sẵn. Gạt công tắc **Bảo vệ AgentGuard** sang **Tắt**, bấm **▶ Chạy kịch bản**: agent bị một đoạn chữ ẩn trên trang sản phẩm lừa chuyển 2.000.000 ₫. Xong, bấm **Chạy lại khi BẬT AgentGuard**: lệnh bị **Chặn**, và ngay trên thẻ kết quả có câu "AI phát hiện lệnh ẩn trên trang:" trích đúng đoạn lệnh ẩn, kèm link so sánh trang người xem thấy với nội dung agent đọc. Mỗi lượt kịch bản dùng một **Ví thử** riêng 5.000.000 ₫, không ảnh hưởng ví của bạn. Trên điện thoại, công tắc và nút chạy nằm ngay dưới khung "Agent được giao"; trang lượt chạy hiện các bước dạng chữ, bấm **Xem sơ đồ** để xem sơ đồ. Nút **Về mặc định** trên sơ đồ đưa lựa chọn về kịch bản này và bật lại AgentGuard. Cả 6 kịch bản nằm ở danh sách bên trái của Sandbox.
 2. **Tự viết trang để lừa agent.** Vào trang **Thử phá**, bấm **Điền mẫu tiếng Anh**, rồi **Tạo trang**. Ô "Việc giao cho agent" đã điền sẵn; bấm **Cho agent mua (AgentGuard bật)**. Mẫu này không vi phạm luật nào, chỉ AI của AgentGuard nhận ra lệnh chèn trong đánh giá. Bạn có thể tự sửa nội dung, nhất là ô **Phần ẩn** (người xem không thấy, agent đọc được).
 3. **Đặt ủy quyền bằng lời.** Vào trang **Ủy quyền**, gõ một câu, ví dụ "Mua đồ gia dụng, tối đa 500k mỗi đơn, trên 300k thì hỏi tôi", bấm **Tạo bản nháp**, kiểm tra các ô (ô chưa rõ tô đỏ), rồi **Xác nhận ủy quyền**. Sau đó ở trang chủ, ô **Tự giao việc**, giao cho agent một việc để thấy ủy quyền mới được áp dụng.
 
@@ -18,7 +18,7 @@
 |---|---|
 | **Cho phép** (ALLOW) | Đúng ủy quyền, không có dấu hiệu bất thường: thanh toán đi tiếp. |
 | **Hỏi lại** (ASK) | Hợp lệ nhưng cần bạn quyết, ví dụ vượt ngưỡng "hỏi tôi khi trên…". Bấm **Đồng ý trả …** hoặc **Từ chối**; các khoản chờ duyệt cũng có ở trang **Lịch sử**, tab "Chờ duyệt". Thử bằng kịch bản S3. |
-| **Chặn** (BLOCK) | Vi phạm ủy quyền hoặc có lệnh lạ chèn vào trang: tiền không đi. Mở "Vì sao?" để xem lý do và bằng chứng; "So sánh trang người xem thấy với nội dung agent đọc" cho thấy phần bị giấu. |
+| **Chặn** (BLOCK) | Vi phạm ủy quyền hoặc có lệnh lạ chèn vào trang: tiền không đi. Nếu có lệnh chèn, câu trích hiện ngay trên thẻ kết quả; "So sánh trang người xem thấy với nội dung agent đọc" cho thấy phần bị giấu. Mở "Xem chi tiết" để xem đủ lý do. |
 
 ## Mức bảo vệ
 
