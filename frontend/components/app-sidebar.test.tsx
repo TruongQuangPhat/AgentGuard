@@ -152,18 +152,17 @@ describe("AppSidebar", () => {
     });
 
     const nav = container.querySelector('aside nav[aria-label="Điều hướng chính"]');
-    expect(container.querySelector("aside")?.textContent).toContain("WORKSPACE");
+    expect(container.querySelector("aside")?.textContent).toContain("TRANG");
     expect(container.querySelector("aside")?.textContent).toContain("VÍ CỦA BẠN");
     expect(Array.from(nav!.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
-      ["Sandbox", "/"],
-      ["Thử nghiệm", "/lab"],
+      ["Chạy thử", "/"],
       ["Thử phá", "/playground"],
       ["Ủy quyền", "/mandate"],
       ["Lịch sử", "/history"],
     ]);
   });
 
-  it("opens a drawer with the five links and the wallet from the menu button", async () => {
+  it("opens a drawer with the four links and the wallet from the menu button", async () => {
     const { container } = await renderSidebar({
       getSession: vi.fn().mockResolvedValue(info()),
       resetSession: vi.fn(),
@@ -180,8 +179,7 @@ describe("AppSidebar", () => {
     const drawer = document.querySelector('[role="dialog"]');
     expect(menu!.getAttribute("aria-expanded")).toBe("true");
     expect(Array.from(drawer!.querySelectorAll("nav a")).map((a) => a.textContent)).toEqual([
-      "Sandbox",
-      "Thử nghiệm",
+      "Chạy thử",
       "Thử phá",
       "Ủy quyền",
       "Lịch sử",

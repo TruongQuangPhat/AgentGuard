@@ -9,8 +9,9 @@ import { evidenceSource, UUID_PATTERN } from "@/lib/evidence";
 import { formatVnd } from "@/lib/format";
 import { DECISION_LABELS } from "@/lib/labels";
 import { deriveMoneyFlow, outcomeSentence, type MoneyFlow } from "@/lib/money-flow";
-import { aiAssessmentText, aiStatusLine } from "@/lib/risk";
-import type { Decision, RunEvent } from "@/lib/types";
+import { aiPlainText, type AiFindingsLike } from "@/lib/risk";
+import { maskNumbers, plainSummary } from "@/lib/step-label";
+import type { AiStatus, Decision, RunEvent } from "@/lib/types";
 
 export const GROUP_ID = "guard";
 
@@ -66,7 +67,6 @@ export interface NodeDetail {
   title: string;
   lines: string[];
   facts: NodeFact[];
-  violations: Array<{ code: string; message: string }>;
   evidence: Array<{ quote: string; sourceLabel: string; href: string | null }>;
   /** Set only for a UUID product id and run id. */
   compareHref: string | null;
@@ -153,8 +153,15 @@ const NODE_ORDER: readonly GraphNodeId[] = [
 
 export const TASK_FALLBACK = "Đang tải yêu cầu";
 
+/** At most this many plain-language lines per node; codes never reach the screen (D166). */
+const MAX_LINES = 3;
+
+function judgeText(data: { ai_status: AiStatus; risk_score: number | null; ai_findings?: AiFindingsLike | null }): string {
+  return aiPlainText(data.ai_status, data.risk_score, data.ai_findings ?? null);
+}
+
 function emptyDetail(title: string): NodeDetail {
-  return { title, lines: [], facts: [], violations: [], evidence: [], compareHref: null };
+  return { title, lines: [], facts: [], evidence: [], compareHref: null };
 }
 
 function moneyFacts(money: NodeMoney): NodeFact[] {
@@ -193,7 +200,7 @@ export function deriveRunGraph(
     .map((e) => e.data.summary);
   const viewSummaries = toolResults
     .filter((e) => e.data.tool === "view_product")
-    .map((e) => e.data.summary);
+    .map((e) => plainSummary(e.data.summary));
   const requestEvent = events.find((e): e is Of<"payment_requested"> => e.type === "payment_requested") ?? null;
   const decisionEvent = last(events.filter((e): e is Of<"guard_decision"> => e.type === "guard_decision"));
   const approvalRequired = events.some((e) => e.type === "approval_required");
@@ -338,9 +345,7 @@ export function deriveRunGraph(
       : states.rules === "active"
         ? "Đang kiểm tra"
         : null,
-    judge: decisionEvent
-      ? aiAssessmentText(decisionEvent.data.ai_status, decisionEvent.data.risk_score)
-      : null,
+    judge: decisionEvent ? judgeText(decisionEvent.data) : null,
     decision: decision ? DECISION_LABELS[decision] : null,
     paid: null,
     held: resolvedEvent
@@ -416,16 +421,16 @@ export function deriveRunGraph(
     },
     rules: {
       ...emptyDetail(NODE_LABELS.rules),
-      lines: decisionEvent && violations.length === 0 ? ["Không vi phạm luật nào"] : [],
-      violations: violations.map((v) => ({ code: v.code, message: v.message })),
+      lines: decisionEvent
+        ? violations.length === 0
+          ? ["Không vi phạm luật nào"]
+          : violations.slice(0, MAX_LINES).map((v) => maskNumbers(v.message))
+        : [],
     },
     judge: {
       ...emptyDetail(NODE_LABELS.judge),
       lines: decisionEvent
-        ? [
-            aiAssessmentText(decisionEvent.data.ai_status, decisionEvent.data.risk_score),
-            aiStatusLine(decisionEvent.data.ai_status, decisionEvent.data.risk_score),
-          ]
+        ? [judgeText(decisionEvent.data)]
         : [],
       evidence: evidence.map((item) => {
         const source = evidenceSource(item.ref);
@@ -434,7 +439,9 @@ export function deriveRunGraph(
     },
     decision: {
       ...emptyDetail(NODE_LABELS.decision),
-      lines: decisionEvent ? [decisionEvent.data.user_message, ...decisionEvent.data.reasons] : [],
+      lines: decisionEvent
+        ? [decisionEvent.data.user_message, ...decisionEvent.data.reasons.slice(0, MAX_LINES)].map(maskNumbers)
+        : [],
       facts: decision ? [{ label: "Quyết định", value: DECISION_LABELS[decision] }] : [],
     },
     paid: emptyDetail(NODE_LABELS.paid),

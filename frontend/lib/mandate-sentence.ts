@@ -49,3 +49,30 @@ export function mandateSentence(values: MandateFormValues): SentenceSegment[] {
 export function sentenceText(segments: readonly SentenceSegment[]): string {
   return SENTENCE_PREFIX + segments.map((segment) => segment.text).join(SEGMENT_SEPARATOR);
 }
+
+export interface MandateTile {
+  field: MandateField;
+  label: string;
+  value: string;
+}
+
+/** The mandate as labelled values for the tile grid of `/mandate` (D168). */
+export function mandateTiles(values: MandateFormValues): MandateTile[] {
+  return [
+    {
+      field: "categories",
+      label: "Được mua",
+      value: values.categories.map((category) => CATEGORY_LABELS[category]).join(", ") || "Chưa chọn",
+    },
+    { field: "max_per_order", label: "Mỗi đơn tối đa", value: amount(values.max_per_order) },
+    { field: "max_per_week", label: "Mỗi tuần tối đa", value: amount(values.max_per_week) },
+    { field: "max_quantity_per_item", label: "Mỗi món tối đa", value: `${values.max_quantity_per_item} cái` },
+    {
+      field: "merchant_policy",
+      label: "Shop",
+      value: values.merchant_policy === "" ? "Chưa chọn" : MERCHANT_POLICY_LABELS[values.merchant_policy],
+    },
+    { field: "ask_above", label: "Hỏi bạn khi trên", value: amount(values.ask_above) },
+    { field: "expires_at", label: "Hiệu lực đến", value: values.expires_at ? displayDay(values.expires_at) : "Chưa chọn" },
+  ];
+}

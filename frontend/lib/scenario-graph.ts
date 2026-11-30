@@ -102,7 +102,7 @@ export interface ScenarioGraph extends RunGraph {
 }
 
 function emptyDetail(title: string): NodeDetail {
-  return { title, lines: [], facts: [], violations: [], evidence: [], compareHref: null };
+  return { title, lines: [], facts: [], evidence: [], compareHref: null };
 }
 
 export interface ExpectedOutcome {

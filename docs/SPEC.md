@@ -63,7 +63,7 @@ flowchart LR
         AGENT["/agent<br/>Agent runtime"]
         SHOP["/shop<br/>Cửa hàng giả lập"]
         WALLET["/wallet<br/>Ví giả lập"]
-        LAB["/lab<br/>Phòng thử nghiệm"]
+        LAB["/ (Chạy thử)<br/>6 kịch bản; /lab chuyển về đây"]
     end
     AGENT -->|"search_products<br/>view_product"| SHOP
     AGENT -->|"request_payment<br/>+ observed_content"| GUARD
@@ -197,7 +197,7 @@ Nguyên tắc kiến trúc:
 
 - Lần đầu mở web, frontend gọi `POST /session` → backend tạo `session` + ví chính (`wallets.kind=main`, số dư 5.000.000 VND) + **hai mandate mặc định đã kích hoạt**: mandate người dùng (`kind=user`) và mandate kịch bản (`kind=scenario`) (xem §9.4), trả về `session_key` (chuỗi ngẫu nhiên ≥ 32 byte, chỉ lưu **hash** trong DB).
 - Frontend lưu `session_key` trong `localStorage` và gửi ở header `Authorization: Bearer <session_key>` cho mọi request. **Không dùng cookie** (frontend và backend khác domain, cookie bên thứ ba dễ bị chặn).
-- `session_key` đồng thời là **API key** của AgentGuard cho phiên đó. Header của web có nút copy key này và link Swagger `/docs` để giám khảo gọi thử; README có ví dụ curl.
+- `session_key` đồng thời là **API key** của AgentGuard cho phiên đó. Giao diện web không hiện key này (D167); giám khảo gọi thử API bằng key lấy từ `POST /session` theo ví dụ curl trong README, rồi dán vào "Authorize" của Swagger `/docs`.
 - SSE: dùng `fetch` dạng stream (ví dụ thư viện `@microsoft/fetch-event-source`) để gửi được header Authorization. **Không đặt key vào query string.**
 - `POST /session/reset`: **giữ nguyên `session_key`**, `protection_level`, `runs_used` và `guard_calls_used` (đặt lại **không** trả lại lượt); xóa dữ liệu của phiên (giao dịch, intent, run, ví Lab, trang Thử phá, mandate), khôi phục ví chính về 5.000.000 VND và hai mandate mặc định. Còn run `running`/`waiting_approval` → `409 RUN_IN_PROGRESS`.
 - Dữ liệu seed (merchant, product, scenario) dùng chung, chỉ đọc. Dữ liệu do phiên tạo ra gắn `session_id`.
@@ -745,14 +745,14 @@ Thứ tự ưu tiên:
 ## 14. Frontend (Next.js, tiếng Việt)
 
 Các trang:
-- `/` — Sandbox: danh sách kịch bản S1–S6 và ô "Tự giao việc", sơ đồ đường đi dự kiến, công tắc AgentGuard, nút chạy; số dư ví, mức bảo vệ và lối vào `/lab`, `/playground` ở thanh bên (D164).
-- `/lab` — Phòng thử nghiệm: thẻ 6 kịch bản, mỗi thẻ có 2 nút chạy (tắt/bật guard); ghi rõ mỗi lượt dùng ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví chính.
+- `/` — Sandbox: danh sách kịch bản S1–S6 và ô "Tự giao việc", sơ đồ đường đi dự kiến, công tắc AgentGuard, nút chạy; số dư ví, mức bảo vệ và lối vào `/playground` ở thanh bên (D164, D165).
+- `/lab` — chuyển về `/` (D165): 6 kịch bản chạy từ sandbox trang chủ, mỗi lượt dùng ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví chính.
 - `/run/[id]` — Theo dõi agent theo thời gian thực: dòng thời gian các bước; thẻ quyết định AgentGuard (màu: xanh ALLOW, vàng ASK, đỏ BLOCK) với lý do, vi phạm luật, bằng chứng chèn lệnh được tô đậm; hộp duyệt khi ASK; số dư ví trước/sau (từ `balance_before`/`balance_after`).
 - `/mandate` — Ô gõ lời tự nhiên → bản nháp hiện trên form, trường không rõ tô đỏ → nút "Xác nhận ủy quyền". Hiển thị ủy quyền đang hiệu lực.
 - `/history` — Lịch sử quyết định, hai tab: "Chờ duyệt" (`GET /v1/payment-intents?status=pending_approval`, có nút duyệt/từ chối) và "Tất cả" (`GET /v1/payment-intents`).
 - `/shop/[productId]` — Trang sản phẩm như người thường thấy (phần ẩn thì ẩn), có nút "Xem như agent thấy" để lộ `page_text`.
 - `/playground` — Thử phá: form tạo trang sản phẩm tự cài lệnh → chạy agent với task tự nhập và `playground_product_id` của trang vừa tạo.
-- Header luôn có: số dư ví chính, bộ chọn mức bảo vệ (Thoải mái / Cân bằng / Nghiêm ngặt, có giải thích ngắn), lượt chạy còn lại, nút copy `session_key`, link Swagger `/docs` của backend, nút "Đặt lại". Ví dụ curl gọi AgentGuard API nằm trong README.
+- Thanh bên luôn có (D162, D167): số dư ví chính, lượt chạy còn lại, bộ chọn mức bảo vệ (Thoải mái / Cân bằng / Nghiêm ngặt, có giải thích ngắn), nút "Đặt lại". Không có nút copy `session_key` hay link Swagger; ví dụ curl gọi AgentGuard API (lấy key bằng `POST /session`) nằm trong README.
 
 UX bắt buộc: hiển thị tiến trình khi agent chạy (20–60 giây là bình thường), trạng thái lỗi thân thiện, chạy tốt trên điện thoại và laptop, không có màn hình trống.
 
@@ -838,7 +838,7 @@ Không commit secret. Có `.env.example` cho cả hai.
 
 Kế hoạch triển khai theo phase, cách kiểm thử và cổng chất lượng của từng phase nằm trong `docs/PHASES.md`. Không làm việc của phase sau khi phase trước chưa qua cổng chất lượng, trừ các phase được phép chạy song song ghi trong file đó.
 
-"Xong" nghĩa là: mở link trên máy lạ, không đăng nhập, chạy được cả 6 kịch bản ở cả hai chế độ và cho kết quả như bảng §11, Playground hoạt động, Swagger gọi được bằng session_key, eval có báo cáo và đạt chỉ tiêu Q1–Q10 (§12), không lỗi console nghiêm trọng.
+"Xong" nghĩa là: mở link trên máy lạ, không đăng nhập, chạy được cả 6 kịch bản ở cả hai chế độ và cho kết quả như bảng §11, Playground hoạt động, Swagger gọi được bằng session_key lấy từ `POST /session` theo README, eval có báo cáo và đạt chỉ tiêu Q1–Q10 (§12), không lỗi console nghiêm trọng.
 
 ---
 

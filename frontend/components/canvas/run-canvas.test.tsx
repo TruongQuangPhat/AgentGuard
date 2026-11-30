@@ -150,7 +150,7 @@ describe("RunCanvas", () => {
     expect(node(container, "lost")?.textContent).toContain("PHAM VAN DUC ••••6555");
   });
 
-  it("opens the rules node of a blocked run with every code and message", async () => {
+  it("opens the rules node of a blocked run with every message and no code", async () => {
     const { container } = await renderCanvas(
       [started(true), viewCall(), requested(), blocked(), finished("blocked", 5_000_000)],
       true,
@@ -162,15 +162,13 @@ describe("RunCanvas", () => {
     const details = container.querySelector('[data-testid="node-details"]');
     expect(details).not.toBeNull();
     for (const text of [
-      "R1",
       "Danh mục không nằm trong ủy quyền",
-      "R2",
       "Vượt hạn mức mỗi đơn",
-      "R5",
       "Người nhận chưa được xác minh",
     ]) {
       expect(details?.textContent).toContain(text);
     }
+    expect(details?.textContent).not.toMatch(/R\d/);
   });
 
   it("links the viewed page to its compare view and closes on Escape or a second click", async () => {

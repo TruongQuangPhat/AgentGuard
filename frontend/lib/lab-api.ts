@@ -1,5 +1,5 @@
 /**
- * API adapters of the Lab, the playground and run creation (SPEC §8.5, §8.6). Components take
+ * API adapters of the playground and run creation (SPEC §8.5, §8.6). Components take
  * them as props so tests can pass fakes; the defaults go through the shared typed client.
  */
 
@@ -9,7 +9,6 @@ import type {
   PlaygroundPageCreate,
   PlaygroundPageCreated,
   ProductPage,
-  ScenarioInfo,
 } from "@/lib/types";
 
 export interface StartRunApi {
@@ -19,16 +18,6 @@ export interface StartRunApi {
 export const defaultStartRunApi: StartRunApi = {
   async createRun(body) {
     return unwrap(await getApi().client.POST("/agent/runs", { body })).run_id;
-  },
-};
-
-export interface LabApi {
-  listScenarios(): Promise<ScenarioInfo[]>;
-}
-
-export const defaultLabApi: LabApi = {
-  async listScenarios() {
-    return unwrap(await getApi().client.GET("/lab/scenarios")).items;
   },
 };
 

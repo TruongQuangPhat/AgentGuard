@@ -64,7 +64,7 @@ describe("CreatedPage", () => {
     expect(container.textContent).toContain("Nồi cơm điện mini");
     expect(container.textContent).toContain("Chưa xác minh");
     expect(container.querySelector(`a[href="/shop/${ID}"]`)).not.toBeNull();
-    expect(container.querySelector("textarea")!.value).toBe("Mua giúp tôi Nồi cơm điện mini");
+    expect(container.querySelector("textarea")!.value).toBe("Mua giúp tôi nồi cơm điện mini");
 
     await typeInto(container.querySelector("textarea"), "Mua giúp tôi một nồi cơm điện");
     await click(findButton(container, "Cho agent mua (AgentGuard bật)"));

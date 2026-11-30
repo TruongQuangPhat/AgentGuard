@@ -283,8 +283,10 @@ describe("MandateEditor", () => {
 
     await click(chips[1]);
 
-    const sentence = chips[1].textContent ?? "";
-    expect(sentence.length).toBeGreaterThan(0);
+    // The chip shows a short label; the box gets the full sentence it stands for (D168).
+    expect(chips[1].textContent).toBe("Đồ điện tử · 1tr/đơn");
+    const sentence = chips[1].title;
+    expect(sentence.length).toBeGreaterThan(chips[1].textContent!.length);
     expect(sentence.length).toBeLessThanOrEqual(1000);
     expect(container.querySelector("textarea")?.value).toBe(sentence);
     expect(findButton(container, "Tạo bản nháp")?.disabled).toBe(false);

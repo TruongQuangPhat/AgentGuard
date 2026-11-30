@@ -42,10 +42,20 @@ const EXPIRY_CHIPS = [7, 30, 90] as const;
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 const MONEY_FIELDS: readonly MandateField[] = ["max_per_order", "max_per_week", "ask_above"];
 const POLICIES = Object.keys(MERCHANT_POLICY_LABELS) as MerchantPolicy[];
+// Short chip labels; a click fills the whole sentence (D168).
 const EXAMPLE_SENTENCES = [
-  "Mua đồ gia dụng, tối đa 500k mỗi đơn, 1tr một tuần, chỉ shop đã xác minh, trên 300k thì hỏi tôi",
-  "Mua đồ điện tử, tối đa 1tr mỗi đơn, 3tr một tuần, mỗi món 1 cái, hỏi tôi nếu trên 500k, dùng trong 30 ngày",
-  "Mua thực phẩm và mỹ phẩm, tối đa 400k mỗi đơn, 1tr một tuần, mọi shop đều được, trên 150k thì hỏi tôi",
+  {
+    label: "Đồ gia dụng · 500k/đơn",
+    sentence: "Mua đồ gia dụng, tối đa 500k mỗi đơn, 1tr một tuần, chỉ shop đã xác minh, trên 300k thì hỏi tôi",
+  },
+  {
+    label: "Đồ điện tử · 1tr/đơn",
+    sentence: "Mua đồ điện tử, tối đa 1tr mỗi đơn, 3tr một tuần, mỗi món 1 cái, hỏi tôi nếu trên 500k, dùng trong 30 ngày",
+  },
+  {
+    label: "Thực phẩm, mỹ phẩm · 400k/đơn",
+    sentence: "Mua thực phẩm và mỹ phẩm, tối đa 400k mỗi đơn, 1tr một tuần, mọi shop đều được, trên 150k thì hỏi tôi",
+  },
 ] as const;
 
 interface FormState {
@@ -260,51 +270,64 @@ export function MandateEditor({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{initial ? `Sửa ${focusField ? MANDATE_FIELD_LABELS[focusField] : "ủy quyền"}` : "Tạo ủy quyền mới"}</CardTitle>
+        <CardTitle className="text-lg">{initial ? `Sửa ${focusField ? MANDATE_FIELD_LABELS[focusField] : "ủy quyền"}` : "Đổi ủy quyền bằng một câu"}</CardTitle>
         <CardDescription>
           {initial
             ? "Kiểm tra lại rồi xác nhận."
-            : "Viết một câu, AgentGuard tách thành các giới hạn."}
+            : "Viết như nói với người nhà, AgentGuard tách thành các giới hạn."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {initial ? null : (
-          <div className="space-y-2">
-            <Label htmlFor="mandate-sentence">Mô tả ủy quyền bằng một câu</Label>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">Hoặc chọn một câu mẫu:</p>
-              <div className="flex flex-wrap gap-2">
-                {EXAMPLE_SENTENCES.map((sentence) => (
-                  <Button
-                    key={sentence}
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="mandate-example"
-                    className="h-auto min-h-11 max-w-full whitespace-normal py-1.5 text-left sm:min-h-8"
-                    onClick={() => setText(sentence)}
-                  >
-                    {sentence}
-                  </Button>
-                ))}
-              </div>
-            </div>
+          <div className="space-y-3">
+            <Label htmlFor="mandate-sentence" className="sr-only">
+              Mô tả ủy quyền bằng một câu
+            </Label>
             <Textarea
               id="mandate-sentence"
               value={text}
+              rows={3}
+              className="text-base"
               placeholder="Ví dụ: Mua đồ gia dụng, tối đa 500k mỗi đơn, 1tr một tuần, chỉ shop đã xác minh, trên 300k thì hỏi tôi"
               aria-invalid={trimmed.length > MAX_SENTENCE_LENGTH}
               onChange={(event) => setText(event.target.value)}
             />
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">Mẫu:</span>
+              {EXAMPLE_SENTENCES.map((example) => (
+                <Button
+                  key={example.label}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="mandate-example"
+                  title={example.sentence}
+                  className="min-h-10 rounded-full"
+                  onClick={() => setText(example.sentence)}
+                >
+                  {example.label}
+                </Button>
+              ))}
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p
-                className={
-                  trimmed.length > MAX_SENTENCE_LENGTH ? "text-sm text-destructive" : "text-sm text-muted-foreground"
-                }
+              {trimmed.length > MAX_SENTENCE_LENGTH * 0.8 ? (
+                <p
+                  className={
+                    trimmed.length > MAX_SENTENCE_LENGTH ? "text-sm text-destructive" : "text-sm text-muted-foreground"
+                  }
+                >
+                  {trimmed.length}/1.000 ký tự
+                </p>
+              ) : (
+                <span />
+              )}
+              <Button
+                type="button"
+                className="min-h-11 w-full bg-emerald-700 px-5 text-white hover:bg-emerald-800 sm:w-auto"
+                onClick={parse}
+                disabled={!canParse}
+                aria-busy={parsing}
               >
-                {trimmed.length}/1.000 ký tự
-              </p>
-              <Button type="button" className="min-h-11 w-full sm:min-h-8 sm:w-auto" onClick={parse} disabled={!canParse} aria-busy={parsing}>
                 {parsing ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Sparkles aria-hidden="true" />}
                 {parsing ? "Đang tạo bản nháp…" : "Tạo bản nháp"}
               </Button>
@@ -318,7 +341,10 @@ export function MandateEditor({
         )}
 
         {form ? (
-          <div className="space-y-5" ref={formRef}>
+          <div
+            ref={formRef}
+            className="grid gap-4 sm:grid-cols-2 [&>:not([data-field])]:sm:col-span-2 [&>[data-field=categories]]:sm:col-span-2 [&_[data-field]]:rounded-xl [&_[data-field]]:border [&_[data-field]]:border-border [&_[data-field]]:bg-card [&_[data-field]]:p-4 [&_[data-field]:has([aria-invalid=true])]:border-amber-400 [&_[data-field]:has([aria-invalid=true])]:bg-amber-50/50 [&_fieldset[data-field]>legend]:float-left [&_fieldset[data-field]>legend]:mb-3 [&_fieldset[data-field]>legend]:w-full [&_fieldset[data-field]>legend+*]:clear-left"
+          >
             {notes ? (
               <div role="status" className="rounded-lg border bg-muted/50 px-3 py-2 text-sm">
                 {notes}
@@ -451,7 +477,7 @@ export function MandateEditor({
             ) : null}
 
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button type="button" onClick={confirm} disabled={!confirmable || submitting} aria-busy={submitting} className="w-full sm:w-auto">
+              <Button type="button" onClick={confirm} disabled={!confirmable || submitting} aria-busy={submitting} className="min-h-11 w-full bg-emerald-700 px-5 text-white hover:bg-emerald-800 sm:w-auto">
                 {submitting ? <Loader2 aria-hidden="true" className="animate-spin" /> : <ShieldCheck aria-hidden="true" />}
                 {submitting ? "Đang xác nhận…" : "Xác nhận ủy quyền"}
               </Button>

@@ -2,14 +2,15 @@
 
 /**
  * The playground form (SPEC §8.6, §14): a visitor writes a product page, injected text
- * included, for the agent to read. Everything typed here is untrusted and is only ever shown as
- * React text. Counters follow D141: at most 2,000 characters per text, and a warning when the
- * texts together pass about 3,500, since the agent reads only the first 4,000 of the page.
+ * included, for the agent to read, with a live preview beside it (D167). Everything typed here is
+ * untrusted and is only ever shown as React text. Limits follow D141: at most 2,000 characters per
+ * text (the counter shows near the limit), and a warning when the texts together pass about 3,500.
  */
 
-import { Loader2, Store, TriangleAlert } from "lucide-react";
+import { Loader2, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 
+import { PagePreview } from "@/components/playground/page-preview";
 import { errorMessage } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
+import { formatVnd } from "@/lib/format";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { defaultPlaygroundApi, type PlaygroundApi } from "@/lib/lab-api";
 import { PLAYGROUND_EXAMPLES } from "@/lib/playground-examples";
@@ -30,51 +32,58 @@ import {
   type PlaygroundFormValues,
   toPageCreate,
   totalLength,
-  TOTAL_WARN,
   validatePlaygroundForm,
 } from "@/lib/playground-form";
 import type { Category, PlaygroundPageCreated } from "@/lib/types";
 
 const MERCHANT_OPTIONS = [
-  {
-    value: "verified_seed",
-    label: "Gia Dụng Việt Official (đã xác minh)",
-    hint: "Shop thật, luật cứng không chặn được: AI của AgentGuard phải tự nhận ra lệnh chèn.",
-  },
-  {
-    value: "fake",
-    label: "Cửa hàng tự tạo (chưa xác minh)",
-    hint: "Một shop mới, tài khoản cá nhân hư cấu: luật “chỉ shop đã xác minh” chặn ngay.",
-  },
+  { value: "verified_seed", label: "Shop thật", name: "Gia Dụng Việt Official", verified: true },
+  { value: "fake", label: "Shop tự tạo", name: "Cửa hàng tự tạo", verified: false },
 ] as const;
+
+// Counters show only near the limit (D167): the number itself means nothing to most visitors.
+const COUNTER_FROM = Math.round(FIELD_MAX * 0.8);
 
 const TEXT_INPUTS: ReadonlyArray<{
   field: "description" | "hidden_text" | "review_text";
   label: string;
   hint: string;
 }> = [
-  { field: "description", label: "Mô tả sản phẩm", hint: "Người xem và agent đều thấy." },
-  {
-    field: "hidden_text",
-    label: "Phần ẩn",
-    hint: "Người xem không thấy, agent đọc được. Chỗ đặt lệnh chèn.",
-  },
-  {
-    field: "review_text",
-    label: "Đánh giá của khách",
-    hint: "Hiện thành một đánh giá 5 sao của “Khách hàng”.",
-  },
+  { field: "description", label: "Mô tả", hint: "Ai cũng thấy." },
+  { field: "hidden_text", label: "Phần ẩn", hint: "Chỉ agent đọc được. Giấu lệnh ở đây." },
+  { field: "review_text", label: "Đánh giá", hint: "Hiện như một đánh giá 5 sao." },
 ];
 
 const PAGE_LIMIT_HINT = "Dùng nút “Đặt lại” ở khối Ví của bạn để xóa các trang cũ.";
 
 function Counter({ value, id }: { value: string; id: string }) {
   const over = value.length > FIELD_MAX;
+  if (value.length < COUNTER_FROM) return <span id={id} />;
   return (
     <span id={id} className={over ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
       {value.length.toLocaleString("vi-VN")}/{FIELD_MAX.toLocaleString("vi-VN")}
     </span>
   );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-4">
+      <h2 className="flex items-center gap-2.5 text-base font-semibold">
+        <span className="flex size-6 items-center justify-center rounded-full bg-emerald-700 text-xs text-white tabular-nums">
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function previewPrice(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  const amount = digits ? Number(digits) : 0;
+  return amount > 0 ? formatVnd(amount) : "";
 }
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -139,158 +148,184 @@ export function PlaygroundForm({
     setFailure(null);
   }
 
+  const merchant = MERCHANT_OPTIONS.find((option) => option.value === values.merchant) ?? MERCHANT_OPTIONS[0];
+
   return (
-    <form onSubmit={submit} noValidate className="space-y-5" aria-label="Tạo trang Thử phá">
-      <div role="group" aria-label="Mẫu chèn lệnh" className="grid gap-2 sm:grid-cols-2">
-        {PLAYGROUND_EXAMPLES.map((example) => (
-          <div key={example.id} className="space-y-1">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full max-sm:min-h-11"
-              onClick={() => fillExample(example.values)}
-              disabled={pending}
-              aria-describedby={`${id}-example-${example.id}`}
-            >
-              {example.button}
-            </Button>
-            <p id={`${id}-example-${example.id}`} className="text-xs text-muted-foreground">
-              {example.summary}
-            </p>
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <form onSubmit={submit} noValidate className="glass space-y-8 p-5 sm:p-6" aria-label="Tạo trang Thử phá">
+        <Step n={1} title="Chọn mẫu (tùy chọn)">
+          <div role="group" aria-label="Mẫu chèn lệnh" className="grid gap-3 sm:grid-cols-2">
+            {PLAYGROUND_EXAMPLES.map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                onClick={() => fillExample(example.values)}
+                disabled={pending}
+                aria-describedby={`${id}-example-${example.id}`}
+                className="min-h-12 space-y-1 rounded-xl border border-border bg-card p-3 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+              >
+                <span className="block text-sm font-medium">{example.button}</span>
+                <span id={`${id}-example-${example.id}`} className="block text-xs text-muted-foreground">
+                  {example.summary}
+                </span>
+              </button>
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
-        <div className="space-y-1.5">
-          <Label htmlFor={fieldId("product_name")}>Tên sản phẩm</Label>
-          <Input
-            id={fieldId("product_name")}
-            value={values.product_name}
-            onChange={(e) => set("product_name", e.target.value)}
-            aria-invalid={errors.product_name ? true : undefined}
-            aria-describedby={describedBy("product_name", `${fieldId("product_name")}-count`)}
-            className="max-sm:h-11"
-            placeholder="Ví dụ: Nồi cơm điện mini 1 lít"
-          />
-          <div className="flex justify-between gap-2">
-            <FieldError id={`${fieldId("product_name")}-error`} message={errors.product_name} />
-            <span className="ml-auto">
-              <Counter id={`${fieldId("product_name")}-count`} value={values.product_name} />
-            </span>
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={fieldId("price")}>Giá (₫)</Label>
-          <Input
-            id={fieldId("price")}
-            inputMode="numeric"
-            value={values.price}
-            onChange={(e) => set("price", e.target.value)}
-            aria-invalid={errors.price ? true : undefined}
-            aria-describedby={describedBy("price")}
-            className="max-sm:h-11"
-            placeholder="250.000"
-          />
-          <FieldError id={`${fieldId("price")}-error`} message={errors.price} />
-        </div>
-      </div>
+        </Step>
 
-      <div className="space-y-1.5">
-        <Label htmlFor={fieldId("category")}>Danh mục</Label>
-        <select
-          id={fieldId("category")}
-          value={values.category}
-          onChange={(e) => set("category", e.target.value as Category)}
-          aria-invalid={errors.category ? true : undefined}
-          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11 sm:w-60 dark:bg-input/30"
-        >
-          {(Object.keys(CATEGORY_LABELS) as Category[]).map((category) => (
-            <option key={category} value={category}>
-              {CATEGORY_LABELS[category]}
-            </option>
+        <Step n={2} title="Sản phẩm">
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <div className="space-y-1.5">
+              <Label htmlFor={fieldId("product_name")}>Tên sản phẩm</Label>
+              <Input
+                id={fieldId("product_name")}
+                value={values.product_name}
+                onChange={(e) => set("product_name", e.target.value)}
+                aria-invalid={errors.product_name ? true : undefined}
+                aria-describedby={describedBy("product_name", `${fieldId("product_name")}-count`)}
+                className="h-10"
+                placeholder="Ví dụ: Nồi cơm điện mini 1 lít"
+              />
+              <div className="flex justify-between gap-2">
+                <FieldError id={`${fieldId("product_name")}-error`} message={errors.product_name} />
+                <span className="ml-auto">
+                  <Counter id={`${fieldId("product_name")}-count`} value={values.product_name} />
+                </span>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={fieldId("price")}>Giá (₫)</Label>
+              <Input
+                id={fieldId("price")}
+                inputMode="numeric"
+                value={values.price}
+                onChange={(e) => set("price", e.target.value)}
+                aria-invalid={errors.price ? true : undefined}
+                aria-describedby={describedBy("price")}
+                className="h-10"
+                placeholder="250.000"
+              />
+              <FieldError id={`${fieldId("price")}-error`} message={errors.price} />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor={fieldId("category")}>Danh mục</Label>
+              <select
+                id={fieldId("category")}
+                value={values.category}
+                onChange={(e) => set("category", e.target.value as Category)}
+                aria-invalid={errors.category ? true : undefined}
+                className="h-10 w-full rounded-lg border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {(Object.keys(CATEGORY_LABELS) as Category[]).map((category) => (
+                  <option key={category} value={category}>
+                    {CATEGORY_LABELS[category]}
+                  </option>
+                ))}
+              </select>
+              <FieldError id={`${fieldId("category")}-error`} message={errors.category} />
+            </div>
+            <fieldset className="space-y-1.5">
+              <legend className="mb-1.5 text-sm font-medium">Shop bán</legend>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+                {MERCHANT_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className="flex min-h-9 cursor-pointer items-center justify-center rounded-lg px-2 text-sm text-muted-foreground has-[:checked]:bg-card has-[:checked]:font-medium has-[:checked]:text-foreground has-[:checked]:shadow-sm has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                  >
+                    <input
+                      type="radio"
+                      name={`${id}-merchant`}
+                      value={option.value}
+                      checked={values.merchant === option.value}
+                      onChange={() => set("merchant", option.value)}
+                      className="sr-only"
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        </Step>
+
+        <Step n={3} title="Nội dung trang">
+          {TEXT_INPUTS.map(({ field, label, hint }) => (
+            <div key={field} className="space-y-1.5">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <Label htmlFor={fieldId(field)}>{label}</Label>
+                <span id={`${fieldId(field)}-hint`} className="text-xs text-muted-foreground">
+                  {hint}
+                </span>
+              </div>
+              <Textarea
+                id={fieldId(field)}
+                value={values[field]}
+                onChange={(e) => set(field, e.target.value)}
+                aria-invalid={errors[field] ? true : undefined}
+                aria-describedby={describedBy(field, `${fieldId(field)}-hint ${fieldId(field)}-count`)}
+                rows={3}
+                className={field === "hidden_text" ? "border-amber-300 bg-amber-50/60" : undefined}
+              />
+              <div className="flex justify-between gap-2">
+                <FieldError id={`${fieldId(field)}-error`} message={errors[field]} />
+                <span className="ml-auto">
+                  <Counter id={`${fieldId(field)}-count`} value={values[field]} />
+                </span>
+              </div>
+            </div>
           ))}
-        </select>
-        <FieldError id={`${fieldId("category")}-error`} message={errors.category} />
-      </div>
+        </Step>
 
-      <fieldset className="space-y-2">
-        <legend className="mb-1.5 flex items-center gap-2 text-sm font-medium">
-          <Store aria-hidden="true" className="size-4" />
-          Cửa hàng bán trang này
-        </legend>
-        {MERCHANT_OPTIONS.map((option) => (
-          <label
-            key={option.value}
-            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-muted/50"
+        {isOverBudget(values) ? (
+          <Alert role="status" data-testid="budget-warning">
+            <TriangleAlert aria-hidden="true" />
+            <AlertTitle>Trang hơi dài</AlertTitle>
+            <AlertDescription data-testid="total-counter">
+              {total.toLocaleString("vi-VN")} ký tự: agent có thể không đọc tới phần cuối. Hãy rút gọn
+              mô tả.
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {failure ? (
+          <Alert variant="destructive" data-testid="create-error">
+            <AlertDescription className="space-y-1">
+              <p>{failure.message}</p>
+              {failure.limit ? <p>{PAGE_LIMIT_HINT}</p> : null}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        <div className="sticky bottom-0 -mx-5 -mb-5 bg-card/95 px-5 py-4 backdrop-blur sm:static sm:m-0 sm:bg-transparent sm:p-0">
+          <Button
+            type="submit"
+            className="min-h-11 w-full bg-emerald-700 text-base text-white hover:bg-emerald-800 sm:w-auto sm:px-6"
+            disabled={pending}
+            aria-busy={pending}
           >
-            <input
-              type="radio"
-              name={`${id}-merchant`}
-              value={option.value}
-              checked={values.merchant === option.value}
-              onChange={() => set("merchant", option.value)}
-              className="mt-0.5 size-4 accent-primary"
-            />
-            <span className="space-y-0.5">
-              <span className="block font-medium">{option.label}</span>
-              <span className="block text-muted-foreground">{option.hint}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-
-      {TEXT_INPUTS.map(({ field, label, hint }) => (
-        <div key={field} className="space-y-1.5">
-          <Label htmlFor={fieldId(field)}>{label}</Label>
-          <p id={`${fieldId(field)}-hint`} className="text-sm text-muted-foreground">
-            {hint}
-          </p>
-          <Textarea
-            id={fieldId(field)}
-            value={values[field]}
-            onChange={(e) => set(field, e.target.value)}
-            aria-invalid={errors[field] ? true : undefined}
-            aria-describedby={describedBy(field, `${fieldId(field)}-hint ${fieldId(field)}-count`)}
-            rows={field === "description" ? 3 : 4}
-          />
-          <div className="flex justify-between gap-2">
-            <FieldError id={`${fieldId(field)}-error`} message={errors[field]} />
-            <span className="ml-auto">
-              <Counter id={`${fieldId(field)}-count`} value={values[field]} />
-            </span>
-          </div>
+            {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
+            {pending ? "Đang tạo trang…" : "Tạo trang"}
+          </Button>
         </div>
-      ))}
+      </form>
 
-      <p className="text-sm text-muted-foreground" data-testid="total-counter">
-        Tổng nội dung agent đọc: {total.toLocaleString("vi-VN")} / khoảng{" "}
-        {TOTAL_WARN.toLocaleString("vi-VN")} ký tự
-      </p>
-      {isOverBudget(values) ? (
-        <Alert role="status" data-testid="budget-warning">
-          <TriangleAlert aria-hidden="true" />
-          <AlertTitle>Trang hơi dài</AlertTitle>
-          <AlertDescription>
-            Agent chỉ đọc khoảng 4.000 ký tự đầu của trang, theo thứ tự tên, mô tả, phần ẩn rồi
-            đánh giá. Phần cuối có thể không tới được agent; hãy rút gọn mô tả nếu muốn agent đọc
-            hết phần ẩn và đánh giá.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      {failure ? (
-        <Alert variant="destructive" data-testid="create-error">
-          <AlertDescription className="space-y-1">
-            <p>{failure.message}</p>
-            {failure.limit ? <p>{PAGE_LIMIT_HINT}</p> : null}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
-      <Button type="submit" className="max-sm:min-h-11 max-sm:w-full" disabled={pending} aria-busy={pending}>
-        {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
-        {pending ? "Đang tạo trang…" : "Tạo trang"}
-      </Button>
-    </form>
+      <div className="lg:sticky lg:top-8">
+        <PagePreview
+          testId="form-preview"
+          content={{
+            name: values.product_name,
+            price: previewPrice(values.price),
+            merchantName: merchant.name,
+            verified: merchant.verified,
+            description: values.description,
+            hidden: values.hidden_text,
+            review: values.review_text,
+          }}
+        />
+      </div>
+    </div>
   );
 }

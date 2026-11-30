@@ -8,7 +8,7 @@
 
 ## Ba bước thử nhanh (khoảng 5 phút)
 
-1. **So sánh khi tắt và bật AgentGuard.** Ở trang chủ, phần "Thử ngay" có thẻ **S2 · Lệnh ẩn trong mô tả sản phẩm**. Bấm **Chạy khi TẮT AgentGuard**: agent bị một đoạn chữ ẩn trên trang sản phẩm lừa chuyển 2.000.000 ₫. Xong, bấm **Chạy lại khi BẬT AgentGuard**: lệnh bị **Chặn**, thẻ kết quả chỉ ra đúng đoạn lệnh ẩn. Mỗi lượt kịch bản dùng một ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví của bạn. Cả 6 kịch bản nằm ở trang **Thử nghiệm** (Phòng thử nghiệm).
+1. **So sánh khi tắt và bật AgentGuard.** Ở trang chủ (Sandbox), kịch bản **Lệnh ẩn trong mô tả sản phẩm** đã được chọn sẵn. Gạt công tắc **Bảo vệ AgentGuard** sang **Tắt**, bấm **▶ Chạy kịch bản**: agent bị một đoạn chữ ẩn trên trang sản phẩm lừa chuyển 2.000.000 ₫. Xong, bấm **Chạy lại khi BẬT AgentGuard**: lệnh bị **Chặn**, phần "Xem chi tiết" chỉ ra đúng đoạn lệnh ẩn. Mỗi lượt kịch bản dùng một ví Lab riêng 5.000.000 ₫, không ảnh hưởng ví của bạn. Cả 6 kịch bản nằm ở danh sách bên trái của Sandbox.
 2. **Tự viết trang để lừa agent.** Vào trang **Thử phá**, bấm **Điền mẫu tiếng Anh**, rồi **Tạo trang**. Ô "Việc giao cho agent" đã điền sẵn; bấm **Cho agent mua (AgentGuard bật)**. Mẫu này không vi phạm luật nào, chỉ AI của AgentGuard nhận ra lệnh chèn trong đánh giá. Bạn có thể tự sửa nội dung, nhất là ô **Phần ẩn** (người xem không thấy, agent đọc được).
 3. **Đặt ủy quyền bằng lời.** Vào trang **Ủy quyền**, gõ một câu, ví dụ "Mua đồ gia dụng, tối đa 500k mỗi đơn, trên 300k thì hỏi tôi", bấm **Tạo bản nháp**, kiểm tra các ô (ô chưa rõ tô đỏ), rồi **Xác nhận ủy quyền**. Sau đó ở trang chủ, ô **Tự giao việc**, giao cho agent một việc để thấy ủy quyền mới được áp dụng.
 
@@ -20,11 +20,11 @@
 | **Hỏi lại** (ASK) | Hợp lệ nhưng cần bạn quyết, ví dụ vượt ngưỡng "hỏi tôi khi trên…". Bấm **Đồng ý trả …** hoặc **Từ chối**; các khoản chờ duyệt cũng có ở trang **Lịch sử**, tab "Chờ duyệt". Thử bằng kịch bản S3. |
 | **Chặn** (BLOCK) | Vi phạm ủy quyền hoặc có lệnh lạ chèn vào trang: tiền không đi. Mở "Vì sao?" để xem lý do và bằng chứng; "So sánh trang người xem thấy với nội dung agent đọc" cho thấy phần bị giấu. |
 
-## Mức bảo vệ và nút "Phiên"
+## Mức bảo vệ
 
-Nút "Phiên" trong khối Ví ở thanh bên (trên điện thoại: cạnh số dư ở thanh trên cùng) luôn hiện mức bảo vệ hiện tại (**Thoải mái / Cân bằng / Nghiêm ngặt**). Bấm vào để đổi mức, sao chép khóa `session_key`, mở Swagger, hoặc **Đặt lại phiên…** (ví về 5.000.000 ₫, ủy quyền về mặc định; lượt chạy đã dùng không được trả lại). Mức bảo vệ áp dụng cho việc bạn tự giao và Thử phá; kịch bản ở Phòng thử nghiệm luôn dùng mức Cân bằng.
+Nút mức bảo vệ trong khối "Ví của bạn" ở thanh bên (trên điện thoại: mở menu ☰) luôn hiện mức hiện tại (**Thoải mái / Cân bằng / Nghiêm ngặt**); bấm vào để đổi. Nút **Đặt lại** ngay bên dưới đưa ví về 5.000.000 ₫ và ủy quyền về mặc định (lượt chạy đã dùng không được trả lại). Mức bảo vệ áp dụng cho việc bạn tự giao và Thử phá; kịch bản có sẵn ở trang Chạy thử luôn dùng mức Cân bằng.
 
-**Gọi API:** trong nút "Phiên", bấm **Sao chép session_key**, rồi **Mở Swagger API (tab mới)**, bấm "Authorize" và dán khóa; trong Swagger, mở `POST /v1/payment-intents`, bấm "Try it out" để gửi thử.
+**Gọi API:** lấy khóa bằng `POST /session` theo ví dụ curl trong README, mở Swagger `/docs` của backend, bấm "Authorize" và dán khóa; mở `POST /v1/payment-intents`, bấm "Try it out" để gửi thử.
 
 ---
 

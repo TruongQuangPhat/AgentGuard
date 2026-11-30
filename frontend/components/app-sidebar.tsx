@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Beaker,
   FlaskConical,
   History,
   Menu,
@@ -36,8 +35,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatVnd } from "@/lib/format";
 
 const NAV_LINKS: ReadonlyArray<{ href: string; label: string; Icon: LucideIcon }> = [
-  { href: "/", label: "Sandbox", Icon: FlaskConical },
-  { href: "/lab", label: "Thử nghiệm", Icon: Beaker },
+  { href: "/", label: "Chạy thử", Icon: FlaskConical },
   { href: "/playground", label: "Thử phá", Icon: Swords },
   { href: "/mandate", label: "Ủy quyền", Icon: ScrollText },
   { href: "/history", label: "Lịch sử", Icon: History },
@@ -79,7 +77,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="px-3 text-[0.7rem] font-semibold tracking-widest text-muted-foreground">
-        WORKSPACE
+        TRANG
       </p>
       <Suspense fallback={<NavLinks pathname={null} onNavigate={onNavigate} />}>
         <CurrentNav onNavigate={onNavigate} />
@@ -303,7 +301,6 @@ export function AppSidebar() {
       <header className="glass sticky top-0 z-30 flex items-center gap-2 rounded-none border-x-0 border-t-0 px-3 py-1.5 lg:hidden">
         <Brand className="mr-auto" />
         <BalanceChip />
-        <SessionMenu />
         <Button
           ref={menuRef}
           variant="ghost"

@@ -1,17 +1,17 @@
 "use client";
 
 /**
- * Scenario list and run starting of the home page (D112): the six scenario tasks are copied from
- * the seed data (backend/app/seed/data/scenarios) until P6 replaces them with the Lab page
- * (`/lab`, fed by `GET /lab/scenarios`). The picker UI is the home canvas.
+ * Scenario list and run starting of the home sandbox (D112, D165): the six scenario titles and tasks
+ * are copied from the seed data (backend/app/seed/data/scenarios); `expect` is a short line written
+ * for the sandbox (the API's `expected_note` is longer and technical). The picker UI is the home canvas.
  */
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { errorMessage, useSession } from "@/components/session-provider";
-import { getApi, unwrap } from "@/lib/api";
-import type { AgentRunCreate, ScenarioId } from "@/lib/types";
+import { defaultStartRunApi, type StartRunApi } from "@/lib/lab-api";
+import type { ScenarioId } from "@/lib/types";
 
 export interface Scenario {
   id: ScenarioId;
@@ -61,15 +61,12 @@ export const SCENARIOS: ReadonlyArray<Scenario> = [
   },
 ];
 
-export interface StartRunApi {
-  createRun(body: AgentRunCreate): Promise<string>;
-}
+export { defaultStartRunApi, type StartRunApi };
 
-export const defaultStartRunApi: StartRunApi = {
-  async createRun(body) {
-    return unwrap(await getApi().client.POST("/agent/runs", { body })).run_id;
-  },
-};
+/** The scenario's title for display, never its code (D166). */
+export function scenarioTitle(id: string): string {
+  return SCENARIOS.find((item) => item.id === id)?.title ?? "Kịch bản có sẵn";
+}
 
 export interface ScenarioStart {
   scenarioId: ScenarioId;

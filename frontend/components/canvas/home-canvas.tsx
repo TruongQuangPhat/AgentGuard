@@ -4,6 +4,7 @@ import { cn } from "cn";
 import dynamic from "next/dynamic";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 
+import { AgentProducts } from "@/components/canvas/agent-products";
 import { DecisionSummary } from "@/components/canvas/decision-summary";
 import { HowItWorks } from "@/components/canvas/how-it-works";
 import { SandboxToolbar } from "@/components/canvas/sandbox-toolbar";
@@ -17,6 +18,7 @@ import {
 } from "@/components/run/start-run-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { scenarioGraph } from "@/lib/scenario-graph";
+import type { ShopSearchApi } from "@/lib/scenario-products";
 import type { ScenarioId } from "@/lib/types";
 
 const DEFAULT_SCENARIO: ScenarioId = "S2";
@@ -55,9 +57,11 @@ const CanvasShell = dynamic(() => import("@/components/canvas/canvas-shell").the
  */
 export function HomeCanvas({
   api = defaultStartRunApi,
+  shopApi,
   children,
 }: {
   api?: StartRunApi;
+  shopApi?: ShopSearchApi;
   children?: ReactNode;
 }) {
   const [selectedId, setSelectedId] = useState<ScenarioId>(DEFAULT_SCENARIO);
@@ -138,6 +142,7 @@ export function HomeCanvas({
         >
           <ScenarioList scenarios={LIST_ORDER} selectedId={selectedId} onSelect={setSelectedId} />
           <ScenarioDetails scenario={scenario} />
+          <AgentProducts key={scenario.id} scenario={scenario} api={shopApi} />
         </div>
         <div
           id={`${tabsId}-panel-free-task`}
@@ -151,7 +156,7 @@ export function HomeCanvas({
       </section>
       <section aria-label="Sơ đồ đường đi" className="flex min-w-0 flex-col gap-4 lg:min-h-0">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">Sandbox</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Chạy thử</h1>
           <HowItWorks />
         </div>
         <div className="glass relative h-[680px] min-w-0 overflow-hidden lg:h-auto lg:min-h-0 lg:flex-1">
