@@ -230,10 +230,11 @@ describe("RunCanvas", () => {
     }
   });
   it("keeps the judge label visible and puts the evidence count on the state line", async () => {
+    const base = blocked() as Extract<RunEvent, { type: "guard_decision" }>;
     const withEvidence = event({
       type: "guard_decision",
       data: {
-        ...(blocked().data as object),
+        ...base.data,
         ai_findings: {
           injection_detected: true,
           injection_evidence: [
@@ -246,7 +247,7 @@ describe("RunCanvas", () => {
           merchant_concerns: [],
         },
       },
-    } as Omit<RunEvent, "idx" | "run_id" | "ts" | "label_vi">);
+    });
     const { container } = await renderCanvas(
       [started(true), viewCall(), requested(), withEvidence, finished("blocked", 5_000_000)],
       true,
