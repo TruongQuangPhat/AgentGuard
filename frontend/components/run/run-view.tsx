@@ -6,7 +6,7 @@
  * neither duplicates nor drops steps, and reloading the page shows the same timeline.
  */
 
-import { ExternalLink, Loader2, RefreshCw, ScanSearch, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
+import { ExternalLink, EyeOff, Loader2, Network, RefreshCw, ScanSearch, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -20,6 +20,7 @@ import {
 import { DecisionCard } from "@/components/run/decision-card";
 import { RunNextSteps } from "@/components/run/run-next-steps";
 import { scenarioTitle } from "@/components/run/start-run-card";
+import { RunSteps } from "@/components/run/run-steps";
 import { RunTimeline } from "@/components/run/run-timeline";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -33,6 +34,7 @@ import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/
 import { runOutcome } from "@/lib/run-outcome";
 import { maskNumbers, stepLabel } from "@/lib/step-label";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
+import { useWideLayout } from "@/lib/use-media-query";
 import type { PaymentRequestedData, RunDetail, RunEvent, RunStatus } from "@/lib/types";
 
 // React Flow measures the DOM, so the canvas loads on the client only, after the page.
@@ -187,6 +189,8 @@ export function RunView({
   const [attempt, setAttempt] = useState(0);
   const eventsRef = useRef<RunEvent[]>([]);
   const { refresh: refreshSession } = useSession();
+  const wide = useWideLayout();
+  const [showCanvas, setShowCanvas] = useState(false);
 
   useEffect(() => {
     if (!valid) return;
@@ -280,6 +284,14 @@ export function RunView({
     (event): event is Extract<RunEvent, { type: "payment_requested" }> =>
       event.type === "payment_requested",
   );
+  const canvas = (
+    <RunCanvas
+      events={events}
+      guardEnabled={detail.guard_enabled}
+      balanceBefore={detail.balance_before}
+      runId={runId}
+    />
+  );
   const quote = headlineQuote(decisionEvent?.data.ai_findings?.injection_evidence);
 
   return (
@@ -351,12 +363,27 @@ export function RunView({
         </p>
       ) : null}
 
-      <RunCanvas
-        events={events}
-        guardEnabled={detail.guard_enabled}
-        balanceBefore={detail.balance_before}
-        runId={runId}
-      />
+      {wide ? (
+        canvas
+      ) : (
+        // Below lg the canvas is too small to read: the steps as text, the canvas on request (D169).
+        <section aria-labelledby="run-steps-title" className="glass space-y-4 p-5">
+          <h3 id="run-steps-title" className="text-base font-medium">
+            Các bước
+          </h3>
+          <RunSteps events={events} active={active} />
+          <Button
+            variant="outline"
+            aria-expanded={showCanvas}
+            aria-controls="run-canvas-panel"
+            onClick={() => setShowCanvas((open) => !open)}
+          >
+            {showCanvas ? <EyeOff aria-hidden="true" /> : <Network aria-hidden="true" />}
+            {showCanvas ? "Ẩn sơ đồ" : "Xem sơ đồ"}
+          </Button>
+          {showCanvas ? <div id="run-canvas-panel">{canvas}</div> : null}
+        </section>
+      )}
 
       {approval ? (
         <ApprovalPanel key={approval.required.data.intent_id} pending={approval} api={approvalApi} />

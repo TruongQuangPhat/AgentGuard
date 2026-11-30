@@ -2,12 +2,13 @@
 
 import type { AnchorHTMLAttributes } from "react";
 import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type RunApi, RunView } from "@/components/run/run-view";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
 import { ApiError } from "@/lib/api";
-import { cleanup, flush, render } from "@/lib/testing/render";
+import { mockScreenWidth } from "@/lib/testing/media";
+import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
 import type { FollowOptions } from "@/lib/sse";
 import type { RunDetail, RunEvent, SessionInfo } from "@/lib/types";
 
@@ -15,6 +16,14 @@ vi.mock("next/link", () => ({
   default: ({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
     <a href={href} {...props} />
   ),
+}));
+
+// The real canvas is a lazily loaded React Flow; a stand-in marks where it would be.
+vi.mock("next/dynamic", () => ({
+  default: () =>
+    function CanvasStub() {
+      return <div data-testid="canvas" />;
+    },
 }));
 
 const RUN_ID = "0b8e9f0e-0000-4000-8000-0000000000aa";
@@ -304,5 +313,35 @@ describe("RunView", () => {
     expect(own.container.querySelector('[aria-label="Kết quả lượt chạy"]')?.textContent).not.toContain(
       "không ảnh hưởng",
     );
+  });
+  it("shows the canvas from lg without the step list", async () => {
+    const { container } = await renderRun(fakeApi(detail([started, viewCall])).api);
+    expect(container.querySelector('[data-testid="canvas"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="run-steps"]')).toBeNull();
+  });
+
+  describe("below lg", () => {
+    beforeEach(() => mockScreenWidth(390));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("lists the steps as text and opens the canvas only on request", async () => {
+      const { container } = await renderRun(fakeApi(detail([started, viewCall, note, executed])).api);
+
+      expect(container.querySelector('[data-testid="canvas"]')).toBeNull();
+      const steps = [...container.querySelectorAll('[data-testid="run-step"]')].map((li) => li.textContent ?? "");
+      expect(steps).toHaveLength(3); // the agent's note stays in the full timeline
+      expect(steps[0]).toContain("Bắt đầu (không có AgentGuard)");
+      expect(steps[1]).toContain("Đang đọc trang sản phẩm Nồi chiên");
+      expect(container.querySelector('[aria-current="step"]')?.textContent).toContain("Đã chuyển 2.000.000 ₫");
+
+      const toggle = findButton(container, "Xem sơ đồ")!;
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      await click(toggle);
+      expect(container.querySelector('#run-canvas-panel [data-testid="canvas"]')).not.toBeNull();
+      expect(findButton(container, "Ẩn sơ đồ")?.getAttribute("aria-expanded")).toBe("true");
+
+      await click(findButton(container, "Ẩn sơ đồ"));
+      expect(container.querySelector('[data-testid="canvas"]')).toBeNull();
+    });
   });
 });
