@@ -267,4 +267,42 @@ describe("RunView", () => {
     const { container } = await renderRun(api);
     expect(container.querySelector('[data-testid="injection-headline"]')).toBeNull();
   });
+  it("stays neutral while a run that already paid has not finished", async () => {
+    const paid = event(3, {
+      type: "payment_executed",
+      label_vi: "Thanh toán thành công",
+      data: { ...(executed.data as object) },
+    } as Omit<RunEvent, "idx" | "run_id" | "ts">);
+    const { api } = fakeApi(detail([started, viewCall, paid]));
+    const { container } = await renderRun(api);
+
+    const progress = container.querySelector('[data-testid="run-progress"]');
+    expect(progress?.textContent).toBe("Agent đang hoàn tất…");
+    const result = container.querySelector('[aria-label="Kết quả lượt chạy"]') as HTMLElement;
+    expect(result.textContent).not.toContain("Thanh toán thành công");
+    expect(result.textContent).not.toContain("→");
+    expect(result.querySelector('[data-testid="balance-before"]')?.textContent).toBe("5.000.000 ₫");
+    expect(result.querySelector('[data-testid="balance-after"]')).toBeNull();
+  });
+
+  it("shows the plain step label and the usual duration before any money moves", async () => {
+    const { api } = fakeApi(detail([started]));
+    const { container } = await renderRun(api);
+    expect(container.querySelector('[data-testid="run-progress"]')?.textContent).toBe(
+      "Bắt đầu (không có AgentGuard) · thường mất 20–60 giây.",
+    );
+  });
+
+  it("labels the scenario wallet as a test wallet, other runs as the user's wallet", async () => {
+    const scenario = await renderRun(fakeApi(detail([started])).api);
+    expect(scenario.container.querySelector('[data-testid="wallet-label"]')?.textContent).toBe("Ví thử");
+    expect(scenario.container.textContent).toContain("không ảnh hưởng ví của bạn");
+    cleanup();
+
+    const own = await renderRun(fakeApi(detail([started], { scenario_id: null })).api);
+    expect(own.container.querySelector('[data-testid="wallet-label"]')?.textContent).toBe("Ví của bạn");
+    expect(own.container.querySelector('[aria-label="Kết quả lượt chạy"]')?.textContent).not.toContain(
+      "không ảnh hưởng",
+    );
+  });
 });

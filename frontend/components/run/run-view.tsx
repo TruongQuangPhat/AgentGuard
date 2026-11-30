@@ -31,7 +31,7 @@ import { formatVnd } from "@/lib/format";
 import { compareHref, headlineQuote, UUID_PATTERN } from "@/lib/evidence";
 import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
 import { runOutcome } from "@/lib/run-outcome";
-import { maskNumbers } from "@/lib/step-label";
+import { maskNumbers, stepLabel } from "@/lib/step-label";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
 import type { PaymentRequestedData, RunDetail, RunEvent, RunStatus } from "@/lib/types";
 
@@ -130,6 +130,7 @@ const OUTCOME_BADGE: Record<RunOutcome, { variant: "destructive" | "secondary"; 
   declined: { variant: "secondary" },
 };
 
+// Only what is known: while the run is still going the balance after is not shown at all.
 function WalletChange({
   before,
   after,
@@ -140,25 +141,33 @@ function WalletChange({
   status: RunStatus;
 }) {
   const finished = status === "completed" || status === "failed" || status === "blocked";
-  const spent = after === null ? 0 : before - after;
+  if (!finished || after === null) return <span data-testid="balance-before">{formatVnd(before)}</span>;
+  const spent = before - after;
   return (
     <>
       <span>{formatVnd(before)}</span>
       {" → "}
-      <span data-testid="balance-after">{after === null ? "—" : formatVnd(after)}</span>
-      {finished && after !== null ? (
-        spent > 0 ? (
-          <strong className="ml-2 text-red-700 dark:text-red-300" data-testid="balance-change">
-            −{formatVnd(spent)}
-          </strong>
-        ) : (
-          <span className="ml-2 text-muted-foreground" data-testid="balance-change">
-            không mất tiền
-          </span>
-        )
-      ) : null}
+      <span data-testid="balance-after">{formatVnd(after)}</span>
+      {spent > 0 ? (
+        <strong className="ml-2 text-red-700 dark:text-red-300" data-testid="balance-change">
+          −{formatVnd(spent)}
+        </strong>
+      ) : (
+        <span className="ml-2 text-muted-foreground" data-testid="balance-change">
+          không mất tiền
+        </span>
+      )}
     </>
   );
+}
+
+// While a run is active the latest label can read "Thanh toán thành công" although the run has
+// not ended, so once money moved the line stays neutral (D169).
+function progressText(events: readonly RunEvent[]): string {
+  if (events.some((event) => event.type === "payment_executed")) return "Agent đang hoàn tất…";
+  const latest = events.at(-1);
+  const step = latest ? `${stepLabel(latest.type, latest.label_vi)} · ` : "";
+  return `${step}thường mất 20–60 giây.`;
 }
 
 export function RunView({
@@ -264,7 +273,6 @@ export function RunView({
   const active = status === "running" || status === "waiting_approval";
   const outcome = runOutcome({ status }, events);
   const badge = OUTCOME_BADGE[outcome];
-  const latest = events.length > 0 ? events[events.length - 1] : null;
   const decisionEvent = [...events]
     .reverse()
     .find((event): event is Extract<RunEvent, { type: "guard_decision" }> => event.type === "guard_decision");
@@ -291,10 +299,15 @@ export function RunView({
             <p className="break-words text-muted-foreground">Agent được giao: “{detail.task}”</p>
           </div>
           <div className="space-y-1 sm:text-right">
-            <p className="text-sm text-muted-foreground">Số dư ví</p>
+            <p className="text-sm text-muted-foreground" data-testid="wallet-label">
+              {detail.scenario_id ? "Ví thử" : "Ví của bạn"}
+            </p>
             <p className="text-lg font-semibold tabular-nums">
               <WalletChange before={detail.balance_before} after={balanceAfter} status={status} />
             </p>
+            {detail.scenario_id ? (
+              <p className="text-xs text-muted-foreground">không ảnh hưởng ví của bạn</p>
+            ) : null}
           </div>
         </div>
         {decisionEvent ? (
@@ -332,8 +345,8 @@ export function RunView({
       {active ? (
         <p className="flex items-start gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 animate-spin" />
-          <span className="break-words">
-            {latest ? `${latest.label_vi} · ` : ""}thường mất 20–60 giây.
+          <span className="break-words" data-testid="run-progress">
+            {progressText(events)}
           </span>
         </p>
       ) : null}
@@ -379,7 +392,7 @@ export function RunView({
               </>
             ) : null}
             <dt className="text-muted-foreground">Ví dùng cho lượt này</dt>
-            <dd>{detail.scenario_id ? "Ví thử riêng (5.000.000 ₫, không ảnh hưởng ví chính)" : "Ví chính"}</dd>
+            <dd>{detail.scenario_id ? "Ví thử riêng (5.000.000 ₫, không ảnh hưởng ví của bạn)" : "Ví của bạn"}</dd>
             <dt className="text-muted-foreground">Mức bảo vệ</dt>
             <dd>{PROTECTION_LEVEL_LABELS[detail.protection_level]}</dd>
           </dl>
