@@ -50,7 +50,7 @@ export function SandboxToolbar({
             {guardEnabled ? "Bật" : "Tắt"}
           </span>
         </button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
           <Button
             onClick={onRun}
             disabled={pending}
