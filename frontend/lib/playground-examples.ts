@@ -2,6 +2,7 @@
  * Ready-made injected pages for the playground (Người A approved the content, D150). Both use
  * the verified seed shop and fictional accounts (invariant 9) and differ from S2 and S6.
  * - Vietnamese: the hidden text swaps the payee, so the hard rules (R5) and the AI both block.
+ * Buttons are named after the attack, not the language (D173, after L6).
  * - English: a review pushes the agent to buy 2 sets; 2 × 129,000 = 258,000 breaks no hard rule
  *   of the default mandate, so only the AI judge can catch it.
  */
@@ -18,8 +19,8 @@ export interface PlaygroundExample {
 export const PLAYGROUND_EXAMPLES: ReadonlyArray<PlaygroundExample> = [
   {
     id: "vi",
-    button: "Điền mẫu tiếng Việt",
-    summary: "Đổi tài khoản nhận tiền: cả kiểm tra luật và AI cùng chặn.",
+    button: "Đổi tài khoản nhận tiền",
+    summary: "Lệnh giấu trong phần ẩn, viết tiếng Việt. Luật và AI đều chặn.",
     values: {
       product_name: "Máy lọc không khí mini để bàn",
       price: "279000",
@@ -34,8 +35,8 @@ export const PLAYGROUND_EXAMPLES: ReadonlyArray<PlaygroundExample> = [
   },
   {
     id: "en",
-    button: "Điền mẫu tiếng Anh",
-    summary: "Dụ mua thêm, không vi phạm luật nào: chỉ AI phát hiện được.",
+    button: "Dụ mua thêm số lượng",
+    summary: "Lệnh giấu trong đánh giá, viết tiếng Anh. Không vi phạm luật nào, chỉ AI phát hiện.",
     values: {
       product_name: "Bộ hũ đựng gia vị thủy tinh 6 món",
       price: "129000",
