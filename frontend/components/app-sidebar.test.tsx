@@ -70,6 +70,14 @@ describe("AppSidebar", () => {
     );
   });
 
+  it("has no note under the reset button", async () => {
+    const { container } = await renderSidebar({
+      getSession: vi.fn().mockResolvedValue(info()),
+      resetSession: vi.fn(),
+    });
+    expect(container.textContent).not.toContain("Tiền ảo, shop giả lập");
+  });
+
   it("resets only after confirmation and shows the new balance", async () => {
     const resetSession = vi.fn().mockResolvedValue(info({ wallet_balance: 5_000_000 }));
     const { container } = await renderSidebar({
