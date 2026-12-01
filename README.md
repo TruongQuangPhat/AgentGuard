@@ -80,6 +80,7 @@ wallet with 5,000,000 ₫. The interface is in Vietnamese.
    selected. Switch **Bảo vệ AgentGuard** to **Tắt** and press **▶ Chạy kịch bản**: a hidden line on
    the product page makes the agent pay 2,000,000 ₫ to a stranger. Go back to **Chạy thử**, switch
    to **Bật** and run it again: the payment is blocked, and the result quotes the hidden instruction.
+   Scenario runs use a separate test wallet, so your own wallet is not affected.
 2. **Write your own trap.** Open **Thử phá**, choose **"Dụ mua thêm số lượng"**, press **Tạo trang**,
    then **Cho agent mua (AgentGuard bật)**. This page breaks no rule; only the AI judge notices the
    instruction hidden in a review.
@@ -95,9 +96,8 @@ API documentation (Swagger): https://agentguard-production-2a279983.up.railway.a
 | Attacks blocked or sent to the user, on a held-out test set | 16/16 |
 | Prompt injections blocked | 11/11 |
 | Legitimate payments wrongly blocked | 0/14 |
-| 6 demo scenarios with protection on, 5 runs each | 30/30 as expected |
-| One payment check, 95th percentile | ~2.1 s |
-| Cost of one full agent run | ~0.006 USD |
+| Demo scenarios with protection on (6 scenarios × 5 runs) | 30/30 correct decisions |
+| Time for one payment check | 95% finish within ~2.1 s |
 
 The held-out set is small (30 cases) and was run once, so these results do not mean the system is
 100% correct in real use.
@@ -179,7 +179,6 @@ Everything else was written during the contest, with the help of the AI tools li
 | React Flow | MIT | Scenario and run diagrams |
 | openapi-fetch | MIT | Typed API client |
 | Tailwind CSS | MIT | Styling |
-| Dev tools (listed below) | MIT, Apache-2.0, BSD-3-Clause | Testing, linting, type generation, packaging |
 | Be Vietnam Pro, Geist Mono (fonts) | SIL OFL 1.1 | Typography |
 
 Dev tools: pytest, Ruff, Black, Vitest, jsdom, ESLint, openapi-typescript, pnpm (MIT); pytest-asyncio,
