@@ -1,14 +1,17 @@
 # AgentGuard
 
-Payment-control API for AI agents: every payment an agent makes is checked against the user's mandate and answered ALLOW, ASK or BLOCK.
-
 <p align="center">
   <a href="https://agentguard-lovat.vercel.app"><img src="https://img.shields.io/badge/Demo-Live-000000?logo=vercel&logoColor=white" alt="Demo: Live"></a>
   <a href="#team"><img src="https://img.shields.io/badge/Contest-MoMo_Tech_2026-A50064" alt="Contest: MoMo Tech 2026"></a>
+  <a href="#tech-stack"><img src="https://img.shields.io/badge/Language-Python_3.12-3776AB?logo=python&logoColor=white" alt="Language: Python 3.12"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white" alt="Backend: FastAPI"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/Frontend-Next.js_16-000000?logo=nextdotjs&logoColor=white" alt="Frontend: Next.js 16"></a>
+  <a href="#tech-stack"><img src="https://img.shields.io/badge/Database-PostgreSQL_17-4169E1?logo=postgresql&logoColor=white" alt="Database: PostgreSQL 17"></a>
   <a href="#ai-tools-used"><img src="https://img.shields.io/badge/AI-GPT--5.4_mini-412991" alt="AI: GPT-5.4 mini"></a>
+  <a href="#tech-stack"><img src="https://img.shields.io/badge/Deploy-Railway-0B0D0E?logo=railway&logoColor=white" alt="Deploy: Railway"></a>
 </p>
+
+Payment-control API for AI agents: every payment an agent makes is checked against the user's mandate and answered ALLOW, ASK or BLOCK.
 
 <p align="center"><!-- screenshot: home canvas --></p>
 
