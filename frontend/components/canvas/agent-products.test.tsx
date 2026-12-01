@@ -69,4 +69,8 @@ describe("AgentProducts", () => {
     await flush();
     expect(container.querySelectorAll('[data-testid="agent-product"]')).toHaveLength(1);
   });
+  it("shows no hint line under the products", async () => {
+    const { container } = await renderProducts({ search: vi.fn().mockResolvedValue([item()]) });
+    expect(container.textContent).not.toContain("Xem như agent thấy");
+  });
 });
