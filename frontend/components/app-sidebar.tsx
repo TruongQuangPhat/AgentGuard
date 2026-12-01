@@ -187,7 +187,6 @@ function WalletBlock({ testIds }: { testIds: boolean }) {
       )}
       <SessionMenu className="w-full justify-between" />
       <ResetButton className="w-full" />
-      <p className="text-xs text-muted-foreground">Tiền ảo, shop giả lập. Không cần đăng nhập.</p>
     </div>
   );
 }
