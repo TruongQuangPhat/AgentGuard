@@ -232,11 +232,11 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
             )}
           />
           {node.stateText}
-          {/* On the state line, not the label line: a wide pill there squeezed the label out (D169). */}
+          {/* On the state line, not the label line: a wide pill there squeezed the label out (D169); left-aligned when it wraps (D171). */}
           {node.badge ? (
             <span
               data-testid="node-badge"
-              className="ml-auto shrink-0 rounded-full border border-current/30 px-1.5 text-[0.65rem] leading-4 whitespace-nowrap text-foreground lg:text-xs"
+              className="shrink-0 rounded-full border border-current/30 px-1.5 text-[0.65rem] leading-4 whitespace-nowrap text-foreground lg:text-xs"
             >
               {node.badge}
             </span>

@@ -18,7 +18,6 @@ import {
   pendingApproval,
 } from "@/components/run/approval-panel";
 import { DecisionCard } from "@/components/run/decision-card";
-import { RunNextSteps } from "@/components/run/run-next-steps";
 import { scenarioTitle } from "@/components/run/start-run-card";
 import { RunSteps } from "@/components/run/run-steps";
 import { RunTimeline } from "@/components/run/run-timeline";
@@ -390,16 +389,6 @@ export function RunView({
 
       {approval ? (
         <ApprovalPanel key={approval.required.data.intent_id} pending={approval} api={approvalApi} />
-      ) : null}
-
-      {status === "completed" || status === "blocked" || status === "failed" ? (
-        <RunNextSteps
-          key={runId}
-          task={detail.task}
-          scenarioId={detail.scenario_id}
-          guardEnabled={detail.guard_enabled}
-          playgroundProductId={detail.playground_product_id}
-        />
       ) : null}
 
       <details className="glass group p-5 text-sm">

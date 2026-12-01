@@ -221,6 +221,13 @@ describe("RunView", () => {
     expect(link).not.toBeNull();
   });
 
+  it("ends a finished run without a 'Tiếp theo' block; the sidebar is the way on (D171)", async () => {
+    const { api } = fakeApi(detail([started, executed, finished], { status: "completed", balance_after: 3_000_000 }));
+    const { container } = await renderRun(api);
+    expect(container.textContent).not.toContain("Tiếp theo");
+    expect(container.textContent).not.toContain("Chạy lại khi");
+  });
+
   it("does not open a stream for a finished run", async () => {
     const { api, follows } = fakeApi(
       detail([started, executed, finished], { status: "completed", balance_after: 3_000_000 }),
