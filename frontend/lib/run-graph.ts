@@ -577,7 +577,7 @@ const GROUP_GAP = 16;
 const GROUP_HEIGHT = GROUP_HEAD + 3 * STEP_HEIGHT + 2 * GROUP_GAP + GROUP_PAD;
 
 /** Wide layout sizes (D169): bigger text from lg needs a bit more room per step. */
-export const WIDE_STEP = { width: 144, height: 96 } as const;
+export const WIDE_STEP = { width: 144, height: 104 } as const;
 /** Every outcome node keeps one fixed size, so the graph does not move when the money does. */
 export const WIDE_OUTCOME = { width: 224, height: 104 } as const;
 const WIDE_OUTCOME_GAP = 12;

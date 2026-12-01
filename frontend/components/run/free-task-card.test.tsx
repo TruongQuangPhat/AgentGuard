@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FreeTaskCard } from "@/components/run/free-task-card";
 import type { StartRunApi } from "@/lib/lab-api";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
-import { ApiError } from "@/lib/api";
+import { ApiError, toApiError } from "@/lib/api";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
 import type { AgentRunCreate, SessionInfo } from "@/lib/types";
 
@@ -139,6 +139,23 @@ describe("FreeTaskCard", () => {
 
     expect(container.textContent).toContain(message);
     expect(findButton(container, "Giao việc cho agent")!.disabled).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's out-of-runs message from a real 429 body (D170)", async () => {
+    const body = { error: { code: "RATE_LIMITED", message: "Bạn đã dùng hết lượt của phiên này." } };
+    const { container } = await renderCard({
+      createRun: async () => {
+        throw toApiError(429, body);
+      },
+    });
+
+    await type(container, "Mua giúp tôi một cái thớt gỗ");
+    await click(findButton(container, "Giao việc cho agent"));
+    await flush();
+
+    expect(container.textContent).toContain("Bạn đã dùng hết lượt của phiên này.");
+    expect(container.textContent).not.toContain("lỗi không mong muốn");
     expect(push).not.toHaveBeenCalled();
   });
 });

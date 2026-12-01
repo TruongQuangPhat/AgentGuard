@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeCanvas } from "@/components/canvas/home-canvas";
 import type { StartRunApi } from "@/components/run/start-run-card";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
-import { ApiError } from "@/lib/api";
+import { ApiError, toApiError } from "@/lib/api";
 import type { GraphEdge, GraphNode } from "@/lib/run-graph";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
 import { mockScreenWidth } from "@/lib/testing/media";
@@ -329,6 +329,34 @@ describe("HomeCanvas", () => {
     expect(push).toHaveBeenCalledWith("/run/0b8e9f0e-0000-4000-8000-0000000000ad");
     expect(runButton(container)!.disabled).toBe(false);
     expect(runButton(container)!.getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("with no runs left, shows the server's out-of-runs message from the 429 and stays on the page", async () => {
+    const body = { error: { code: "RATE_LIMITED", message: "Bạn đã dùng hết lượt của phiên này." } };
+    const noRuns: SessionApi = {
+      getSession: async () => ({ wallet_balance: 5_000_000, runs_remaining: 0 }) as SessionInfo,
+      resetSession: async () => ({}) as SessionInfo,
+    };
+    const { container } = await render(
+      <SessionProvider api={noRuns}>
+        <HomeCanvas
+          api={{
+            createRun: async () => {
+              throw toApiError(429, body);
+            },
+          }}
+          shopApi={shopApi}
+        />
+      </SessionProvider>,
+    );
+    await flush();
+
+    await click(runButton(container));
+    await flush();
+
+    expect(query(container, '[role="alert"]')?.textContent).toBe("Bạn đã dùng hết lượt của phiên này.");
+    expect(container.textContent).not.toContain("lỗi không mong muốn");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("shows the server's Vietnamese message in place when the run is refused", async () => {

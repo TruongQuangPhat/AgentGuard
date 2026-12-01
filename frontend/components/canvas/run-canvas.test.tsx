@@ -257,5 +257,11 @@ describe("RunCanvas", () => {
     expect(labelRow.textContent).toBe("AI kiểm tra");
     expect(stateRow.textContent).toContain("Xong");
     expect(stateRow.textContent).toContain("3 bằng chứng");
+    // The state line wraps and the badge never breaks inside, so a narrow node moves it to its own line.
+    expect(stateRow.getAttribute("data-testid")).toBe("node-state-line");
+    expect(stateRow.className).toContain("flex-wrap");
+    const badge = stateRow.querySelector('[data-testid="node-badge"]') as HTMLElement;
+    expect(badge.textContent).toBe("3 bằng chứng");
+    expect(badge.className).toContain("whitespace-nowrap");
   });
 });

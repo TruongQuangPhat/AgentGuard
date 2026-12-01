@@ -292,7 +292,10 @@ export function RunView({
       runId={runId}
     />
   );
-  const quote = headlineQuote(decisionEvent?.data.ai_findings?.injection_evidence);
+  const quote = headlineQuote(
+    decisionEvent?.data.ai_findings?.injection_evidence,
+    requestEvent?.data ?? null,
+  );
 
   return (
     <div className="space-y-6">

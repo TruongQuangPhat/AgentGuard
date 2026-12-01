@@ -153,6 +153,24 @@ describe("toApiError", () => {
     });
   });
 
+  it("keeps the out-of-runs message of a 429 so every run button can show it (D170)", () => {
+    const body = { error: { code: "RATE_LIMITED", message: "Bạn đã dùng hết lượt của phiên này." } };
+    const thrown = (() => {
+      try {
+        unwrap({ error: body, response: new Response(JSON.stringify(body), { status: 429 }) });
+      } catch (caught) {
+        return caught;
+      }
+      return null;
+    })();
+    expect(thrown).toBeInstanceOf(ApiError);
+    expect(thrown).toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+      message: "Bạn đã dùng hết lượt của phiên này.",
+    });
+  });
+
   it("falls back to a generic Vietnamese message for unexpected bodies", () => {
     const error = toApiError(502, "<html>Bad gateway</html>");
     expect(error.code).toBe("INTERNAL");
