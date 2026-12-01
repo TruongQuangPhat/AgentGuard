@@ -71,6 +71,9 @@ export function HomeCanvas({
   const [guardEnabled, setGuardEnabled] = useState(true);
   const [fitSignal, setFitSignal] = useState(0);
   const [tab, setTab] = useState<Tab>("scenarios");
+  // The scenario the user folded; picking another one opens that one again.
+  const [foldedId, setFoldedId] = useState<ScenarioId | null>(null);
+  const open = foldedId !== selectedId;
   const tabsId = useId();
   const { pending, error, start } = useStartScenario(api);
   const scenario = SCENARIOS.find((item) => item.id === selectedId) ?? SCENARIOS[0];
@@ -104,6 +107,7 @@ export function HomeCanvas({
 
   function reset() {
     setSelectedId(DEFAULT_SCENARIO);
+    setFoldedId(null);
     setGuardEnabled(true);
     setFitSignal((value) => value + 1);
   }
@@ -155,11 +159,23 @@ export function HomeCanvas({
           hidden={tab !== "scenarios"}
           className="space-y-6"
         >
-          <ScenarioList scenarios={LIST_ORDER} selectedId={selectedId} onSelect={setSelectedId} />
-          <ScenarioDetails scenario={scenario} />
-          {/* Below lg the run button sits next to the task, before the long list and the canvas (D169). */}
-          {wide ? null : <div data-testid="toolbar-inline">{toolbar}</div>}
-          <AgentProducts key={scenario.id} scenario={scenario} api={shopApi} />
+          <ScenarioList
+            scenarios={LIST_ORDER}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            open={open}
+            onToggleOpen={() => setFoldedId(open ? selectedId : null)}
+            details={
+              <>
+                <ScenarioDetails scenario={scenario} />
+                {/* Below lg the run button sits next to the task, inside the open scenario (D169). */}
+                {wide ? null : <div data-testid="toolbar-inline">{toolbar}</div>}
+                <AgentProducts key={scenario.id} scenario={scenario} api={shopApi} />
+              </>
+            }
+          />
+          {/* Folded below lg: the run button stays reachable under the list. */}
+          {!wide && !open ? <div data-testid="toolbar-inline">{toolbar}</div> : null}
         </div>
         <div
           id={`${tabsId}-panel-free-task`}

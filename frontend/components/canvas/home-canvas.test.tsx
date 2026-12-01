@@ -145,6 +145,38 @@ describe("HomeCanvas", () => {
     expect(nodeState(container, "kept")).toBe("pending");
   });
 
+  it("opens the details inside the selected scenario only, and folds them on a second click", async () => {
+    const { container } = await renderHome({ createRun: vi.fn() });
+    const item = (id: string) => query(container, `[data-testid="scenario-item-${id}"]`) as HTMLElement;
+
+    expect(container.querySelectorAll('[data-testid="scenario-panel"]')).toHaveLength(1);
+    const panel = item("S2").querySelector('[data-testid="scenario-panel"]') as HTMLElement;
+    expect(panel.getAttribute("role")).toBe("region");
+    expect(panel.querySelector('[data-testid="scenario-details"]')?.textContent).toContain("Agent được giao");
+    expect(panel.textContent).toContain("Sản phẩm agent sẽ thấy");
+    expect(attr(container, "scenario-pick-S2", "data-expanded")).toBe("true");
+    expect(attr(container, "scenario-pick-S2", "aria-controls")).toBe(panel.id);
+
+    await pick(container, "S4");
+    expect(item("S2").querySelector('[data-testid="scenario-panel"]')).toBeNull();
+    expect(item("S4").querySelector('[data-testid="scenario-panel"]')).not.toBeNull();
+
+    // A second click folds the details; the scenario stays selected and the canvas keeps its path.
+    await pick(container, "S4");
+    expect(container.querySelector('[data-testid="scenario-panel"]')).toBeNull();
+    expect(attr(container, "scenario-pick-S4", "aria-checked")).toBe("true");
+    expect(attr(container, "scenario-pick-S4", "data-expanded")).toBe("false");
+    expect(nodeState(container, "kept")).toBe("done");
+
+    await pick(container, "S4");
+    expect(item("S4").querySelector('[data-testid="scenario-panel"]')).not.toBeNull();
+
+    // Picking another scenario after folding opens that one.
+    await pick(container, "S4");
+    await pick(container, "S1");
+    expect(item("S1").querySelector('[data-testid="scenario-panel"]')).not.toBeNull();
+  });
+
   it("moves the selection with the arrow keys like a radio group", async () => {
     const { container } = await renderHome({ createRun: vi.fn() });
 
@@ -364,13 +396,24 @@ describe("HomeCanvas", () => {
       const inline = panel.querySelector('[data-testid="toolbar-inline"]') as HTMLElement;
       expect(inline.querySelector('[role="switch"]')).not.toBeNull();
       expect(findButton(inline, "Chạy kịch bản")).not.toBeNull();
-      // Right after "Agent được giao / Dự kiến", before the products the agent sees.
+      // Inside the open scenario, right after "Agent được giao / Dự kiến", before the products the agent sees.
+      expect(inline.closest('[data-testid="scenario-item-S2"]')).not.toBeNull();
       expect(inline.previousElementSibling?.getAttribute("data-testid")).toBe("scenario-details");
 
       // The prediction sits under the canvas, not over it.
       const canvasBox = query(container, '[data-testid="canvas"]')!.parentElement!;
       expect(canvasBox.querySelector('[data-testid="decision-card"]')).toBeNull();
       expect(canvasColumn.querySelector('[data-testid="decision-card"]')).not.toBeNull();
+    });
+
+    it("keeps the run button under the list when the open scenario is folded", async () => {
+      const { container } = await renderHome({ createRun: vi.fn() });
+      await pick(container, "S2");
+      expect(container.querySelector('[data-testid="scenario-panel"]')).toBeNull();
+      const inline = query(container, '[data-testid="toolbar-inline"]') as HTMLElement;
+      expect(inline.closest('[data-testid^="scenario-item-"]')).toBeNull();
+      expect(findButton(inline, "Chạy kịch bản")).not.toBeNull();
+      expect(container.querySelectorAll('[role="switch"]')).toHaveLength(1);
     });
 
     it("still runs the selected scenario from the inline toolbar", async () => {
