@@ -13,7 +13,7 @@
 
 Payment-control API for AI agents: every payment an agent makes is checked against the user's mandate and answered ALLOW, ASK or BLOCK.
 
-<p align="center"><!-- screenshot: home canvas --></p>
+<p align="center"><img src="assets/home.png" alt="AgentGuard sandbox" width="900"></p>
 
 ## Overview
 
@@ -91,6 +91,8 @@ wallet with 5,000,000 ₫. The interface is in Vietnamese.
    the fields, then **Xác nhận ủy quyền**.
 
 API documentation (Swagger): https://agentguard-production-2a279983.up.railway.app/docs
+
+<p align="center"><img src="assets/run-blocked.png" alt="Payment blocked with the hidden instruction quoted" width="900"></p>
 
 ## Results
 
