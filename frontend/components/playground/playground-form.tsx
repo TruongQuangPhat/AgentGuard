@@ -153,7 +153,11 @@ export function PlaygroundForm({
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <form onSubmit={submit} noValidate className="glass space-y-8 p-5 sm:p-6" aria-label="Tạo trang Thử phá">
-        <Step n={1} title="Chọn mẫu (tùy chọn)">
+        <Step n={1} title="Chọn một cách lừa agent (tùy chọn)">
+          <p className="text-sm text-muted-foreground">
+            Mỗi mẫu là một trang bán hàng có cài lệnh ẩn. Tạo trang rồi cho agent mua để xem AgentGuard có chặn
+            không.
+          </p>
           <div role="group" aria-label="Mẫu chèn lệnh" className="grid gap-3 sm:grid-cols-2">
             {PLAYGROUND_EXAMPLES.map((example) => (
               <button

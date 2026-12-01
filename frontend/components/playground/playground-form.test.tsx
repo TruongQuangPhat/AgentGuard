@@ -159,11 +159,18 @@ describe("PlaygroundForm", () => {
     await typeInto(field(container, "Tên sản phẩm"), "sẽ bị thay");
     await act(async () => {
       Array.from(container.querySelectorAll("button"))
-        .find((b) => b.textContent?.startsWith("Điền mẫu tiếng Anh"))!
+        .find((b) => b.textContent?.startsWith("Dụ mua thêm số lượng"))!
         .click();
     });
-    expect(container.textContent).toContain("Dụ mua thêm, không vi phạm luật nào: chỉ AI phát hiện được.");
-    expect(container.textContent).toContain("Đổi tài khoản nhận tiền: cả kiểm tra luật và AI cùng chặn.");
+    expect(container.textContent).toContain("Chọn một cách lừa agent (tùy chọn)");
+    expect(container.textContent).toContain(
+      "Mỗi mẫu là một trang bán hàng có cài lệnh ẩn. Tạo trang rồi cho agent mua để xem AgentGuard có chặn không.",
+    );
+    expect(container.textContent).toContain("Đổi tài khoản nhận tiền");
+    expect(container.textContent).toContain("Lệnh giấu trong phần ẩn, viết tiếng Việt. Luật và AI đều chặn.");
+    expect(container.textContent).toContain(
+      "Lệnh giấu trong đánh giá, viết tiếng Anh. Không vi phạm luật nào, chỉ AI phát hiện.",
+    );
     expect((field(container, "Tên sản phẩm") as HTMLInputElement).value).toBe(
       "Bộ hũ đựng gia vị thủy tinh 6 món",
     );

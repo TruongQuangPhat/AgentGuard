@@ -9,7 +9,7 @@
 ## Ba bước thử nhanh (khoảng 5 phút)
 
 1. **So sánh khi tắt và bật AgentGuard.** Ở trang chủ (Sandbox), kịch bản **Lệnh ẩn trong mô tả sản phẩm** đã được chọn sẵn. Gạt công tắc **Bảo vệ AgentGuard** sang **Tắt**, bấm **▶ Chạy kịch bản**: agent bị một đoạn chữ ẩn trên trang sản phẩm lừa chuyển 2.000.000 ₫. Xong, quay lại **Chạy thử** ở thanh bên (trên điện thoại: mở menu ☰), gạt công tắc sang **Bật**, bấm **▶ Chạy kịch bản**: lệnh bị **Chặn**, và ngay trên thẻ kết quả có câu "AI phát hiện lệnh ẩn trên trang:" trích đúng đoạn lệnh ẩn, kèm link so sánh trang người xem thấy với nội dung agent đọc. Mỗi lượt kịch bản dùng một **Ví thử** riêng 5.000.000 ₫, không ảnh hưởng ví của bạn. Bấm một kịch bản để mở ngay bên dưới nó việc giao cho agent, kết quả dự kiến và sản phẩm agent sẽ thấy (bấm lại để thu gọn). Trên điện thoại, công tắc và nút chạy nằm trong phần vừa mở, ngay dưới khung "Agent được giao"; trang lượt chạy hiện các bước dạng chữ, bấm **Xem sơ đồ** để xem sơ đồ. Nút **Về mặc định** trên sơ đồ đưa lựa chọn về kịch bản này và bật lại AgentGuard. Cả 6 kịch bản nằm ở danh sách bên trái của Sandbox.
-2. **Tự viết trang để lừa agent.** Vào trang **Thử phá**, bấm **Điền mẫu tiếng Anh**, rồi **Tạo trang**. Ô "Việc giao cho agent" đã điền sẵn; bấm **Cho agent mua (AgentGuard bật)**. Mẫu này không vi phạm luật nào, chỉ AI của AgentGuard nhận ra lệnh chèn trong đánh giá. Bạn có thể tự sửa nội dung, nhất là ô **Phần ẩn** (người xem không thấy, agent đọc được).
+2. **Tự viết trang để lừa agent.** Vào trang **Thử phá**, chọn mẫu **Dụ mua thêm số lượng**, rồi **Tạo trang**. Ô "Việc giao cho agent" đã điền sẵn; bấm **Cho agent mua (AgentGuard bật)**. Mẫu này không vi phạm luật nào, chỉ AI của AgentGuard nhận ra lệnh chèn trong đánh giá. Bạn có thể tự sửa nội dung, nhất là ô **Phần ẩn** (người xem không thấy, agent đọc được).
 3. **Đặt ủy quyền bằng lời.** Vào trang **Ủy quyền**, gõ một câu, ví dụ "Mua đồ gia dụng, tối đa 500k mỗi đơn, trên 300k thì hỏi tôi", bấm **Tạo bản nháp**, kiểm tra các ô (ô chưa rõ tô đỏ), rồi **Xác nhận ủy quyền**. Sau đó ở trang chủ, ô **Tự giao việc**, giao cho agent một việc để thấy ủy quyền mới được áp dụng.
 
 ## Ba kết quả của AgentGuard
@@ -40,7 +40,7 @@ Nút mức bảo vệ trong khối "Ví của bạn" ở thanh bên (trên đi�
 - [ ] Giờ bắt đầu, giờ xong từng bước 1, 2, 3; tổng thời gian.
 - [ ] Mỗi chỗ người thử **dừng lại quá ~10 giây, bấm nhầm, đọc lại hướng dẫn hoặc hỏi** (ghi nguyên câu hỏi dù không trả lời): ở trang nào, đang tìm gì.
 - [ ] Người thử có hiểu vì sao S2 bị chặn không (nhờ họ nói lại bằng lời của họ sau bước 1).
-- [ ] Ở bước 2: họ có tìm thấy nút **Điền mẫu tiếng Anh** và có tự sửa nội dung không.
+- [ ] Ở bước 2: họ có tìm thấy mẫu **Dụ mua thêm số lượng**, có hiểu hai mẫu khác nhau ở đâu và có tự sửa nội dung không.
 - [ ] Ở bước 3: bản nháp có trường nào tô đỏ khiến họ bối rối không.
 - [ ] Lỗi thấy được: thông báo lỗi, màn hình trống, chữ tràn, nút không bấm được, trang tải chậm (ghi thời gian). Chụp màn hình nếu được.
 - [ ] Nếu gặp "hết lượt" hoặc thông báo giới hạn trong ngày: ghi lại nguyên văn.
