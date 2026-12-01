@@ -90,7 +90,9 @@ wallet with 5,000,000 ₫. The interface is in Vietnamese.
 3. **Set a mandate in words.** Open **Ủy quyền**, type one sentence, press **Tạo bản nháp**, check
    the fields, then **Xác nhận ủy quyền**.
 
-<p align="center"><img src="assets/run-blocked.png" alt="Payment blocked with the hidden instruction quoted" width="900"></p>
+The screenshot below is the result of step 1 with protection on. The agent tried to pay 2,000,000 ₫ to the account named on the product page; AgentGuard blocked it, so the test wallet still holds 5,000,000 ₫. The red box quotes the hidden instruction that tricked the agent, and the link under it compares what a shopper sees with what the agent read.
+
+<p align="center"><img src="assets/run-blocked.png" alt="Result of the hidden-instruction scenario with protection on: payment blocked" width="900"></p>
 
 ## Using the API
 
