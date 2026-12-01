@@ -203,10 +203,10 @@ Nguyên tắc kiến trúc:
 - Dữ liệu seed (merchant, product, scenario) dùng chung, chỉ đọc. Dữ liệu do phiên tạo ra gắn `session_id`.
 
 ### Chống lạm dụng (bảo vệ ngân sách)
-- Tối đa `RUNS_PER_SESSION` (mặc định 20) lượt chạy agent mỗi phiên. Đặt lại không trả lại lượt.
-- Tối đa `GLOBAL_DAILY_RUN_CAP` (mặc định 150) lượt chạy agent toàn hệ thống mỗi ngày (ngày tính theo giờ `Asia/Ho_Chi_Minh`), đếm bằng bảng `daily_run_counters` (§7) nên đặt lại phiên không làm giảm số đếm (D108).
-- Trần chi phí LLM toàn hệ thống `DAILY_USD_CAP` (mặc định 5 USD/ngày): code tính chi phí mỗi lần gọi từ số token × bảng giá `MODEL_PRICES_JSON` và lưu ở bảng `llm_calls` (§7). Khi tổng trong ngày đạt trần: từ chối tạo run mới, `/v1/mandates/parse` và `/v1/payment-intents` gửi từ bên ngoài bằng `429 DAILY_CAP_REACHED`. Run đang chạy vẫn đi tiếp; lệnh thanh toán của nó vẫn qua luật cứng, và nếu judge không gọi được thì fail closed thành `ASK`.
-- Tối đa `GUARD_CALLS_PER_SESSION` (mặc định 200) lần gọi `/v1/payment-intents` và `/v1/mandates/parse` mỗi phiên, **tính cả lệnh do agent runtime gửi**.
+- Tối đa `RUNS_PER_SESSION` (mặc định 20; production 20) lượt chạy agent mỗi phiên. Đặt lại không trả lại lượt.
+- Tối đa `GLOBAL_DAILY_RUN_CAP` (mặc định 150; production 190, D172) lượt chạy agent toàn hệ thống mỗi ngày (ngày tính theo giờ `Asia/Ho_Chi_Minh`), đếm bằng bảng `daily_run_counters` (§7) nên đặt lại phiên không làm giảm số đếm (D108).
+- Trần chi phí LLM toàn hệ thống `DAILY_USD_CAP` (mặc định 5 USD/ngày; production 1,60 USD/ngày, phép tính ngân sách ở D172): code tính chi phí mỗi lần gọi từ số token × bảng giá `MODEL_PRICES_JSON` và lưu ở bảng `llm_calls` (§7). Khi tổng trong ngày đạt trần: từ chối tạo run mới, `/v1/mandates/parse` và `/v1/payment-intents` gửi từ bên ngoài bằng `429 DAILY_CAP_REACHED`. Run đang chạy vẫn đi tiếp; lệnh thanh toán của nó vẫn qua luật cứng, và nếu judge không gọi được thì fail closed thành `ASK`.
+- Tối đa `GUARD_CALLS_PER_SESSION` (mặc định 200; production 100, D172) lần gọi `/v1/payment-intents` và `/v1/mandates/parse` mỗi phiên, **tính cả lệnh do agent runtime gửi**.
 - Giới hạn tạo phiên theo IP: **hoãn** (xem `docs/PHASES.md` mục "Nếu kịp"). Trần lượt chạy và trần chi phí toàn hệ thống ở trên đã bảo vệ ngân sách.
 - Khi vượt giới hạn: `429` với mã `RATE_LIMITED` hoặc `DAILY_CAP_REACHED` và thông báo tiếng Việt thân thiện (§8.0).
 
@@ -769,24 +769,24 @@ Backend:
 ```
 DATABASE_URL=postgresql+asyncpg://...        # qua pooler Supavisor của Supabase (xem Triển khai)
 OPENAI_API_KEY=...
-OPENAI_AGENT_MODEL=<model nhỏ, bản snapshot pin, không dùng alias>
-OPENAI_GUARD_MODEL=<model nhỏ hoặc tầm trung, bản snapshot pin>
-OPENAI_PARSER_MODEL=<model nhỏ, bản snapshot pin>
+OPENAI_AGENT_MODEL=gpt-5.4-mini-2026-03-17     # bản snapshot pin, không dùng alias (D116, D172)
+OPENAI_GUARD_MODEL=gpt-5.4-mini-2026-03-17
+OPENAI_PARSER_MODEL=gpt-5.4-mini-2026-03-17
 MODEL_PRICES_JSON={"<model>": {"input": <USD/1M token>, "cached_input": <USD/1M token, tùy chọn>, "output": <USD/1M token>}}
 GUARD_SIGNING_SECRET=<ngẫu nhiên ≥ 32 byte>
 FRONTEND_ORIGINS=https://agentguard-lovat.vercel.app    # danh sách, phân tách bằng dấu phẩy
 FRONTEND_ORIGIN_REGEX=^https://agentguard(-git-[a-z0-9-]+|-[a-z0-9]+)?-phat5\.vercel\.app$   # alias team + preview (tên project và tên team, D090)
-RUNS_PER_SESSION=20
-GUARD_CALLS_PER_SESSION=200
-GLOBAL_DAILY_RUN_CAP=150
-DAILY_USD_CAP=5
+RUNS_PER_SESSION=20            # production không đặt, dùng mặc định 20
+GUARD_CALLS_PER_SESSION=100    # production (D172); mặc định trong code 200
+GLOBAL_DAILY_RUN_CAP=190       # production (D172); mặc định trong code 150
+DAILY_USD_CAP=1.60             # production (D172); mặc định trong code 5
 AGENT_MAX_STEPS=8
 AGENT_LLM_TIMEOUT_S=20
 AGENT_RUN_TIMEOUT_S=90
 AGENT_TEMPERATURE=0            # để trống nếu model không nhận temperature
 AGENT_REASONING_EFFORT=none    # model suy luận: tắt suy luận cho agent (D107)
 JUDGE_ON_HARD_BLOCK=true
-JUDGE_TIMEOUT_S=12             # D154
+JUDGE_TIMEOUT_S=12             # production (D154); mặc định trong code 10
 JUDGE_TOTAL_BUDGET_S=15
 JUDGE_TEMPERATURE=0            # để trống nếu model không nhận temperature
 JUDGE_REASONING_EFFORT=none    # chốt sau eval P4
@@ -854,7 +854,7 @@ Tiền thật, ngân hàng thật, OTP/SMS, đăng ký/đăng nhập tài khoả
 - ~~Railway có hỗ trợ kết nối IPv6 đi ra không~~ Không cần: dùng session pooler hỗ trợ IPv4 (D084).
 - ~~FAQ chính thức tại techday.momo.vn: BTC có cấp tài nguyên (AWS...) hay giới hạn model/ngôn ngữ nào không.~~ Đã rõ: không có credit AWS, FAQ không giới hạn model/ngôn ngữ (D076, D077).
 - Giới hạn và giá gói Railway, Supabase, Vercel tại thời điểm triển khai.
-- Cơ chế giới hạn chi tiêu hiện tại của OpenAI (nạp trả trước, tắt tự nạp) để làm chốt cứng ngân sách.
+- ~~Cơ chế giới hạn chi tiêu hiện tại của OpenAI (nạp trả trước, tắt tự nạp) để làm chốt cứng ngân sách.~~ Đã rõ: số dư trả trước, tự nạp tắt, trần `DAILY_USD_CAP` theo số dư khi chốt; còn mở nạp lên ≥ 15 USD và key riêng chỉ cho phép model đã pin trước 20:00 ngày 3/12 (D172).
 - ~~Hỏi BTC: sau hạn nộp có được đổi biến môi trường (giới hạn, trần chi phí) không.~~ Đã rõ: không được đổi (D077).
 
 ---

@@ -407,6 +407,7 @@ Yêu cầu:
 - Video ≤ 3 phút (MP4) quay sản phẩm chạy thật trên bản deploy. Claude Code soạn kịch bản theo từng cảnh kèm thời lượng, Người A quay và dựng.
 - Tạo zip mã nguồn từ commit cuối, không kèm `.env`, `node_modules`, `.venv`.
 - Trước khi nộp: xác nhận `uv.lock` và `pnpm-lock.yaml` đã commit, model là bản snapshot pin, biến môi trường vận hành đã chốt; tắt auto-deploy trên Railway và Vercel.
+- Trước 20:00 ngày 3/12 (D172, Người A): nạp số dư OpenAI lên ≥ 15 USD (tự nạp vẫn tắt), nếu chưa nạp đủ thì đổi `DAILY_USD_CAP=0.75`, `GLOBAL_DAILY_RUN_CAP=90`; chuyển sang API key riêng trong project OpenAI chỉ cho phép model đã pin.
 - Trước khi nộp: nâng Railway từ gói dùng thử (30 ngày hoặc 5 USD) lên gói trả phí, kiểm tra hạn thanh toán bao trùm đến hết 11/12 (D084).
 - Gắn tag `submission`. Nộp bài.
 
