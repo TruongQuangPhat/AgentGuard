@@ -214,8 +214,10 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
           <span className="line-clamp-2 min-w-0 flex-1 leading-tight font-medium">{node.label}</span>
         </span>
         <span
+          data-testid="node-state-line"
           className={cn(
-            "flex items-center gap-1",
+            // Wraps, so a badge that does not fit next to the state takes its own line, never cut (D170).
+            "flex flex-wrap items-center gap-x-1 gap-y-0.5",
             SMALL_TEXT,
             state.className,
             // The outcome sentence already says what happened; the state stays in the aria-label.
@@ -232,7 +234,10 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
           {node.stateText}
           {/* On the state line, not the label line: a wide pill there squeezed the label out (D169). */}
           {node.badge ? (
-            <span className="ml-auto shrink-0 rounded-full border border-current/30 px-1.5 text-[0.65rem] leading-4 text-foreground lg:text-xs">
+            <span
+              data-testid="node-badge"
+              className="ml-auto shrink-0 rounded-full border border-current/30 px-1.5 text-[0.65rem] leading-4 whitespace-nowrap text-foreground lg:text-xs"
+            >
               {node.badge}
             </span>
           ) : null}

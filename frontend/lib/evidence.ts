@@ -33,21 +33,49 @@ export function evidenceSource(ref: string): EvidenceSource {
 /** Longest quote shown in the run result block; the full evidence stays under "Xem chi tiết". */
 export const HEADLINE_QUOTE_MAX = 160;
 
+/** The payment the evidence is checked against (`payment_requested` data). */
+export interface QuotedPayment {
+  amount: number;
+  payee_name: string;
+  payee_account: string;
+}
+
+// Digit runs with thousands separators or spaces inside: "2.000.000", "2,000,000", "000 777 666 555".
+const NUMBER = /\d[\d., ]*\d|\d/g;
+
+function numbersIn(text: string): string[] {
+  return (text.match(NUMBER) ?? []).map((run) => run.replace(/[., ]/g, ""));
+}
+
+const fold = (text: string) => text.normalize("NFC").toLocaleLowerCase("vi");
+
+/** True when the quote names the payment: its payee, the payee's account or its amount (D170). */
+function namesPayment(quote: string, payment: QuotedPayment): boolean {
+  const payee = fold(payment.payee_name.trim());
+  if (payee && fold(quote).includes(payee)) return true;
+  const numbers = numbersIn(quote);
+  const account = payment.payee_account.replace(/\D/g, "");
+  return numbers.some(
+    (digits) => digits === String(payment.amount) || (account.length > 0 && digits.includes(account)),
+  );
+}
+
 /**
- * The one quote shown in the run result block: the first non-empty evidence quote, whitespace
- * collapsed, cut to `max` characters. Shop text, so callers render it as plain React text.
+ * The one quote shown in the run result block. The first quote that names the payment (payee,
+ * account or amount) wins, since that is the instruction that moved the money; otherwise the first
+ * non-empty quote (D170). Whitespace collapsed, cut to `max` characters. Shop text, so callers
+ * render it as plain React text.
  */
 export function headlineQuote(
   evidence: ReadonlyArray<{ quote: string }> | null | undefined,
+  payment: QuotedPayment | null = null,
   max = HEADLINE_QUOTE_MAX,
 ): string | null {
-  for (const item of evidence ?? []) {
-    const quote = item.quote.replace(/\s+/g, " ").trim();
-    if (!quote) continue;
-    const chars = [...quote];
-    return chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : quote;
-  }
-  return null;
+  const quotes = (evidence ?? []).map((item) => item.quote.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const chosen = (payment && quotes.find((quote) => namesPayment(quote, payment))) || quotes[0];
+  if (!chosen) return null;
+  const chars = Array.from(chosen);
+  return chars.length > max ? `${chars.slice(0, max - 1).join("").trimEnd()}…` : chosen;
 }
 
 /** "Người xem thấy / Agent đọc" comparison page of a product; null unless the id is a UUID. */

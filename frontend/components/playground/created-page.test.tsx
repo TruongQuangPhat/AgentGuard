@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreatedPage, PAGE_GONE_MESSAGE } from "@/components/playground/created-page";
 import { PlaygroundView } from "@/components/playground/playground-view";
 import { type SessionApi, SessionProvider } from "@/components/session-provider";
-import { ApiError } from "@/lib/api";
+import { ApiError, toApiError } from "@/lib/api";
 import type { PlaygroundApi, StartRunApi } from "@/lib/lab-api";
 import { typeInto } from "@/lib/testing/input";
 import { cleanup, click, findButton, flush, render } from "@/lib/testing/render";
@@ -116,6 +116,20 @@ describe("CreatedPage", () => {
     await flush();
     expect(container.textContent).toContain(message);
     expect(findButton(container, "Cho agent mua (AgentGuard bật)")!.disabled).toBe(false);
+  });
+
+  it("shows the server's out-of-runs message from a real 429 body (D170)", async () => {
+    const body = { error: { code: "RATE_LIMITED", message: "Bạn đã dùng hết lượt của phiên này." } };
+    const { container } = await renderPage(async () => PAGE, {
+      createRun: async () => {
+        throw toApiError(429, body);
+      },
+    });
+    await click(findButton(container, "Cho agent mua (AgentGuard bật)"));
+    await flush();
+    expect(container.textContent).toContain("Bạn đã dùng hết lượt của phiên này.");
+    expect(container.textContent).not.toContain("lỗi không mong muốn");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("offers a retry when the page cannot be loaded", async () => {
