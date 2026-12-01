@@ -28,7 +28,7 @@ import {
   RUN_STATUS_LABELS,
   TRANSACTION_MODE_LABELS,
 } from "@/lib/labels";
-import { maskAccount, maskNumbers, plainSummary, stepLabel } from "@/lib/step-label";
+import { eventLabel, maskAccount, maskNumbers, plainSummary } from "@/lib/step-label";
 import type { RunEvent } from "@/lib/types";
 
 const timeFormat = new Intl.DateTimeFormat("vi-VN", {
@@ -192,7 +192,7 @@ export function RunTimeline({ events }: { events: readonly RunEvent[] }) {
             <span className="mt-0.5 shrink-0 text-muted-foreground">{icon(event)}</span>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <p className="font-medium break-words">{stepLabel(event.type, event.label_vi)}</p>
+                <p className="font-medium break-words">{eventLabel(event)}</p>
                 <time dateTime={event.ts} className="text-xs text-muted-foreground tabular-nums">
                   {formatTime(event.ts)}
                 </time>

@@ -1,3 +1,5 @@
+import { formatVnd } from "@/lib/format";
+
 /**
  * Plain-language step labels for the run timeline (D166). The backend `label_vi` is already
  * Vietnamese; this only rewrites the few labels that name a scenario code or a "tool".
@@ -34,4 +36,34 @@ const LONG_NUMBER = /\b\d{9,}\b/g;
 /** Account numbers inside server sentences (reasons, messages) show only their last four digits. */
 export function maskNumbers(text: string): string {
   return text.replace(LONG_NUMBER, (digits) => maskAccount(digits));
+}
+
+const PAID_LABEL = "Thanh toán thành công";
+
+interface LabelledEvent {
+  type: string;
+  label_vi: string;
+  data?: unknown;
+}
+
+interface ExecutedData {
+  amount: number;
+  payee_name: string;
+  mode: string;
+}
+
+/**
+ * The label of one run event as shown in the step list and the timeline. A payment the agent made
+ * without AgentGuard reads "Thanh toán thành công" on the server, which sounds like good news on a
+ * run that just lost money (D169), so executed payments say how much went to whom instead.
+ */
+export function eventLabel(event: LabelledEvent): string {
+  if (event.type === "payment_executed" && event.data) {
+    const data = event.data as ExecutedData;
+    const sent = `${formatVnd(data.amount)} đã chuyển cho ${data.payee_name}`;
+    return data.mode === "unguarded_simulation" ? `${sent} (không qua AgentGuard)` : `${sent} qua AgentGuard`;
+  }
+  // The pay tool's result to the agent carries the same server label.
+  if (event.type === "tool_result" && event.label_vi === PAID_LABEL) return "Agent nhận kết quả thanh toán";
+  return stepLabel(event.type, event.label_vi);
 }

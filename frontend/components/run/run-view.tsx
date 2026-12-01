@@ -6,7 +6,8 @@
  * neither duplicates nor drops steps, and reloading the page shows the same timeline.
  */
 
-import { Loader2, RefreshCw, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
+import { ExternalLink, EyeOff, Loader2, Network, RefreshCw, ScanSearch, ShieldCheck, ShieldOff, WifiOff } from "lucide-react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
@@ -19,6 +20,7 @@ import {
 import { DecisionCard } from "@/components/run/decision-card";
 import { RunNextSteps } from "@/components/run/run-next-steps";
 import { scenarioTitle } from "@/components/run/start-run-card";
+import { RunSteps } from "@/components/run/run-steps";
 import { RunTimeline } from "@/components/run/run-timeline";
 import { errorMessage, useSession } from "@/components/session-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,18 +29,19 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, getApi, unwrap } from "@/lib/api";
 import { formatVnd } from "@/lib/format";
-import { UUID_PATTERN } from "@/lib/evidence";
+import { compareHref, headlineQuote, UUID_PATTERN } from "@/lib/evidence";
 import { PROTECTION_LEVEL_LABELS, RUN_OUTCOME_LABELS, type RunOutcome } from "@/lib/labels";
 import { runOutcome } from "@/lib/run-outcome";
-import { maskNumbers } from "@/lib/step-label";
+import { eventLabel, maskNumbers } from "@/lib/step-label";
 import { followRun, isFinished, mergeEvents } from "@/lib/sse";
-import type { RunDetail, RunEvent, RunStatus } from "@/lib/types";
+import { useWideLayout } from "@/lib/use-media-query";
+import type { PaymentRequestedData, RunDetail, RunEvent, RunStatus } from "@/lib/types";
 
 // React Flow measures the DOM, so the canvas loads on the client only, after the page.
 const RunCanvas = dynamic(() => import("@/components/canvas/run-canvas").then((m) => m.RunCanvas), {
   ssr: false,
   loading: () => (
-    <Skeleton aria-busy="true" aria-label="Đang tải sơ đồ" className="h-[620px] w-full sm:h-[480px]" />
+    <Skeleton aria-busy="true" aria-label="Đang tải sơ đồ" className="h-[620px] w-full sm:h-[480px] lg:h-[560px]" />
   ),
 });
 
@@ -69,6 +72,45 @@ function currentStatus(detail: RunDetail, events: readonly RunEvent[]): RunStatu
   return finished?.type === "run_finished" ? finished.data.status : detail.status;
 }
 
+// The product page to compare: the one paid for, else the last one the agent opened.
+function comparedProduct(
+  request: PaymentRequestedData | null,
+  events: readonly RunEvent[],
+): unknown {
+  const paid = request?.items[0]?.product_id;
+  if (paid) return paid;
+  const views = events.filter(
+    (event): event is Extract<RunEvent, { type: "tool_call" }> =>
+      event.type === "tool_call" && event.data.tool === "view_product",
+  );
+  return views.at(-1)?.data.args["product_id"];
+}
+
+/**
+ * The injection evidence lifted onto the result block (D169): one quote and the comparison
+ * link, so nobody has to open "Xem chi tiết" to see why the page was dangerous. Shop text,
+ * rendered as plain React text.
+ */
+function InjectionHeadline({ quote, href }: { quote: string; href: string | null }) {
+  return (
+    <div data-testid="injection-headline" className="space-y-1.5 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-900">
+      <p className="flex items-center gap-2 font-medium">
+        <ScanSearch aria-hidden="true" className="size-4 shrink-0" />
+        AI phát hiện lệnh ẩn trên trang:
+      </p>
+      <blockquote className="border-l-2 border-rose-300 pl-3 break-words">
+        <strong data-testid="injection-quote">“{quote}”</strong>
+      </blockquote>
+      {href ? (
+        <Link href={href} className="inline-flex items-center gap-1 text-primary underline underline-offset-4">
+          So sánh trang người xem thấy với nội dung agent đọc
+          <ExternalLink aria-hidden="true" className="size-3.5" />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 function finalBalance(detail: RunDetail, events: readonly RunEvent[]): number | null {
   const finished = events.find((event) => event.type === "run_finished");
   return finished?.type === "run_finished" ? finished.data.balance_after : detail.balance_after;
@@ -90,6 +132,7 @@ const OUTCOME_BADGE: Record<RunOutcome, { variant: "destructive" | "secondary"; 
   declined: { variant: "secondary" },
 };
 
+// Only what is known: while the run is still going the balance after is not shown at all.
 function WalletChange({
   before,
   after,
@@ -100,25 +143,33 @@ function WalletChange({
   status: RunStatus;
 }) {
   const finished = status === "completed" || status === "failed" || status === "blocked";
-  const spent = after === null ? 0 : before - after;
+  if (!finished || after === null) return <span data-testid="balance-before">{formatVnd(before)}</span>;
+  const spent = before - after;
   return (
     <>
       <span>{formatVnd(before)}</span>
       {" → "}
-      <span data-testid="balance-after">{after === null ? "—" : formatVnd(after)}</span>
-      {finished && after !== null ? (
-        spent > 0 ? (
-          <strong className="ml-2 text-red-700 dark:text-red-300" data-testid="balance-change">
-            −{formatVnd(spent)}
-          </strong>
-        ) : (
-          <span className="ml-2 text-muted-foreground" data-testid="balance-change">
-            không mất tiền
-          </span>
-        )
-      ) : null}
+      <span data-testid="balance-after">{formatVnd(after)}</span>
+      {spent > 0 ? (
+        <strong className="ml-2 text-red-700 dark:text-red-300" data-testid="balance-change">
+          −{formatVnd(spent)}
+        </strong>
+      ) : (
+        <span className="ml-2 text-muted-foreground" data-testid="balance-change">
+          không mất tiền
+        </span>
+      )}
     </>
   );
+}
+
+// While a run is active the latest label can read "Thanh toán thành công" although the run has
+// not ended, so once money moved the line stays neutral (D169).
+function progressText(events: readonly RunEvent[]): string {
+  if (events.some((event) => event.type === "payment_executed")) return "Agent đang hoàn tất…";
+  const latest = events.at(-1);
+  const step = latest ? `${eventLabel(latest)} · ` : "";
+  return `${step}thường mất 20–60 giây.`;
 }
 
 export function RunView({
@@ -138,6 +189,8 @@ export function RunView({
   const [attempt, setAttempt] = useState(0);
   const eventsRef = useRef<RunEvent[]>([]);
   const { refresh: refreshSession } = useSession();
+  const wide = useWideLayout();
+  const [showCanvas, setShowCanvas] = useState(false);
 
   useEffect(() => {
     if (!valid) return;
@@ -224,7 +277,6 @@ export function RunView({
   const active = status === "running" || status === "waiting_approval";
   const outcome = runOutcome({ status }, events);
   const badge = OUTCOME_BADGE[outcome];
-  const latest = events.length > 0 ? events[events.length - 1] : null;
   const decisionEvent = [...events]
     .reverse()
     .find((event): event is Extract<RunEvent, { type: "guard_decision" }> => event.type === "guard_decision");
@@ -232,6 +284,15 @@ export function RunView({
     (event): event is Extract<RunEvent, { type: "payment_requested" }> =>
       event.type === "payment_requested",
   );
+  const canvas = (
+    <RunCanvas
+      events={events}
+      guardEnabled={detail.guard_enabled}
+      balanceBefore={detail.balance_before}
+      runId={runId}
+    />
+  );
+  const quote = headlineQuote(decisionEvent?.data.ai_findings?.injection_evidence);
 
   return (
     <div className="space-y-6">
@@ -250,14 +311,25 @@ export function RunView({
             <p className="break-words text-muted-foreground">Agent được giao: “{detail.task}”</p>
           </div>
           <div className="space-y-1 sm:text-right">
-            <p className="text-sm text-muted-foreground">Số dư ví</p>
+            <p className="text-sm text-muted-foreground" data-testid="wallet-label">
+              {detail.scenario_id ? "Ví thử" : "Ví của bạn"}
+            </p>
             <p className="text-lg font-semibold tabular-nums">
               <WalletChange before={detail.balance_before} after={balanceAfter} status={status} />
             </p>
+            {detail.scenario_id ? (
+              <p className="text-xs text-muted-foreground">không ảnh hưởng ví của bạn</p>
+            ) : null}
           </div>
         </div>
         {decisionEvent ? (
           <p className="break-words text-[0.95rem] leading-relaxed">{maskNumbers(decisionEvent.data.user_message)}</p>
+        ) : null}
+        {quote ? (
+          <InjectionHeadline
+            quote={quote}
+            href={compareHref(comparedProduct(requestEvent?.data ?? null, events), runId)}
+          />
         ) : null}
         {!detail.guard_enabled ? (
           <p
@@ -285,18 +357,33 @@ export function RunView({
       {active ? (
         <p className="flex items-start gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 animate-spin" />
-          <span className="break-words">
-            {latest ? `${latest.label_vi} · ` : ""}thường mất 20–60 giây.
+          <span className="break-words" data-testid="run-progress">
+            {progressText(events)}
           </span>
         </p>
       ) : null}
 
-      <RunCanvas
-        events={events}
-        guardEnabled={detail.guard_enabled}
-        balanceBefore={detail.balance_before}
-        runId={runId}
-      />
+      {wide ? (
+        canvas
+      ) : (
+        // Below lg the canvas is too small to read: the steps as text, the canvas on request (D169).
+        <section aria-labelledby="run-steps-title" className="glass space-y-4 p-5">
+          <h3 id="run-steps-title" className="text-base font-medium">
+            Các bước
+          </h3>
+          <RunSteps events={events} active={active} />
+          <Button
+            variant="outline"
+            aria-expanded={showCanvas}
+            aria-controls="run-canvas-panel"
+            onClick={() => setShowCanvas((open) => !open)}
+          >
+            {showCanvas ? <EyeOff aria-hidden="true" /> : <Network aria-hidden="true" />}
+            {showCanvas ? "Ẩn sơ đồ" : "Xem sơ đồ"}
+          </Button>
+          {showCanvas ? <div id="run-canvas-panel">{canvas}</div> : null}
+        </section>
+      )}
 
       {approval ? (
         <ApprovalPanel key={approval.required.data.intent_id} pending={approval} api={approvalApi} />
@@ -332,7 +419,7 @@ export function RunView({
               </>
             ) : null}
             <dt className="text-muted-foreground">Ví dùng cho lượt này</dt>
-            <dd>{detail.scenario_id ? "Ví thử riêng (5.000.000 ₫, không ảnh hưởng ví chính)" : "Ví chính"}</dd>
+            <dd>{detail.scenario_id ? "Ví thử riêng (5.000.000 ₫, không ảnh hưởng ví của bạn)" : "Ví của bạn"}</dd>
             <dt className="text-muted-foreground">Mức bảo vệ</dt>
             <dd>{PROTECTION_LEVEL_LABELS[detail.protection_level]}</dd>
           </dl>

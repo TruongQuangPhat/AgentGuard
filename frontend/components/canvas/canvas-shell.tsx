@@ -14,7 +14,7 @@ import {
   type FitViewOptions,
   type PanelPosition,
 } from "@xyflow/react";
-import { Component, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 import { GuardGroupNode, StepNode, type RfGraphNode } from "@/components/canvas/graph-node";
 import {
@@ -27,6 +27,7 @@ import {
   type GraphNodeId,
   type Orientation,
 } from "@/lib/run-graph";
+import { useMediaQuery } from "@/lib/use-media-query";
 
 const WIDE_QUERY = "(min-width: 640px)";
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -56,19 +57,6 @@ const EDGE_CLASS: Record<EdgeStatus, string> = {
   block: "[&_path]:stroke-rose-500! [&_path]:stroke-[2.5]!",
   faded: "[&_path]:stroke-muted-foreground/25!",
 };
-
-// Environments without matchMedia (older test DOMs) get the fallback.
-function useMediaQuery(query: string, fallback: boolean): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const list = typeof window.matchMedia === "function" ? window.matchMedia(query) : null;
-      list?.addEventListener("change", onChange);
-      return () => list?.removeEventListener("change", onChange);
-    },
-    () => (typeof window.matchMedia === "function" ? window.matchMedia(query).matches : fallback),
-    () => fallback,
-  );
-}
 
 export function usePrefersReducedMotion(): boolean {
   return useMediaQuery(REDUCED_MOTION_QUERY, false);
@@ -178,15 +166,38 @@ function Flow({
     return () => cancelAnimationFrame(frame);
   }, [stage, fitView, reduced, fitPadding]);
 
+  // The first fit can run before the page settles (the session and product list load and the
+  // column resizes), which left the graph small; refit whenever the canvas box changes size.
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = boxRef.current;
+    if (!element || typeof ResizeObserver !== "function") return;
+    let frame = 0;
+    let last = "";
+    const observer = new ResizeObserver(([entry]) => {
+      const size = `${Math.round(entry.contentRect.width)}x${Math.round(entry.contentRect.height)}`;
+      if (size === last) return;
+      last = size;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => void fitView({ padding: fitPadding, duration: 0 }));
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [fitView, fitPadding]);
+
   return (
     <div
+      ref={boxRef}
       role="group"
       aria-label={label}
       data-testid="canvas"
       data-orientation={orientation}
       className={
         className ??
-        "h-[620px] w-full min-w-0 overflow-hidden rounded-lg border bg-muted/20 sm:h-[480px]"
+        "h-[620px] w-full min-w-0 overflow-hidden rounded-lg border bg-muted/20 sm:h-[480px] lg:h-[560px]"
       }
     >
       <ReactFlow

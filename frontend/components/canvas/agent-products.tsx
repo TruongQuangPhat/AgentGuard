@@ -94,7 +94,6 @@ export function AgentProducts({
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted-foreground">Mở trang, chọn “Xem như agent thấy” để thấy phần chữ ẩn.</p>
     </section>
   );
 }

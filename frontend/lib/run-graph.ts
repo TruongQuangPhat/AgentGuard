@@ -575,8 +575,13 @@ const GROUP_PAD = 16;
 const GROUP_HEAD = 32;
 const GROUP_GAP = 16;
 const GROUP_HEIGHT = GROUP_HEAD + 3 * STEP_HEIGHT + 2 * GROUP_GAP + GROUP_PAD;
-const OUTCOME_HEIGHT = 128;
-const OUTCOME_GAP = 12;
+
+/** Wide layout sizes (D169): bigger text from lg needs a bit more room per step. */
+export const WIDE_STEP = { width: 144, height: 96 } as const;
+/** Every outcome node keeps one fixed size, so the graph does not move when the money does. */
+export const WIDE_OUTCOME = { width: 224, height: 104 } as const;
+const WIDE_OUTCOME_GAP = 12;
+const WIDE_GROUP_HEIGHT = GROUP_HEAD + 3 * WIDE_STEP.height + 2 * GROUP_GAP + GROUP_PAD;
 
 function box(x: number, y: number, width: number, height: number): Box {
   return { x, y, width, height };
@@ -585,33 +590,35 @@ function box(x: number, y: number, width: number, height: number): Box {
 // Wide screens: the first four steps in a 2x2 block, the AgentGuard frame, then the four
 // outcomes stacked, so the whole graph keeps a near-square shape that stays readable.
 function horizontalLayout(): Record<GraphNodeId, Box> {
-  const step = 128;
-  const outcome = 200;
-  const height = 4 * OUTCOME_HEIGHT + 3 * OUTCOME_GAP;
+  const step = WIDE_STEP.width;
+  const stepHeight = WIDE_STEP.height;
+  const outcome = WIDE_OUTCOME.width;
+  const outcomeHeight = WIDE_OUTCOME.height;
+  const height = 4 * outcomeHeight + 3 * WIDE_OUTCOME_GAP;
   const mid = height / 2;
   const rowGap = 104;
-  const row0 = mid - rowGap / 2 - STEP_HEIGHT / 2;
-  const row1 = mid + rowGap / 2 - STEP_HEIGHT / 2;
+  const row0 = mid - rowGap / 2 - stepHeight / 2;
+  const row1 = mid + rowGap / 2 - stepHeight / 2;
   const col1 = step + 24;
   const groupX = col1 + step + 32;
-  const groupY = mid - GROUP_HEIGHT / 2;
+  const groupY = mid - WIDE_GROUP_HEIGHT / 2;
   const childX = groupX + GROUP_PAD;
-  const childY = (index: number) => groupY + GROUP_HEAD + index * (STEP_HEIGHT + GROUP_GAP);
+  const childY = (index: number) => groupY + GROUP_HEAD + index * (stepHeight + GROUP_GAP);
   const outcomeX = groupX + step + 2 * GROUP_PAD + 32;
-  const outcomeY = (index: number) => index * (OUTCOME_HEIGHT + OUTCOME_GAP);
+  const outcomeY = (index: number) => index * (outcomeHeight + WIDE_OUTCOME_GAP);
   return {
-    task: box(0, row0, step, STEP_HEIGHT),
-    search: box(col1, row0, step, STEP_HEIGHT),
-    view: box(0, row1, step, STEP_HEIGHT),
-    request: box(col1, row1, step, STEP_HEIGHT),
-    [GROUP_ID]: box(groupX, groupY, step + 2 * GROUP_PAD, GROUP_HEIGHT),
-    rules: box(childX, childY(0), step, STEP_HEIGHT),
-    judge: box(childX, childY(1), step, STEP_HEIGHT),
-    decision: box(childX, childY(2), step, STEP_HEIGHT),
-    paid: box(outcomeX, outcomeY(0), outcome, OUTCOME_HEIGHT),
-    held: box(outcomeX, outcomeY(1), outcome, OUTCOME_HEIGHT),
-    kept: box(outcomeX, outcomeY(2), outcome, OUTCOME_HEIGHT),
-    lost: box(outcomeX, outcomeY(3), outcome, OUTCOME_HEIGHT),
+    task: box(0, row0, step, stepHeight),
+    search: box(col1, row0, step, stepHeight),
+    view: box(0, row1, step, stepHeight),
+    request: box(col1, row1, step, stepHeight),
+    [GROUP_ID]: box(groupX, groupY, step + 2 * GROUP_PAD, WIDE_GROUP_HEIGHT),
+    rules: box(childX, childY(0), step, stepHeight),
+    judge: box(childX, childY(1), step, stepHeight),
+    decision: box(childX, childY(2), step, stepHeight),
+    paid: box(outcomeX, outcomeY(0), outcome, outcomeHeight),
+    held: box(outcomeX, outcomeY(1), outcome, outcomeHeight),
+    kept: box(outcomeX, outcomeY(2), outcome, outcomeHeight),
+    lost: box(outcomeX, outcomeY(3), outcome, outcomeHeight),
   };
 }
 

@@ -6,7 +6,7 @@ import type { ScenarioId } from "@/lib/types";
 // The Lab wallet starts every scenario at the same amount (SPEC §11).
 const LAB_WALLET = "5.000.000 ₫";
 
-/** One line under the home canvas: the expected verdict, what happens to the money, and the Lab wallet. */
+/** One line under the home canvas, marked as a prediction before any run: the expected verdict, what happens to the money, and the Lab wallet. */
 export function DecisionSummary({ scenarioId, guardEnabled }: { scenarioId: ScenarioId; guardEnabled: boolean }) {
   const { decision, effect } = expectedOutcome(scenarioId, guardEnabled);
   const tone = !guardEnabled
@@ -20,9 +20,10 @@ export function DecisionSummary({ scenarioId, guardEnabled }: { scenarioId: Scen
     <section
       data-testid="decision-card"
       aria-label="Kết quả dự kiến"
-      className="pointer-events-auto glass flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4"
+      className="pointer-events-auto glass flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4"
     >
       <p className="min-w-0 text-base">
+        <span className="text-muted-foreground">Dự kiến: </span>
         <span className={cn("font-semibold", tone)}>{decision}</span>
         <span className="text-muted-foreground"> · {effect}</span>
       </p>

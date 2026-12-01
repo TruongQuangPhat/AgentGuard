@@ -6,6 +6,8 @@ import {
   deriveRunGraph,
   edgeSides,
   layout,
+  WIDE_OUTCOME,
+  WIDE_STEP,
   type RunGraph,
   type RunNodeId,
 } from "@/lib/run-graph";
@@ -359,6 +361,16 @@ describe("layout", () => {
       }
     });
   }
+
+  it("gives every wide outcome node one fixed size, so nothing moves when the money does", () => {
+    const boxes = layout("horizontal");
+    for (const id of ["paid", "held", "kept", "lost"] as const) {
+      expect({ width: boxes[id].width, height: boxes[id].height }).toEqual(WIDE_OUTCOME);
+    }
+    for (const id of ["task", "search", "view", "request", "rules", "judge", "decision"] as const) {
+      expect({ width: boxes[id].width, height: boxes[id].height }).toEqual(WIDE_STEP);
+    }
+  });
 
   it("is the same table on every call", () => {
     expect(layout("horizontal")).toEqual(layout("horizontal"));

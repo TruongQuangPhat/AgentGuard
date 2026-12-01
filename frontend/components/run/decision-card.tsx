@@ -2,7 +2,7 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
 import { DECISION_STYLE } from "@/lib/decision-style";
-import { evidenceSource, UUID_PATTERN } from "@/lib/evidence";
+import { compareHref, evidenceSource } from "@/lib/evidence";
 import { DECISION_LABELS } from "@/lib/labels";
 import { maskNumbers } from "@/lib/step-label";
 import type { GuardDecisionData, PaymentRequestedData } from "@/lib/types";
@@ -27,9 +27,7 @@ export function DecisionCard({
   const style = DECISION_STYLE[data.decision];
   const Icon = style.icon;
   const evidence = data.ai_findings?.injection_evidence ?? [];
-  const productId = request?.items[0]?.product_id;
-  const comparable = typeof productId === "string" && UUID_PATTERN.test(productId);
-  const compareHref = `/shop/${productId}${runId ? `?from=${runId}` : ""}`;
+  const compare = compareHref(request?.items[0]?.product_id, runId);
 
   return (
     <section
@@ -77,9 +75,9 @@ export function DecisionCard({
         </div>
       ) : null}
 
-      {comparable ? (
+      {compare ? (
         <Link
-          href={compareHref}
+          href={compare}
           className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
         >
           So sánh trang người xem thấy với nội dung agent đọc

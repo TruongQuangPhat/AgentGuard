@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-/** Glass toolbar over the canvas: the AgentGuard switch, run and reset. Run errors show under it. */
+/** The sandbox toolbar: the AgentGuard switch, run, and "Về mặc định" (scenario S2, AgentGuard on). Run errors show under it. */
 export function SandboxToolbar({
   guardEnabled,
   onGuardChange,
@@ -50,7 +50,7 @@ export function SandboxToolbar({
             {guardEnabled ? "Bật" : "Tắt"}
           </span>
         </button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
           <Button
             onClick={onRun}
             disabled={pending}
@@ -61,7 +61,7 @@ export function SandboxToolbar({
             {pending ? "Đang chạy…" : "▶ Chạy kịch bản"}
           </Button>
           <Button variant="outline" onClick={onReset} className="min-h-10">
-            Đặt lại
+            Về mặc định
           </Button>
         </div>
       </div>

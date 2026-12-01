@@ -7,6 +7,8 @@ import { RunCanvas } from "@/components/canvas/run-canvas";
 import { click, cleanup, render } from "@/lib/testing/render";
 import type { RunEvent } from "@/lib/types";
 
+const fitView = vi.hoisted(() => vi.fn());
+
 // React Flow measures the DOM, which jsdom cannot do: the mock renders each node through
 // its custom component as a list item and forwards clicks like the real `onNodeClick`.
 vi.mock("@xyflow/react", () => ({
@@ -14,7 +16,7 @@ vi.mock("@xyflow/react", () => ({
   Handle: () => null,
   Controls: () => null,
   ReactFlowProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
-  useReactFlow: () => ({ fitView: vi.fn() }),
+  useReactFlow: () => ({ fitView }),
   ReactFlow: ({
     nodes,
     nodeTypes,
@@ -147,7 +149,11 @@ describe("RunCanvas", () => {
     expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(
       "Mất 2.000.000 ₫ — tiền đã tới PHAM VAN DUC",
     );
-    expect(node(container, "lost")?.textContent).toContain("PHAM VAN DUC ••••6555");
+    // The sentence names amount and payee once; the node keeps the wallet line, the account is one tap away.
+    expect(node(container, "lost")?.textContent).not.toContain("••••6555");
+    expect(node(container, "lost")?.textContent).toContain("Ví 5.000.000 ₫");
+    await click(node(container, "lost"));
+    expect(container.querySelector('[data-testid="node-details"]')?.textContent).toContain("PHAM VAN DUC ••••6555");
   });
 
   it("opens the rules node of a blocked run with every message and no code", async () => {
@@ -187,5 +193,69 @@ describe("RunCanvas", () => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(container.querySelector('[data-testid="node-details"]')).toBeNull();
+  });
+  it("refits the graph when the canvas box changes size", async () => {
+    const observers: Array<(entries: Array<{ contentRect: { width: number; height: number } }>) => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: (entries: Array<{ contentRect: { width: number; height: number } }>) => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    try {
+      await render(<RunCanvas events={[started(true)]} guardEnabled balanceBefore={5_000_000} runId={RUN_ID} />);
+      expect(observers).toHaveLength(1);
+      fitView.mockClear();
+
+      await act(async () => observers[0]([{ contentRect: { width: 400, height: 300 } }]));
+      expect(fitView).toHaveBeenCalledTimes(1);
+      expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ duration: 0 }));
+
+      // The same size again (e.g. a re-layout with nothing moved) does not refit.
+      await act(async () => observers[0]([{ contentRect: { width: 400, height: 300 } }]));
+      expect(fitView).toHaveBeenCalledTimes(1);
+
+      await act(async () => observers[0]([{ contentRect: { width: 770, height: 798 } }]));
+      expect(fitView).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("keeps the judge label visible and puts the evidence count on the state line", async () => {
+    const base = blocked() as Extract<RunEvent, { type: "guard_decision" }>;
+    const withEvidence = event({
+      type: "guard_decision",
+      data: {
+        ...base.data,
+        ai_findings: {
+          injection_detected: true,
+          injection_evidence: [
+            { ref: `product:${PRODUCT_ID}`, quote: "a" },
+            { ref: `product:${PRODUCT_ID}`, quote: "b" },
+            { ref: `product:${PRODUCT_ID}`, quote: "c" },
+          ],
+          intent_match: true,
+          intent_mismatch_details: [],
+          merchant_concerns: [],
+        },
+      },
+    });
+    const { container } = await renderCanvas(
+      [started(true), viewCall(), requested(), withEvidence, finished("blocked", 5_000_000)],
+      true,
+    );
+    const judge = node(container, "judge") as HTMLElement;
+    const [labelRow, stateRow] = [...judge.children] as HTMLElement[];
+    expect(labelRow.textContent).toBe("AI kiểm tra");
+    expect(stateRow.textContent).toContain("Xong");
+    expect(stateRow.textContent).toContain("3 bằng chứng");
   });
 });
