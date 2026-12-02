@@ -2,7 +2,7 @@
 
 /**
  * A playground page that exists: what it is, where to look at it, and the run of the agent on it.
- * The run always has AgentGuard on (D146, like D131): it pays from the main wallet with the
+ * The run always has AgentGuard on: it pays from the main wallet with the
  * user's own mandate and protection level, so an unguarded run could drain the wallet.
  */
 

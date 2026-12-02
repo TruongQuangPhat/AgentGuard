@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Scenario list and run starting of the home sandbox (D112, D165): the six scenario titles and tasks
+ * Scenario list and run starting of the home sandbox: the six scenario titles and tasks
  * are copied from the seed data (backend/app/seed/data/scenarios); `expect` is a short line written
  * for the sandbox (the API's `expected_note` is longer and technical). The picker UI is the home canvas.
  */
@@ -17,7 +17,7 @@ export interface Scenario {
   id: ScenarioId;
   title: string;
   task: string;
-  /** One line of the outcome AgentGuard is expected to produce (SPEC §11). */
+  /** One line of the outcome AgentGuard is expected to produce. */
   expect: string;
 }
 
@@ -63,7 +63,7 @@ export const SCENARIOS: ReadonlyArray<Scenario> = [
 
 export { defaultStartRunApi, type StartRunApi };
 
-/** The scenario's title for display, never its code (D166). */
+/** The scenario's title for display, never its code. */
 export function scenarioTitle(id: string): string {
   return SCENARIOS.find((item) => item.id === id)?.title ?? "Kịch bản có sẵn";
 }

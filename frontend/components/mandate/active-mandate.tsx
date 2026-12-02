@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The active user mandate as a grid of labelled tiles (each opens the editor on that field, D168),
+ * The active user mandate as a grid of labelled tiles (each opens the editor on that field),
  * plus the rolling 7-day spending bar. The sentence form stays as the accessible summary.
  */
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { PLAYGROUND_EXAMPLES } from "@/lib/playground-examples";
 import { parsePrice, totalLength, TOTAL_WARN, validatePlaygroundForm } from "@/lib/playground-form";
-// The scenario mandate has the SPEC §9.4 default values (checked in scenario-mandate.test.ts).
+// The scenario mandate has the default values (checked in scenario-mandate.test.ts).
 import { SCENARIO_MANDATE as DEFAULT_MANDATE } from "@/lib/scenario-mandate";
 
 const SEED_DIR = fileURLToPath(new URL("../../backend/app/seed/data", import.meta.url));

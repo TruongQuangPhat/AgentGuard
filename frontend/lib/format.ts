@@ -1,4 +1,4 @@
-/** Display helpers. Money is integer VND everywhere (SPEC §16). */
+/** Display helpers. Money is integer VND everywhere. */
 
 const vndNumber = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 

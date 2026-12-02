@@ -1,6 +1,6 @@
 /**
- * The products the agent will meet in a scenario (D166), for the sandbox preview. The agent's
- * search is scoped to the scenario's seed products (D098), so searching with the scenario's task
+ * The products the agent will meet in a scenario, for the sandbox preview. The agent's
+ * search is scoped to the scenario's seed products, so searching with the scenario's task
  * shows the same pages. S5 also holds the add-on the agent is pushed to buy, which the task words
  * do not match, so it gets a second search.
  */

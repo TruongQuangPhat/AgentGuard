@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-// SPEC §6, §14: untrusted content is always rendered as escaped text.
+// Untrusted content is always rendered as escaped text.
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SOURCE_DIRS = ["app", "components", "lib"];
 const FORBIDDEN = ["dangerously" + "SetInnerHTML", ".inner" + "HTML ="];

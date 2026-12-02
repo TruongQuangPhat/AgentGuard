@@ -1,5 +1,5 @@
 /**
- * The expected path of one scenario (SPEC §11) as the same node graph the run canvas draws:
+ * The expected path of one scenario as the same node graph the run canvas draws:
  * same node ids, same edge ids, so the home canvas reuses the run canvas renderer and layout.
  * Static: nothing here comes from a run.
  */

@@ -283,7 +283,7 @@ describe("MandateEditor", () => {
 
     await click(chips[1]);
 
-    // The chip shows a short label; the box gets the full sentence it stands for (D168).
+    // The chip shows a short label; the box gets the full sentence it stands for.
     expect(chips[1].textContent).toBe("Đồ điện tử · 1tr/đơn");
     const sentence = chips[1].title;
     expect(sentence.length).toBeGreaterThan(chips[1].textContent!.length);

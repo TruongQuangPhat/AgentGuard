@@ -42,7 +42,7 @@ const EXPIRY_CHIPS = [7, 30, 90] as const;
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
 const MONEY_FIELDS: readonly MandateField[] = ["max_per_order", "max_per_week", "ask_above"];
 const POLICIES = Object.keys(MERCHANT_POLICY_LABELS) as MerchantPolicy[];
-// Short chip labels; a click fills the whole sentence (D168).
+// Short chip labels; a click fills the whole sentence.
 const EXAMPLE_SENTENCES = [
   {
     label: "Đồ gia dụng · 500k/đơn",

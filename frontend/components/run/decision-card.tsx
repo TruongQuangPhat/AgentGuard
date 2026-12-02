@@ -12,7 +12,7 @@ const MAX_REASONS = 3;
 
 /**
  * The one decision card of a run page: verdict, the user-facing message, up to three reasons and
- * the injection evidence. No codes, scores or status names (D166). Every string from the server is
+ * the injection evidence. No codes, scores or status names. Every string from the server is
  * plain React text.
  */
 export function DecisionCard({

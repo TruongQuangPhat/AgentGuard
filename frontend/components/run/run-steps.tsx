@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The run's steps as one short line each (D169): what replaces the canvas below lg. The full
+ * The run's steps as one short line each: what replaces the canvas below lg. The full
  * timeline, with the agent's notes and payment details, stays under "Xem chi tiết".
  */
 

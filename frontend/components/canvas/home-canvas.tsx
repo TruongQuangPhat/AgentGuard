@@ -168,7 +168,7 @@ export function HomeCanvas({
             details={
               <>
                 <ScenarioDetails scenario={scenario} />
-                {/* Below lg the run button sits next to the task, inside the open scenario (D169). */}
+                {/* Below lg the run button sits next to the task, inside the open scenario. */}
                 {wide ? null : <div data-testid="toolbar-inline">{toolbar}</div>}
                 <AgentProducts key={scenario.id} scenario={scenario} api={shopApi} />
               </>

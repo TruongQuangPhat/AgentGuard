@@ -1,5 +1,5 @@
 /**
- * API adapters of the playground and run creation (SPEC §8.5, §8.6). Components take
+ * API adapters of the playground and run creation. Components take
  * them as props so tests can pass fakes; the defaults go through the shared typed client.
  */
 

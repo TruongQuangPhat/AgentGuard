@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Minimal approval box for a run waiting on an `ASK` (P3; P5 finishes the design). Shown while
+ * Approval box for a run waiting on an `ASK`. Shown while
  * the run has an `approval_required` event without a matching `approval_resolved`. The answer
  * goes to `POST /v1/payment-intents/{id}/approval`; the run itself picks it up from the
  * database and the timeline shows the outcome through SSE. For a run's intent the response

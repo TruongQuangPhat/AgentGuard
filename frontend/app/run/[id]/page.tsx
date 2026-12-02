@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Live timeline of one agent run (SPEC §14). Loaded in the browser, where the session key
+ * Live timeline of one agent run. Loaded in the browser, where the session key
  * lives; events stream over SSE with the key in the Authorization header.
  */
 export default function RunPage({ params }: PageProps<"/run/[id]">) {

@@ -56,7 +56,7 @@ export interface MandateTile {
   value: string;
 }
 
-/** The mandate as labelled values for the tile grid of `/mandate` (D168). */
+/** The mandate as labelled values for the tile grid of `/mandate`. */
 export function mandateTiles(values: MandateFormValues): MandateTile[] {
   return [
     {

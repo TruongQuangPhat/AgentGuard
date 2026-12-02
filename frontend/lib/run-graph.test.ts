@@ -212,7 +212,7 @@ describe("deriveRunGraph", () => {
     ]);
     expect(node(g, "decision")).toMatchObject({ state: "done", summary: "Chặn", tone: "block" });
     expect(node(g, "rules").summary).toBe("Vi phạm 3 luật");
-    // Plain messages only, never the codes (D166).
+    // Plain messages only, never the codes.
     expect(node(g, "rules").detail.lines).toEqual(["Luật R1 bị vi phạm", "Luật R2 bị vi phạm", "Luật R5 bị vi phạm"]);
     expect(node(g, "judge").badge).toBe("2 bằng chứng");
     expect(node(g, "judge").summary).toBe("Tìm thấy lệnh chèn");

@@ -1,8 +1,8 @@
 /**
- * Run events over Server-Sent Events, read with `fetch` + `ReadableStream` (D112) so the
- * session key travels in the `Authorization` header, never in the URL (SPEC §6).
+ * Run events over Server-Sent Events, read with `fetch` + `ReadableStream` so the
+ * session key travels in the `Authorization` header, never in the URL.
  *
- * Server contract (SPEC §10.3): every connection replays the run from idx 0, then follows it
+ * Server contract: every connection replays the run from idx 0, then follows it
  * live; `: ping` comments arrive every 15 seconds; the stream ends once the run has finished.
  * The client keeps events by `idx` (duplicates from a replay are dropped) and reconnects when
  * the connection drops before `run_finished`, or when the tab becomes visible again.

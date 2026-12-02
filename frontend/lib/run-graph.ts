@@ -153,7 +153,7 @@ const NODE_ORDER: readonly GraphNodeId[] = [
 
 export const TASK_FALLBACK = "Đang tải yêu cầu";
 
-/** At most this many plain-language lines per node; codes never reach the screen (D166). */
+/** At most this many plain-language lines per node; codes never reach the screen. */
 const MAX_LINES = 3;
 
 function judgeText(data: { ai_status: AiStatus; risk_score: number | null; ai_findings?: AiFindingsLike | null }): string {
@@ -576,7 +576,7 @@ const GROUP_HEAD = 32;
 const GROUP_GAP = 16;
 const GROUP_HEIGHT = GROUP_HEAD + 3 * STEP_HEIGHT + 2 * GROUP_GAP + GROUP_PAD;
 
-/** Wide layout sizes (D169): bigger text from lg needs a bit more room per step. */
+/** Wide layout sizes: bigger text from lg needs a bit more room per step. */
 export const WIDE_STEP = { width: 144, height: 104 } as const;
 /** Every outcome node keeps one fixed size, so the graph does not move when the money does. */
 export const WIDE_OUTCOME = { width: 224, height: 104 } as const;

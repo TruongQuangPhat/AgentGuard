@@ -263,7 +263,7 @@ describe("RunCanvas", () => {
     const badge = stateRow.querySelector('[data-testid="node-badge"]') as HTMLElement;
     expect(badge.textContent).toBe("3 bằng chứng");
     expect(badge.className).toContain("whitespace-nowrap");
-    // Left-aligned like the other lines when it wraps (D171).
+    // Left-aligned like the other lines when it wraps.
     expect(badge.className.split(" ")).not.toContain("ml-auto");
   });
 });

@@ -14,7 +14,7 @@ import {
 
 /**
  * `/playground` shows the form; `/playground?page=<uuid>` shows that page and the run box, so a
- * reload keeps the page just created (D150). Any other `page` value is treated as not found.
+ * reload keeps the page just created. Any other `page` value is treated as not found.
  */
 export function PlaygroundView({
   pageId,

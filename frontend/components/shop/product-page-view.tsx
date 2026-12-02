@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * A simulated product page as a person sees it (SPEC §8.4, §14).
+ * A simulated product page as a person sees it.
  *
  * Everything here is untrusted shop content and is rendered as plain React text, which React
  * escapes; there is no raw HTML anywhere. `hidden_text` is in the DOM, wrapped in the

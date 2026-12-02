@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Simulated product page (SPEC §14). Opened from run timelines and the Lab, not from a shop
+ * Simulated product page. Opened from run timelines and the Lab, not from a shop
  * listing. The product is fetched in the browser because the session key lives there.
  */
 export default function ShopProductPage({ params, searchParams }: PageProps<"/shop/[productId]">) {

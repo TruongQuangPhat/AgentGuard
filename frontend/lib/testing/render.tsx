@@ -1,6 +1,6 @@
 /**
  * Minimal DOM rendering for component tests (jsdom + react-dom/client + React's `act`),
- * without a testing library (D101).
+ * without a testing library.
  */
 
 import { act, type ReactNode } from "react";

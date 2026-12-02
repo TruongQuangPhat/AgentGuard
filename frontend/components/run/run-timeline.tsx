@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Basic timeline of a run's events (SPEC §14; finished in P5). Pure rendering: every string
+ * Timeline of a run's events. Pure rendering: every string
  * from the server (labels, agent text, shop data) is plain React text, never raw HTML.
  */
 

@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // The Lab page merged into the home sandbox (D165); old links keep working.
+  // The Lab page merged into the home sandbox; old links keep working.
   async redirects() {
     return [{ source: "/lab", destination: "/", permanent: false }];
   },

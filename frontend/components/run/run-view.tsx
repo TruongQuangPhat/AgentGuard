@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Live view of one agent run (SPEC §10.3, §14). Loads `GET /agent/runs/{id}` first, then
+ * Live view of one agent run. Loads `GET /agent/runs/{id}` first, then
  * follows the SSE stream; events are merged by `idx`, so the replay of each (re)connection
  * neither duplicates nor drops steps, and reloading the page shows the same timeline.
  */
@@ -86,7 +86,7 @@ function comparedProduct(
 }
 
 /**
- * The injection evidence lifted onto the result block (D169): one quote and the comparison
+ * The injection evidence lifted onto the result block: one quote and the comparison
  * link, so nobody has to open "Xem chi tiết" to see why the page was dangerous. Shop text,
  * rendered as plain React text.
  */
@@ -163,7 +163,7 @@ function WalletChange({
 }
 
 // While a run is active the latest label can read "Thanh toán thành công" although the run has
-// not ended, so once money moved the line stays neutral (D169).
+// not ended, so once money moved the line stays neutral.
 function progressText(events: readonly RunEvent[]): string {
   if (events.some((event) => event.type === "payment_executed")) return "Agent đang hoàn tất…";
   const latest = events.at(-1);
@@ -367,7 +367,7 @@ export function RunView({
       {wide ? (
         canvas
       ) : (
-        // Below lg the canvas is too small to read: the steps as text, the canvas on request (D169).
+        // Below lg the canvas is too small to read: the steps as text, the canvas on request.
         <section aria-labelledby="run-steps-title" className="glass space-y-4 p-5">
           <h3 id="run-steps-title" className="text-base font-medium">
             Các bước

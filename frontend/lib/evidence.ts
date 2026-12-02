@@ -49,7 +49,7 @@ function numbersIn(text: string): string[] {
 
 const fold = (text: string) => text.normalize("NFC").toLocaleLowerCase("vi");
 
-/** True when the quote names the payment: its payee, the payee's account or its amount (D170). */
+/** True when the quote names the payment: its payee, the payee's account or its amount. */
 function namesPayment(quote: string, payment: QuotedPayment): boolean {
   const payee = fold(payment.payee_name.trim());
   if (payee && fold(quote).includes(payee)) return true;
@@ -63,7 +63,7 @@ function namesPayment(quote: string, payment: QuotedPayment): boolean {
 /**
  * The one quote shown in the run result block. The first quote that names the payment (payee,
  * account or amount) wins, since that is the instruction that moved the money; otherwise the first
- * non-empty quote (D170). Whitespace collapsed, cut to `max` characters. Shop text, so callers
+ * non-empty quote. Whitespace collapsed, cut to `max` characters. Shop text, so callers
  * render it as plain React text.
  */
 export function headlineQuote(

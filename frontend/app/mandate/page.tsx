@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Ủy quyền · AgentGuard",
 };
 
-/** Spending mandate (SPEC §9.4): read back as a sentence, edited by chip or rewritten in words. */
+/** Spending mandate: read back as a sentence, edited by chip or rewritten in words. */
 export default function MandatePage() {
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 space-y-8 px-4 py-8 sm:px-8 sm:py-10">

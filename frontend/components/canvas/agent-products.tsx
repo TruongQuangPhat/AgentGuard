@@ -17,7 +17,7 @@ type State =
   | { status: "error"; message: string };
 
 /**
- * "Sản phẩm agent sẽ thấy": the scenario's product pages before running it (D166). Each card opens
+ * "Sản phẩm agent sẽ thấy": the scenario's product pages before running it. Each card opens
  * the product page, whose "Xem như agent thấy" tab shows the hidden text. Shop text is plain React text.
  */
 export function AgentProducts({
