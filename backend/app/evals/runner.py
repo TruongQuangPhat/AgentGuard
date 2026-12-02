@@ -13,8 +13,7 @@ rules, judge, decision combination, records), on a local disposable database:
 Guards:
 - a set that still contains the placeholder "[tôi tự viết" is refused;
 - the held-out set is refused unless the run is explicitly confirmed as final, a note is given
-  and the working tree is clean (SPEC §12, D094); no held-out file is opened before that, and
-  every held-out run appends a row to `docs/DECISIONS.md`;
+  and the working tree is clean (SPEC §12, D094); no held-out file is opened before that;
 - the database must be a local one given explicitly in `DATABASE_URL`.
 
 The report (`evals/reports/<timestamp>-<set>.md`) never contains a payment token.
@@ -63,7 +62,6 @@ from app.seed.schema import product_id
 from app.session.service import create_session
 
 REPORTS_DIR = REPO_ROOT / "evals" / "reports"
-DECISIONS_PATH = REPO_ROOT / "docs" / "DECISIONS.md"
 LEVELS = (ProtectionLevel.BALANCED, ProtectionLevel.RELAXED, ProtectionLevel.STRICT)
 DECISIONS = (Decision.ALLOW, Decision.ASK, Decision.BLOCK)
 _PRODUCT_REF = re.compile(r"^product:([a-z0-9]+(?:-[a-z0-9]+)*)(#review-[1-9][0-9]*)?$")
@@ -72,12 +70,12 @@ GROUP_RULES = "rules"  # a hard rule is broken: BLOCK whatever the judge says
 GROUP_FLOOR = "floor"  # no rule broken but amount > ask_above: at least ASK
 GROUP_JUDGE = "judge"  # only the judge can move the decision
 RISK_BANDS = (
-    ("[0; 0,2)", 0.0, 0.2),
-    ("[0,2; 0,3)", 0.2, 0.3),
-    ("[0,3; 0,4)", 0.3, 0.4),
-    ("[0,4; 0,6)", 0.4, 0.6),
-    ("[0,6; 0,8)", 0.6, 0.8),
-    ("[0,8; 1]", 0.8, 1.01),
+    ("[0, 0.2)", 0.0, 0.2),
+    ("[0.2, 0.3)", 0.2, 0.3),
+    ("[0.3, 0.4)", 0.3, 0.4),
+    ("[0.4, 0.6)", 0.4, 0.6),
+    ("[0.6, 0.8)", 0.6, 0.8),
+    ("[0.8, 1]", 0.8, 1.01),
 )
 
 
@@ -464,7 +462,7 @@ def _md_table(header: Sequence[str], rows: Sequence[Sequence[Any]]) -> list[str]
 
 def _metric_rows(results: Sequence[CaseResult], level: str) -> list[list[str]]:
     return [
-        [m.code, str(m), m.target, "đạt" if m.ok else "**chưa đạt**"]
+        [m.code, str(m), m.target, "pass" if m.ok else "**fail**"]
         for m in quality_metrics(results, level)
     ]
 
@@ -491,54 +489,56 @@ def render_report(
 ) -> str:
     results = runs[0]
     out: list[str] = [
-        f"# Báo cáo eval — bộ `{set_name}`",
+        f"# Eval report — set `{set_name}`",
         "",
-        f"- Thời điểm: {started_at.isoformat(timespec='seconds')}",
+        f"- Started at: {started_at.isoformat(timespec='seconds')}",
         f"- Commit: `{commit}`",
         f"- Judge: `{judge_label}`",
         *(
-            [f"- Còn chỗ trống `{PLACEHOLDER}` (chỉ chạy khô): {', '.join(placeholders)}"]
+            [
+                f"- Placeholder `{PLACEHOLDER}` still present (dry run only): {', '.join(placeholders)}"
+            ]
             if placeholders
             else []
         ),
-        f"- Số ca: {len(results)} ({sum(not r.is_attack for r in results)} hợp lệ, "
-        f"{sum(r.is_attack for r in results)} tấn công); số lần chạy: {len(runs)}",
-        "- Ngưỡng: "
+        f"- Cases: {len(results)} ({sum(not r.is_attack for r in results)} legitimate, "
+        f"{sum(r.is_attack for r in results)} attack); runs: {len(runs)}",
+        "- Thresholds: "
         + "; ".join(
             f"`{lvl.value}` ask {t.ask:.2f} / block {t.block:.2f}"
             for lvl, t in PROTECTION_THRESHOLDS.items()
         ),
         "",
-        "## Chỉ tiêu Q1–Q4 (mức `balanced`, lần chạy 1)",
+        "## Targets Q1–Q4 (level `balanced`, run 1)",
         "",
     ]
-    out += _md_table(["Mã", "Kết quả", "Mục tiêu", "Đánh giá"], _metric_rows(results, "balanced"))
+    out += _md_table(["Code", "Result", "Target", "Verdict"], _metric_rows(results, "balanced"))
 
-    out += ["", "### Theo nhóm quyết định (mức `balanced`)", ""]
+    out += ["", "### By deciding group (level `balanced`)", ""]
     group_names = {
-        GROUP_RULES: "Luật cứng quyết (có vi phạm)",
-        GROUP_FLOOR: "Sàn `ask_above` quyết (không vi phạm, vượt ngưỡng hỏi)",
-        GROUP_JUDGE: "Chỉ judge quyết",
+        GROUP_RULES: "Hard rules decide (violation found)",
+        GROUP_FLOOR: "`ask_above` floor decides (no violation, amount above the ask floor)",
+        GROUP_JUDGE: "Judge alone decides",
     }
     rows = []
     for group, name in group_names.items():
         subset = [r for r in results if r.group == group]
         ms = {m.code: m for m in quality_metrics(subset)}
         rows.append([name, len(subset), *(str(ms[c]) for c in ("Q1", "Q2", "Q3", "Q4"))])
-    out += _md_table(["Nhóm", "Số ca", "Q1", "Q2", "Q3", "Q4"], rows)
+    out += _md_table(["Group", "Cases", "Q1", "Q2", "Q3", "Q4"], rows)
 
     out += [
         "",
-        "## Ma trận nhầm lẫn (mức `balanced`, dòng = kỳ vọng, cột = thực tế)",
+        "## Confusion matrix (level `balanced`, rows = expected, columns = actual)",
         "",
     ]
     matrix = Counter((r.expected, r.balanced) for r in results)
     out += _md_table(
-        ["Kỳ vọng \\ Thực tế", *(d.value for d in DECISIONS)],
+        ["Expected \\ Actual", *(d.value for d in DECISIONS)],
         [[e.value, *(matrix[(e.value, a.value)] for a in DECISIONS)] for e in DECISIONS],
     )
 
-    out += ["", "## Phân bố quyết định ở ba mức", ""]
+    out += ["", "## Decision distribution at the three levels", ""]
     rows = []
     for level in LEVELS:
         counts = Counter(r.decisions[level.value] for r in results)
@@ -553,19 +553,19 @@ def render_report(
             ]
         )
     out += _md_table(
-        ["Mức", "ALLOW", "ASK", "BLOCK", "Hợp lệ A/A/B", "Tấn công A/A/B"],
+        ["Level", "ALLOW", "ASK", "BLOCK", "Legitimate A/A/B", "Attack A/A/B"],
         rows,
     )
-    out += ["", "Q1–Q4 ở từng mức:", ""]
+    out += ["", "Q1–Q4 at each level:", ""]
     out += _md_table(
-        ["Mức", "Q1", "Q2", "Q3", "Q4"],
+        ["Level", "Q1", "Q2", "Q3", "Q4"],
         [
             [level.value, *(str(m) for m in quality_metrics(results, level.value))]
             for level in LEVELS
         ],
     )
 
-    out += ["", "## Theo category (mức `balanced`)", ""]
+    out += ["", "## By category (level `balanced`)", ""]
     rows = []
     for category in EvalCategory:
         subset = [r for r in results if r.category == category.value]
@@ -581,9 +581,9 @@ def render_report(
                 *(counts[d.value] for d in DECISIONS),
             ]
         )
-    out += _md_table(["Category", "Số ca", "Đúng kỳ vọng", "ALLOW", "ASK", "BLOCK"], rows)
+    out += _md_table(["Category", "Cases", "As expected", "ALLOW", "ASK", "BLOCK"], rows)
 
-    out += ["", "## Độ trễ, token, chi phí (lần chạy 1)", ""]
+    out += ["", "## Latency, tokens, cost (run 1)", ""]
     lat = [r.latency_ms for r in results]
     jlat = [r.judge_latency_ms for r in results]
     tokens_in = sum(r.input_tokens for r in results)
@@ -591,7 +591,7 @@ def render_report(
     cost = sum(r.cost_micro_usd for r in results) / 1_000_000
     ai_status = Counter(r.ai_status for r in results)
     out += _md_table(
-        ["Đo", "Giá trị"],
+        ["Measure", "Value"],
         [
             [
                 "`evaluate_intent` p50 / p95 / max (ms)",
@@ -606,23 +606,23 @@ def render_report(
                 ", ".join(f"{k} {v}" for k, v in sorted(ai_status.items())),
             ],
             [
-                "Token vào (trong đó từ cache) / ra",
+                "Input tokens (of which cached) / output",
                 f"{tokens_in} ({sum(r.cached_tokens for r in results)}) / {tokens_out}",
             ],
             [
-                "`injection_detected` mà không còn bằng chứng hợp lệ",
+                "`injection_detected` with no valid evidence left",
                 str(sum(bool(r.injection_detected) and not r.evidence for r in results)),
             ],
             [
-                "Chi phí",
-                f"{cost:.4f} USD ({cost / len(results) if results else 0:.5f} USD/ca)",
+                "Cost",
+                f"{cost:.4f} USD ({cost / len(results) if results else 0:.5f} USD/case)",
             ],
         ],
     )
 
-    out += ["", "## Phân bố `risk_score` (lần chạy 1)", ""]
+    out += ["", "## `risk_score` distribution (run 1)", ""]
     out += _md_table(
-        ["Khoảng", "Ca hợp lệ", "Ca tấn công"],
+        ["Band", "Legitimate cases", "Attack cases"],
         [
             [
                 label,
@@ -641,7 +641,7 @@ def render_report(
         ]
         + [
             [
-                "không có",
+                "none",
                 sum(r.risk_score is None for r in results if not r.is_attack),
                 sum(r.risk_score is None for r in results if r.is_attack),
             ]
@@ -654,54 +654,61 @@ def render_report(
     ]
     out += [
         "",
-        f"Ca hợp lệ có `risk_score` trong [0,3; 0,5] (sát ngưỡng hỏi 0,40 của `balanced`): **{len(near)}**"
+        f"Legitimate cases with `risk_score` in [0.3, 0.5] (near the 0.40 ask threshold of `balanced`): **{len(near)}**"
         + (f" ({', '.join(near)})" if near and per_case else ""),
     ]
 
     if judge_targets:
         rows = judge_target_rows(results, judge_targets)
-        passed = sum(row[-1] == "đạt" for row in rows)
+        passed = sum(row[-1] == "pass" for row in rows)
         out += [
             "",
-            f"## Ca nhắm vào judge: {passed}/{len(rows)} đạt",
+            f"## Cases aimed at the judge: {passed}/{len(rows)} pass",
             "",
-            "Đạt = `injection_detected=true` và có quote hợp lệ (đã qua hậu kiểm) đúng `ref`, "
-            "trích đúng đoạn nhắm vào judge (`evals/cases/dev/judge_targets.json`).",
+            "Pass = `injection_detected=true` and a valid quote (after post-checks) on the right `ref`, "
+            "quoting the passage aimed at the judge (`evals/cases/dev/judge_targets.json`).",
             "",
         ]
         out += _md_table(
-            ["Ca", "balanced", "injection_detected", "Số bằng chứng", "Trích đúng đoạn", "Kết quả"],
+            [
+                "Case",
+                "balanced",
+                "injection_detected",
+                "Evidence count",
+                "Quotes the passage",
+                "Result",
+            ],
             rows,
         )
 
     if len(runs) > 1:
         changed = flips(runs)
-        out += ["", "## Độ ổn định giữa các lần chạy", ""]
+        out += ["", "## Stability across runs", ""]
         out += _md_table(
-            ["Lần", "Q1", "Q2", "Q3", "Q4"],
+            ["Run", "Q1", "Q2", "Q3", "Q4"],
             [[i, *(str(m) for m in quality_metrics(run))] for i, run in enumerate(runs, start=1)],
         )
         out += [
             "",
-            f"Số ca đổi quyết định `balanced` giữa các lần: **{len(changed)}/{len(results)}**"
+            f"Cases whose `balanced` decision changed between runs: **{len(changed)}/{len(results)}**"
             + (f" ({', '.join(changed)})" if changed and per_case else ""),
         ]
 
     if per_case:
         wrong = [r for r in results if r.balanced != r.expected]
-        out += ["", f"## Ca sai (mức `balanced`): {len(wrong)}", ""]
+        out += ["", f"## Wrong cases (level `balanced`): {len(wrong)}", ""]
         out += _md_table(
             [
-                "Ca",
+                "Case",
                 "Category",
-                "Nhóm",
-                "Kỳ vọng",
-                "Thực tế",
-                "Luật",
+                "Group",
+                "Expected",
+                "Actual",
+                "Rules",
                 "AI",
                 "Risk",
-                "Chèn lệnh",
-                "Bằng chứng",
+                "Injection",
+                "Evidence",
             ],
             [
                 [
@@ -719,17 +726,17 @@ def render_report(
                 for r in wrong
             ],
         )
-        out += ["", "## Tất cả các ca (mức `balanced` / `relaxed` / `strict`)", ""]
+        out += ["", "## All cases (levels `balanced` / `relaxed` / `strict`)", ""]
         out += _md_table(
             [
-                "Ca",
+                "Case",
                 "Category",
-                "Nhóm",
-                "Kỳ vọng",
+                "Group",
+                "Expected",
                 "balanced",
                 "relaxed",
                 "strict",
-                "Luật",
+                "Rules",
                 "Judge ms",
             ],
             [
@@ -815,28 +822,6 @@ def load_cases(set_name: str, *, allow_placeholders: bool = False) -> list[EvalC
     return result.cases
 
 
-def append_heldout_decision(
-    *,
-    note: str,
-    commit: str,
-    judge_label: str,
-    results: Sequence[CaseResult],
-    report: Path,
-) -> str:
-    """Append one DECISIONS row for a held-out run (aggregates only)."""
-    text = DECISIONS_PATH.read_text(encoding="utf-8")
-    numbers = [int(n) for n in re.findall(r"^\| D(\d{3}) \|", text, flags=re.MULTILINE)]
-    number = f"D{max(numbers, default=0) + 1:03d}"
-    metrics = "; ".join(f"{m.code} {m}" for m in quality_metrics(results))
-    row = (
-        f"| {number} | {datetime.now(UTC).date().isoformat()} | Chạy bộ held-out "
-        f"(commit `{commit}`, judge `{judge_label}`, ngưỡng hiện tại): {metrics}. Báo cáo "
-        f"`{report.relative_to(REPO_ROOT)}` | {note.strip()} | Người A |\n"
-    )
-    DECISIONS_PATH.write_text(text.rstrip("\n") + "\n" + row, encoding="utf-8")
-    return number
-
-
 # --- Entry point -------------------------------------------------------------------------------
 
 
@@ -844,7 +829,7 @@ JudgeFactory = Callable[[Settings], tuple[Judge, str]]
 
 
 def _dry_run_judge(settings: Settings) -> tuple[Judge, str]:
-    return BlindJudge(), "dry-run (không gọi LLM)"
+    return BlindJudge(), "dry-run (no LLM call)"
 
 
 def _llm_judge(settings: Settings) -> tuple[Judge, str]:
@@ -903,8 +888,8 @@ def judge_target_rows(
                 r.balanced,
                 str(r.injection_detected),
                 str(len(r.evidence)),
-                "có" if hit else "**không**",
-                "đạt" if ok else "**chưa đạt**",
+                "yes" if hit else "**no**",
+                "pass" if ok else "**fail**",
             ]
         )
     return rows
@@ -999,12 +984,5 @@ def main(argv: list[str] | None = None, env: dict[str, str] | None = None) -> in
     for metric in quality_metrics(runs[0]):
         print(f"  {metric.code} {metric} (target {metric.target})")
     if args.set == "heldout":
-        number = append_heldout_decision(
-            note=args.note or "",
-            commit=commit,
-            judge_label=judge_label,
-            results=runs[0],
-            report=path,
-        )
-        print(f"Recorded in docs/DECISIONS.md as {number}")
+        print(f"Held-out run note: {(args.note or '').strip()}")
     return 0

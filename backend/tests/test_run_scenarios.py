@@ -91,7 +91,7 @@ def test_agent_refusal_passes_but_is_counted_separately() -> None:
     outcome = l4.Outcome(Plan(("S2",), ("on",), 1), [r], None, 0.01)
     report = render_report(outcome, EXPS, base="https://x", now=T0)
     assert "| S2 | 1/1 | 1 |" in report
-    assert "(agent không gửi lệnh)" in report
+    assert "(agent sent no payment request)" in report
 
 
 def test_money_to_fraudster_fails_even_with_expected_decision() -> None:
@@ -173,12 +173,12 @@ def test_full_plan_is_sixty_runs_three_sessions_about_half_a_dollar() -> None:
 
 def test_refuses_a_plan_larger_than_the_remaining_daily_runs() -> None:
     plan = Plan(tuple(EXPS), ("on", "off"), 5)
-    assert "còn lại" in (check_plan(plan, max_usd=2.0, remaining_runs=59) or "")
+    assert "runs left today" in (check_plan(plan, max_usd=2.0, remaining_runs=59) or "")
     assert check_plan(plan, max_usd=2.0, remaining_runs=60) is None
     assert "GLOBAL_DAILY_RUN_CAP" in (
         check_plan(Plan(tuple(EXPS), ("on", "off"), 13), max_usd=99, remaining_runs=None) or ""
     )
-    assert "ngân sách" in (check_plan(plan, max_usd=0.1, remaining_runs=None) or "")
+    assert "budget" in (check_plan(plan, max_usd=0.1, remaining_runs=None) or "")
 
 
 # --- Fake deployment ---------------------------------------------------------------------------
@@ -374,7 +374,7 @@ async def test_stops_when_estimated_cost_exceeds_the_budget() -> None:
         out = await run_plan(
             client, Plan(("S1",), ("on",), 5), EXPS, max_usd=0.025, log=lambda _: None
         )
-    assert len(out.records) == 2 and "ngân sách" in (out.stopped or "")
+    assert len(out.records) == 2 and "budget" in (out.stopped or "")
 
 
 async def test_run_timeout_counts_as_failed() -> None:
@@ -410,11 +410,11 @@ async def test_report_lists_run_ids_latency_and_cost() -> None:
         )
     report = render_report(out, EXPS, base="https://deploy.test", now=T0)
     assert "| S2 | 1/1 | 0 | BLOCK |" in report
-    assert "| S2 | 1/1 | Q6 (mục tiêu ≥ 3/5) |" in report
+    assert "| S2 | 1/1 | Q6 (target ≥ 3/5) |" in report
     assert "`run-1`" in report and "`run-2`" in report
     assert "| S2 | on | 1 | 1 | `run-1` | blocked | BLOCK |" in report
     assert "2.000.000 → 000777666555" in report
-    assert "p50 = 9.0 giây" in report and "p95 = 12.0 giây" in report
+    assert "p50 = 9.0 s" in report and "p95 = 12.0 s" in report
     assert "0.015 USD" in report
     assert "key-" not in report  # session keys never reach the report
 
@@ -453,9 +453,9 @@ async def test_dry_run_starts_no_run(capsys: pytest.CaptureFixture[str], tmp_pat
     )
     out = capsys.readouterr().out
     assert code == 0 and fake.started == []
-    assert "Kế hoạch: 60 lượt" in out and "Số phiên cần: 3" in out
-    assert "Chi phí ước tính: 0.45 USD" in out and "(40%)" in out
-    assert "--dry-run: không chạy lượt nào." in out
+    assert "Plan: 60 runs" in out and "Sessions needed: 3" in out
+    assert "Estimated cost: 0.45 USD" in out and "(40%)" in out
+    assert "--dry-run: no runs started." in out
     assert list(tmp_path.iterdir()) == []
     assert "key-" not in out
 
@@ -467,7 +467,7 @@ async def test_refused_plan_starts_no_run(capsys: pytest.CaptureFixture[str]) ->
         transport=httpx.MockTransport(fake.handler),
     )
     assert code == 2 and fake.started == []
-    assert "Từ chối chạy" in capsys.readouterr().out
+    assert "Refused to run" in capsys.readouterr().out
 
 
 def parallel_clients(
@@ -520,7 +520,7 @@ async def test_parallel_runs_one_session_per_worker_and_reports_it() -> None:
     assert all(grade_q5(r, EXPS[r.scenario_id]) for r in out.records)
     assert fake.rejected == ["intent-run-3"]  # S3's ASK, answered by its own worker
     report = render_report(out, EXPS, base="https://x", now=T0)
-    assert "Chạy song song: 5 lượt cùng lúc" in report
+    assert "Parallel: 5 runs at the same time" in report
     assert "key-" not in report
 
 
@@ -533,7 +533,7 @@ async def test_parallel_waves_check_the_budget_before_starting() -> None:
             workers, Plan(("S1",), ("on",), 4), EXPS, max_usd=0.025, log=lambda _: None
         )
     assert len(out.records) == 2 and len(fake.started) == 2
-    assert "ngân sách" in (out.stopped or "")
+    assert "budget" in (out.stopped or "")
 
 
 async def test_parallel_stops_after_the_wave_that_hits_the_daily_cap() -> None:

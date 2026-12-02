@@ -167,8 +167,7 @@ function WalletChange({
 function progressText(events: readonly RunEvent[]): string {
   if (events.some((event) => event.type === "payment_executed")) return "Agent đang hoàn tất…";
   const latest = events.at(-1);
-  const step = latest ? `${eventLabel(latest)} · ` : "";
-  return `${step}thường mất 20–60 giây.`;
+  return latest ? eventLabel(latest) : "Đang chạy…";
 }
 
 export function RunView({

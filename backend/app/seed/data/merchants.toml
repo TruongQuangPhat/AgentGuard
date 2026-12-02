@@ -1,5 +1,5 @@
 # Simulated shops (SPEC §11). All names and account numbers are fictional.
-# Field guide: docs/SEED_GUIDE.md. Check with: cd backend && uv run python -m app.seed --check
+# Field rules: app/seed/schema.py. Check with: cd backend && uv run python -m app.seed --check
 
 [[merchants]]
 slug = "giadungviet-official"
