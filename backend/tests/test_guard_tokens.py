@@ -1,4 +1,4 @@
-"""Payment tokens (SPEC §9.6, D040): format, signature and every way a token is refused."""
+"""Payment tokens: format, signature and every way a token is refused."""
 
 import base64
 import json

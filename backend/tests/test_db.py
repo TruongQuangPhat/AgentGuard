@@ -1,4 +1,4 @@
-"""Database connection options (SPEC §15, D083)."""
+"""Database connection options."""
 
 import ssl
 

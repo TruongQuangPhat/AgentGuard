@@ -133,8 +133,8 @@ async def seeded(db: AsyncSession) -> None:
 
 
 class FakeJudge:
-    """Default judge of the test suite (replaces the P3 stub): low risk, matches the intent, no
-    injection, no LLM call. Tests that need another verdict override `get_judge` themselves."""
+    """Default judge of the test suite: low risk, matches the intent, no injection, no LLM call.
+    Tests that need another verdict override `get_judge` themselves."""
 
     model = "fake-judge"
     records_llm_calls = False

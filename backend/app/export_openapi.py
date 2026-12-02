@@ -1,4 +1,4 @@
-"""Write the OpenAPI contract to `contracts/openapi.json` (SPEC §8).
+"""Write the OpenAPI contract to `contracts/openapi.json`.
 
 Usage (from `backend/`): `uv run python -m app.export_openapi`
 The output is deterministic (sorted keys) so CI can detect drift with `git diff --exit-code`.

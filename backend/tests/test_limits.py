@@ -1,4 +1,4 @@
-"""System-wide daily caps: LLM cost and agent runs per Vietnam day (SPEC §6, D108)."""
+"""System-wide daily caps: LLM cost and agent runs per Vietnam day."""
 
 import asyncio
 from datetime import UTC, date, datetime

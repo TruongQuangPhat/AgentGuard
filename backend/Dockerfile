@@ -1,4 +1,4 @@
-# AgentGuard backend image for Railway (SPEC §15).
+# AgentGuard backend image for Railway.
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /uvx /bin/
@@ -23,6 +23,6 @@ USER app
 
 EXPOSE 8080
 
-# One worker: agent runs are background tasks inside this process (SPEC §10.3).
+# One worker: agent runs are background tasks inside this process.
 # --proxy-headers: Railway terminates TLS in front of the container.
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]

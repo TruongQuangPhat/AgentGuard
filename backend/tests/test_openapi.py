@@ -1,4 +1,4 @@
-"""The v1 contract in Swagger matches SPEC §8 and the committed contracts/openapi.json."""
+"""The v1 contract in Swagger lists the expected operations and matches the committed contracts/openapi.json."""
 
 import json
 

@@ -36,7 +36,7 @@ class RedactingFilter(logging.Filter):
 
 
 def _stderr_to_stdout(handler: logging.Handler) -> None:
-    """Railway marks every line written to stderr as an error (D157)."""
+    """Railway marks every line written to stderr as an error."""
     if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stderr:
         handler.setStream(sys.stdout)
 

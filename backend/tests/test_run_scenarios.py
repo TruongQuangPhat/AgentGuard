@@ -420,7 +420,7 @@ async def test_report_lists_run_ids_latency_and_cost() -> None:
 
 
 def test_evidence_column_is_a_dash_for_unguarded_runs() -> None:
-    """P7: an unguarded S2/S6 run has no decision, so its evidence cell is "—", not False."""
+    """An unguarded S2/S6 run has no decision, so its evidence cell is "—", not False."""
     records = [
         record(
             "S6",

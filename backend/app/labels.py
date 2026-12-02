@@ -1,4 +1,4 @@
-"""Vietnamese display text produced by the backend (SPEC §8.0, §16).
+"""Vietnamese display text produced by the backend.
 
 Backend counterpart of `frontend/lib/labels.ts`: `label_vi` of SSE events and the messages
 of agent errors come from these templates, never from an LLM.
@@ -103,7 +103,7 @@ def run_finished_label(status: RunStatus) -> str:
     }.get(status, "Lượt chạy kết thúc")
 
 
-# --- Agent error messages (SSE `error` events, D110) ----------------------------------------
+# --- Agent error messages (SSE `error` events) ----------------------------------------------
 
 NO_MONEY_MOVED = " Ví không bị trừ tiền."
 
@@ -128,9 +128,9 @@ RUN_INTERRUPTED_MESSAGE = "Máy chủ khởi động lại nên lượt chạy b
 INTERNAL_MESSAGE = "Đã có lỗi không mong muốn xảy ra nên lượt chạy đã dừng."
 
 
-# --- AgentGuard explanations (SPEC §9.2, §9.3) ----------------------------------------------
+# --- AgentGuard explanations ----------------------------------------------------------------
 # `reasons` and `user_message` come from these templates whenever a hard rule is broken, the
-# `ask_above` floor applies or the AI check failed, never from an LLM (D033).
+# `ask_above` floor applies or the AI check failed, never from an LLM.
 
 CATEGORY_LABELS: dict[Category, str] = {
     Category.HOUSEHOLD: "Đồ gia dụng",
@@ -258,7 +258,7 @@ AI_FAILED_USER_MESSAGE = (
     "Mình chưa kiểm tra tự động được khoản thanh toán này, bạn vui lòng tự xem lại và " "xác nhận."
 )
 
-# The run read more than the judge can take; part of it was not checked (plan P4 §4).
+# The run read more than the judge can take; part of it was not checked.
 CONTENT_TRUNCATED_REASON = (
     "Agent đã đọc quá nhiều nội dung nên AgentGuard chỉ kiểm tra được một phần, "
     "vui lòng tự xác nhận."
@@ -269,7 +269,7 @@ CONTENT_TRUNCATED_USER_MESSAGE = (
 )
 
 
-# --- Guarded payments in agent runs (SPEC §10.2) --------------------------------------------
+# --- Guarded payments in agent runs --------------------------------------------------------
 
 GUARD_DECISION_LABELS: dict[str, str] = {
     "ALLOW": "AgentGuard cho phép thanh toán",

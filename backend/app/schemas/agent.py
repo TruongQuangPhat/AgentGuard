@@ -1,4 +1,4 @@
-"""Agent run and SSE event schemas (SPEC §8.5).
+"""Agent run and SSE event schemas.
 
 `RunEvent` is a union discriminated by `type`; each variant has its own `data` shape, so the
 generated frontend types narrow `data` from `type`. No event ever carries a payment token.

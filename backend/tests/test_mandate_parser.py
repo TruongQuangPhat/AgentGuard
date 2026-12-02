@@ -1,6 +1,6 @@
-"""Mandate parser (SPEC §8.2, plan P4 §6): money phrases converted in code, nothing guessed,
-contradictions and unsupported categories unclear, notes from templates, fail closed to an empty
-draft, and the endpoint's quotas. The LLM is mocked."""
+"""Mandate parser: money phrases converted in code, nothing guessed, contradictions and
+unsupported categories unclear, notes from templates, fail closed to an empty draft, and the
+endpoint's quotas. The LLM is mocked."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any

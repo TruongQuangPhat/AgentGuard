@@ -1,15 +1,15 @@
-"""Combining hard rules, the AI judge and the `ask_above` floor (SPEC §9.2, §9.5).
+"""Combining hard rules, the AI judge and the `ask_above` floor.
 
 Pure functions, no I/O. The order of severity is `ALLOW < ASK < BLOCK` and every step can
 only raise the decision:
 
     if rule_violations:          BLOCK          (the AI, if it ran, only explains)
     elif no usable AI result:    ASK            (fail closed: error, timeout, invalid output)
-    elif injection_detected:     BLOCK          (every protection level, D004)
+    elif injection_detected:     BLOCK          (every protection level)
     else: thresholds of the level on risk_score; intent mismatch → at least ASK
     amount > ask_above           → at least ASK
 
-The explanation follows SPEC §9.2: with violations, `reasons` are the rule messages followed by
+The explanation: with violations, `reasons` are the rule messages followed by
 the AI's reasons and `user_message` always comes from a template, so the AI can never say
 "safe" next to a block. Without violations they come from the AI; when the AI failed, or when
 the `ask_above` floor raised the decision above what the AI found, the template is used.
@@ -79,7 +79,7 @@ def combine(
 ) -> Decision:
     """Final decision. `ai=None` means there is no usable AI result: failed, or skipped
     because a rule is already broken. `content_truncated`: the judge could not read everything
-    the agent read, so the decision is at least ASK (plan P4 §4)."""
+    the agent read, so the decision is at least ASK."""
     if violations:
         decision = Decision.BLOCK
     elif ai is None:
@@ -107,7 +107,7 @@ def decide(
     ask_above: int,
     content_truncated: bool = False,
 ) -> Verdict:
-    """`combine` plus the Vietnamese explanation of SPEC §9.2."""
+    """`combine` plus the Vietnamese explanation."""
     decision = combine(
         violations=violations,
         ai=ai,

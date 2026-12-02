@@ -1,5 +1,5 @@
-"""Pre-flight check of the agent model with the real OpenAI API (D107). Costs a fraction of a
-cent. Run manually: `uv run python -m app.llm.check_model`.
+"""Pre-flight check of the agent model with the real OpenAI API. Costs a fraction of a cent.
+Run manually: `uv run python -m app.llm.check_model`.
 
 1. `GET /v1/models/{OPENAI_AGENT_MODEL}`: the model exists and has no shutdown date.
 2. One function-calling turn with the agent settings (reasoning effort, temperature): the API

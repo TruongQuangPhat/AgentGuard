@@ -1,5 +1,5 @@
-"""Eval runner (SPEC §12, plan P4 §3): metrics, guards, and cases run through the real
-`evaluate_intent` pipeline on the test database."""
+"""Eval runner: metrics, guards, and cases run through the real `evaluate_intent` pipeline on
+the test database."""
 
 import json
 from pathlib import Path

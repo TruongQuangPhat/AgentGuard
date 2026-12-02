@@ -1,4 +1,4 @@
-"""The single OpenAI gateway: accounting, error mapping and import isolation (SPEC §4 rule 7)."""
+"""The single OpenAI gateway: accounting, error mapping and import isolation."""
 
 import ast
 from decimal import Decimal
@@ -375,7 +375,7 @@ async def test_call_tools_sends_function_calling_request(db: AsyncSession) -> No
     assert [(c.call_id, c.name, c.arguments) for c in turn.calls] == [
         ("call_abc", "search_products", '{"query": "bình giữ nhiệt"}')
     ]
-    # Every output item comes back, in order, ready to be replayed (store=False, D107).
+    # Every output item comes back, in order, ready to be replayed (store=False).
     assert [item["type"] for item in turn.output_items] == ["reasoning", "message", "function_call"]
     assert turn.output_items[0]["encrypted_content"] == "opaque"
     assert turn.output_items[2]["call_id"] == "call_abc"

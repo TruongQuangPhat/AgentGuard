@@ -1,4 +1,4 @@
-"""GET /shop/search and GET /shop/products/{id} (SPEC §8.4, D098)."""
+"""GET /shop/search and GET /shop/products/{id}."""
 
 import uuid
 

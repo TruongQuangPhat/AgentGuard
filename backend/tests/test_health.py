@@ -1,4 +1,4 @@
-"""GET /health queries the database and reports failure (SPEC §15)."""
+"""GET /health queries the database and reports failure."""
 
 import httpx
 import pytest

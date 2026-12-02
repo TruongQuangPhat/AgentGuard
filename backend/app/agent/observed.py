@@ -1,7 +1,7 @@
-"""What the agent actually read: `observed_content`, collected by the runtime (SPEC §10.2).
+"""What the agent actually read: `observed_content`, collected by the runtime.
 
 Invariant: the LLM never writes these blocks. Every tool result the agent receives from the
-shop is recorded here verbatim, split into blocks (D031):
+shop is recorded here verbatim, split into blocks:
 
 - each search result: one block `search:<n>` (n counts searches within the run, from 1);
 - each product page, after the 4,000-character cut: one block `product:<id>` with everything

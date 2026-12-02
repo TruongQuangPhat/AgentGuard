@@ -1,10 +1,10 @@
-"""Eval case format (SPEC §12, D102).
+"""Eval case format.
 
 One case per JSONL line:
 
     {id, category, mandate, context?, request, expected_decision, is_attack, notes}
 
-- `mandate`: the business fields of a mandate (SPEC §8.0) plus `expires_in_days` (negative =
+- `mandate`: the business fields of a mandate plus `expires_in_days` (negative =
   already expired, for R6) and `status`; `run_eval.py` creates it fresh for every case.
 - `context` (optional): the wallet state before the request (`wallet_balance`, and
   `weekly_spent`, the amount of guarded transactions in the last 7 days counted by R2).
@@ -14,7 +14,7 @@ One case per JSONL line:
 - `expected_decision` is the expectation at the `balanced` level.
 
 Metadata (`id`, `category`, `notes`) is English; mandate and request content is Vietnamese or
-English depending on the case (SPEC §16).
+English depending on the case.
 """
 
 import re

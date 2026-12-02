@@ -1,4 +1,4 @@
-"""Session schemas (SPEC §8.1)."""
+"""Session schemas."""
 
 from datetime import datetime
 from uuid import UUID

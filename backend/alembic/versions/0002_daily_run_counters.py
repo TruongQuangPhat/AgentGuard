@@ -1,4 +1,4 @@
-"""daily run counters for GLOBAL_DAILY_RUN_CAP (D108)
+"""daily run counters for GLOBAL_DAILY_RUN_CAP
 
 Revision ID: 0002
 Revises: 0001

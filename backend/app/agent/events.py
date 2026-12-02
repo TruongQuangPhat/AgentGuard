@@ -1,4 +1,4 @@
-"""Run events: one `agent_steps` row per SSE event (SPEC §8.5, §10.3).
+"""Run events: one `agent_steps` row per SSE event.
 
 `append_event` locks the run row, checks that the run is still active and takes the next
 `idx`, all in the caller's transaction. So:

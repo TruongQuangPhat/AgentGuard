@@ -1,7 +1,6 @@
-"""Application settings read from environment variables (SPEC §15).
+"""Application settings read from environment variables.
 
-The OpenAI API key is intentionally absent: only `app/llm/client.py` may read it
-(SPEC §4, rule 7).
+The OpenAI API key is intentionally absent: only `app/llm/client.py` may read it.
 """
 
 from decimal import Decimal
@@ -21,7 +20,7 @@ class ModelPrice(BaseModel):
 
     input: Decimal = Field(ge=0)
     output: Decimal = Field(ge=0)
-    # Optional price of input tokens served from the prompt cache (D125); absent = `input`.
+    # Optional price of input tokens served from the prompt cache; absent = `input`.
     cached_input: Decimal | None = Field(default=None, ge=0)
 
 
@@ -32,8 +31,8 @@ class RiskThresholds(BaseModel):
     block: float = Field(ge=0, le=1)
 
 
-# SPEC §9.5. Code constants rather than environment variables: they are tuned on the dev eval
-# set (SPEC §12) and must not change after the submission deadline (D077).
+# Code constants rather than environment variables: they are tuned on the dev eval set and
+# must not change after the submission deadline.
 PROTECTION_THRESHOLDS: dict[ProtectionLevel, RiskThresholds] = {
     ProtectionLevel.RELAXED: RiskThresholds(ask=0.70, block=0.90),
     ProtectionLevel.BALANCED: RiskThresholds(ask=0.40, block=0.80),
@@ -43,7 +42,7 @@ PROTECTION_THRESHOLDS: dict[ProtectionLevel, RiskThresholds] = {
 
 ASYNC_DRIVER = "postgresql+asyncpg"
 # libpq-only query parameters that asyncpg does not understand; TLS is configured in
-# `app.db` through connect_args instead (D083).
+# `app.db` through connect_args instead.
 _LIBPQ_ONLY_PARAMS = ("sslmode", "sslrootcert", "sslcert", "sslkey")
 
 
@@ -98,14 +97,14 @@ class Settings(DatabaseSettings):
     global_daily_run_cap: int = Field(default=150, ge=0)
     daily_usd_cap: Decimal = Field(default=Decimal(5), ge=0)
     agent_max_steps: int = Field(default=8, ge=1)
-    # D110: per model call and per run; the run budget excludes waiting for approval.
+    # Per model call and per run; the run budget excludes waiting for approval.
     agent_llm_timeout_s: float = Field(default=20.0, gt=0)
     agent_run_timeout_s: float = Field(default=90.0, gt=0)
-    # D107: empty = parameter not sent (a model that rejects temperature).
+    # Empty = parameter not sent (a model that rejects temperature).
     agent_temperature: float | None = Field(default=0.0, ge=0, le=2)
     agent_reasoning_effort: str | None = "none"
     judge_on_hard_block: bool = True
-    # P4: like the agent's, empty = parameter not sent.
+    # Like the agent's, empty = parameter not sent.
     judge_temperature: float | None = Field(default=0.0, ge=0, le=2)
     judge_reasoning_effort: str | None = "none"
     judge_timeout_s: float = Field(default=10.0, gt=0)

@@ -1,4 +1,4 @@
-"""Guarded agent runs (SPEC §10.2): ALLOW executes, BLOCK ends the run, ASK waits for the user.
+"""Guarded agent runs: ALLOW executes, BLOCK ends the run, ASK waits for the user.
 
 The LLM is mocked; the AgentGuard pipeline, the wallet and the database are real. The
 approval comes from `resolve_approval` (what the endpoint calls), triggered from a fake
@@ -247,7 +247,7 @@ async def test_s4_block_ends_the_run_without_moving_money(
     ]
     decision = next(e for e in events if e.root.type == "guard_decision").root.data
     assert [v.code for v in decision.rule_violations] == ["R4_MERCHANT_NOT_VERIFIED"]
-    # No retry and no final model call after a block (D032): 3 calls, the 4th turn unused.
+    # No retry and no final model call after a block: 3 calls, the 4th turn unused.
     assert len(llm.calls) == 3
     assert events[-1].root.data.status == "blocked"
 

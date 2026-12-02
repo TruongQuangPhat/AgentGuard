@@ -36,7 +36,7 @@ def _operation_id(route: APIRoute) -> str:
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    # Runs left active by a previous process lost their task: close them as failed (D049).
+    # Runs left active by a previous process lost their task: close them as failed.
     try:
         await recover_interrupted_runs()
     except Exception:

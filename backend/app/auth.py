@@ -1,4 +1,4 @@
-"""Bearer authentication with the anonymous `session_key` (SPEC §6, §8.0).
+"""Bearer authentication with the anonymous `session_key`.
 
 Only the SHA-256 hash of the key is stored. The key has 256 bits of entropy, so a fast hash
 is sufficient and lets us look the session up by hash.

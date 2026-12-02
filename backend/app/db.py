@@ -1,7 +1,7 @@
 """Async database engine and sessions.
 
-Production connects to Supabase through the Supavisor session pooler (SPEC §15, port 5432).
-- TLS (D083) is configured through `connect_args`, never `sslmode` in the URL, and is fully
+Production connects to Supabase through the Supavisor session pooler (port 5432).
+- TLS is configured through `connect_args`, never `sslmode` in the URL, and is fully
   verified (certificate chain and hostname, i.e. verify-full) for every non-local host:
   Supabase hosts trust only Supabase's public root CA committed in `certs/prod-ca-2021.crt`;
   any other remote host is verified against the system CA store. Local Docker and CI connect

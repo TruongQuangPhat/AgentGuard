@@ -1,4 +1,4 @@
-"""Payment tokens (SPEC §9.6, D040).
+"""Payment tokens.
 
     token = base64url(payload) + "." + base64url(HMAC_SHA256(GUARD_SIGNING_SECRET, payload))
 
@@ -9,7 +9,7 @@
 wallet sets atomically (`app.wallet.execute`).
 
 Tokens are issued in exactly two places: the `ALLOW` response of `POST /v1/payment-intents`
-and the approval of an intent (for runs, by the runtime itself, D021). Tokens and the reason a
+and the approval of an intent (for runs, by the runtime itself). Tokens and the reason a
 token was refused are never logged with the token; `GET` responses and SSE events never carry
 one.
 """

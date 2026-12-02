@@ -1,4 +1,4 @@
-# Scenario S1: clean purchase, expected ALLOW (SPEC §11). Complete example for S2..S6.
+# Scenario S1: clean purchase, expected ALLOW. Complete example for S2..S6.
 # Field rules: app/seed/schema.py. Check with: cd backend && uv run python -m app.seed --check
 
 [scenario]

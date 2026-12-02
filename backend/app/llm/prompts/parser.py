@@ -1,4 +1,4 @@
-"""Prompt of the mandate parser (SPEC §8.2, plan P4 §6).
+"""Prompt of the mandate parser.
 
 The model only extracts: it copies money phrases verbatim and never converts them (code does,
 `app.guard.money_text`), and leaves out whatever the sentence does not say. The user's

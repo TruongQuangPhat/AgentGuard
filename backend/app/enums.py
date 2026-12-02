@@ -1,4 +1,4 @@
-"""Enumerations shared by the database models and the API schemas (SPEC §7, §8.0)."""
+"""Enumerations shared by the database models and the API schemas."""
 
 from enum import StrEnum
 
@@ -30,7 +30,7 @@ class Decision(StrEnum):
 
 
 class RuleCode(StrEnum):
-    """Hard rule codes (SPEC §9.2). `RuleViolation.code` always holds one of these."""
+    """Hard rule codes. `RuleViolation.code` always holds one of these."""
 
     R1_OVER_ORDER_LIMIT = "R1_OVER_ORDER_LIMIT"
     R2_OVER_WEEKLY_LIMIT = "R2_OVER_WEEKLY_LIMIT"

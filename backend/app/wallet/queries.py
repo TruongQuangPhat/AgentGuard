@@ -1,4 +1,4 @@
-"""Read-only wallet queries shared by the session API and, later, rule R2 (SPEC §9.2)."""
+"""Read-only wallet queries shared by the session API and rule R2."""
 
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -19,7 +19,7 @@ async def weekly_spent(
     *,
     exclude_intent_id: UUID | None = None,
 ) -> int:
-    """Amount counted against `max_per_week` for one wallet (D023).
+    """Amount counted against `max_per_week` for one wallet.
 
     = guarded transactions of the wallet in the last 7 days
     + `allowed`/`approved` intents of the same wallet that still hold an unused, unexpired token.

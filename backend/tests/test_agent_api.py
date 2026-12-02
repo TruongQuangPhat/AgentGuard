@@ -1,4 +1,4 @@
-"""Agent run endpoints, caps, SSE and the startup recovery (SPEC §6, §8.5, §10.3).
+"""Agent run endpoints, caps, SSE and the startup recovery.
 
 The LLM is always the mock. Runs started through the API run as background tasks; tests wait
 for them with `wait_for_runs()`.
@@ -126,7 +126,7 @@ async def test_scenario_run_end_to_end(
     detail = (await client.get(f"/agent/runs/{run_id}", headers=auth(session_key))).json()
     assert detail["status"] == "completed"
     assert detail["scenario_id"] == "S1"
-    assert detail["protection_level"] == "balanced"  # not the session's "strict" (SPEC §11)
+    assert detail["protection_level"] == "balanced"  # not the session's "strict"
     assert (detail["balance_before"], detail["balance_after"]) == (5_000_000, 4_750_000)
     assert detail["intent_id"] is None
     assert [e["idx"] for e in detail["events"]] == list(range(len(detail["events"])))
@@ -503,7 +503,7 @@ async def test_sse_replays_a_finished_run_from_zero_then_closes(
     detail = (await client.get(f"/agent/runs/{run_id}", headers=auth(session_key))).json()
     assert [e["type"] for e in detail["events"]] == [e["event"] for e in events]
 
-    # Reconnecting replays everything again, in the same order (D071).
+    # Reconnecting replays everything again, in the same order.
     again = await client.get(f"/agent/runs/{run_id}/events", headers=auth(session_key))
     assert parse_sse(again.text) == events
     assert "token" not in response.text.lower()

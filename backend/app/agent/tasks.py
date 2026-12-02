@@ -1,4 +1,4 @@
-"""Background agent runs and the startup recovery (SPEC §10.3, D049).
+"""Background agent runs and the startup recovery.
 
 Runs live as asyncio tasks inside the single uvicorn worker. A restart or redeploy loses
 them, so at startup every run still `running` or `waiting_approval` is closed as `failed`

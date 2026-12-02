@@ -1,21 +1,21 @@
-"""The shopping agent loop (SPEC §10.3): function calling, events, time budget, payment.
+"""The shopping agent loop: function calling, events, time budget, payment.
 
 One run is one background task. The loop:
 - sends the user's task (and nothing else about the user: no mandate, no limits) to the
   model with three tools, at most `AGENT_MAX_STEPS` model calls;
 - runs each tool call, records what the agent read (`ObservedCollector`) and writes one
   event per step, each in its own short DB transaction;
-- ends after the first payment that reaches a final outcome (D032), after a final answer
-  without tool calls, or with an `error` event when the model fails or time runs out (D110).
+- ends after the first payment that reaches a final outcome, after a final answer
+  without tool calls, or with an `error` event when the model fails or time runs out.
 
 `request_payment` has two paths:
-- guard on (SPEC §10.2): the runtime builds a payment intent with the `observed_content` it
-  collected and sends it through the AgentGuard pipeline shared with the API (D050). `ALLOW` →
+- guard on: the runtime builds a payment intent with the `observed_content` it
+  collected and sends it through the AgentGuard pipeline shared with the API. `ALLOW` →
   the wallet executes with the token; `ASK` → the run waits for the user's answer, reading the
   intent from the database every second for at most 10 minutes, with the run's 90-second budget
-  paused meanwhile; `approved` → the runtime issues its own token (D021) and executes;
+  paused meanwhile; `approved` → the runtime issues its own token and executes;
   `BLOCK` → the run ends `blocked`. The runtime has no path to the approval endpoint;
-- guard off (SPEC §10.4): the run's wallet is debited directly with
+- guard off: the run's wallet is debited directly with
   `mode=unguarded_simulation` and no payment intent is created.
 """
 
@@ -119,7 +119,7 @@ MIN_RETRY_CALL_S = 3.0
 HARD_TIMEOUT_MARGIN_S = 5.0
 REASONING_INCLUDE = ["reasoning.encrypted_content"]
 APPROVAL_POLL_S = 1.0
-# Failures of the guarded execution that end the run with `payment_failed` (SPEC §10.2).
+# Failures of the guarded execution that end the run with `payment_failed`.
 EXECUTION_FAILURES = frozenset(
     {
         ErrorCode.INSUFFICIENT_FUNDS,
@@ -131,7 +131,7 @@ EXECUTION_FAILURES = frozenset(
 
 
 class AgentErrorCode(StrEnum):
-    """`code` of `error` events (D110). Not HTTP error codes."""
+    """`code` of `error` events. Not HTTP error codes."""
 
     AGENT_TIMEOUT = "AGENT_TIMEOUT"
     AGENT_RUN_TIMEOUT = "AGENT_RUN_TIMEOUT"
@@ -177,7 +177,7 @@ class PaymentOutcome:
 
 class RunBudget:
     """The run's time budget (`AGENT_RUN_TIMEOUT_S`). Time spent waiting for the user's
-    approval does not count (D110): `paused()` pushes the deadline back by the time spent
+    approval does not count: `paused()` pushes the deadline back by the time spent
     inside it."""
 
     def __init__(self, clock: Callable[[], float], seconds: float) -> None:
@@ -230,7 +230,7 @@ class AgentRunner:
         # Wall clock for the 10-minute approval window (intents carry DB timestamps).
         self.now = now
         self.approval_poll_s = approval_poll_s
-        # What the agent read in the last run (kept for tests and, from P3, the intent).
+        # What the agent read in the last run (kept for tests and the intent).
         self.collector = ObservedCollector()
 
     @property
@@ -336,7 +336,7 @@ class AgentRunner:
                     {"type": "function_call_output", "call_id": call.call_id, "output": output}
                 )
                 if outcome is not None:
-                    break  # One payment per run reaches a final outcome (D032).
+                    break  # One payment per run reaches a final outcome.
 
             if outcome is not None:
                 final_message = None
@@ -357,7 +357,7 @@ class AgentRunner:
             return None
         return _clip(turn.text, FINAL_MESSAGE_LIMIT) or None
 
-    # --- Model calls: per-call timeout, run budget, one retry (D110) ------------------------
+    # --- Model calls: per-call timeout, run budget, one retry -------------------------------
 
     async def _call_model(
         self,
@@ -568,7 +568,7 @@ class AgentRunner:
     async def _pay_unguarded(
         self, ctx: RunContext, args: PaymentArgs
     ) -> tuple[str, PaymentOutcome]:
-        """SPEC §10.4: debit the run's wallet directly, no intent, labelled as a simulation.
+        """Debit the run's wallet directly, no intent, labelled as a simulation.
         The debit and its event commit together, and only while the run is still active."""
         async with self.sessionmaker() as db:
             try:
@@ -589,7 +589,7 @@ class AgentRunner:
             await db.commit()
         return await self._payment_succeeded(ctx, transaction)
 
-    # --- The guarded path (SPEC §10.2) -----------------------------------------------------
+    # --- The guarded path ------------------------------------------------------------------
 
     async def _pay_guarded(
         self, ctx: RunContext, args: PaymentArgs, budget: RunBudget
@@ -738,7 +738,7 @@ class AgentRunner:
     async def _poll_approval(self, ctx: RunContext, intent_id: UUID) -> IntentStatus:
         """Read the intent every `approval_poll_s` until it leaves `pending_approval`. After
         10 minutes the runtime expires it itself, with the same conditional update as everyone
-        else, so an approval at the last moment and the expiry never both win (D039)."""
+        else, so an approval at the last moment and the expiry never both win."""
         while True:
             async with self.sessionmaker() as db:
                 await expire_stale(db, intent_id=intent_id, now=self.now())
@@ -763,7 +763,7 @@ class AgentRunner:
         self, ctx: RunContext, intent_id: UUID, token: str | None
     ) -> tuple[str, PaymentOutcome]:
         """Execute with the `ALLOW` token, or, after an approval, with a token the runtime
-        issues itself (D021). Issuing, executing and the `payment_executed` event commit
+        issues itself. Issuing, executing and the `payment_executed` event commit
         together; any failure rolls all of them back."""
         async with self.sessionmaker() as db:
             try:

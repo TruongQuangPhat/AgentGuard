@@ -1,4 +1,4 @@
-"""Common error format and exception handlers (SPEC §8.0).
+"""Common error format and exception handlers.
 
 Every error, including FastAPI's own validation errors, is returned as
 `{"error": {"code": ..., "message": <Vietnamese>, "details": ...}}`.

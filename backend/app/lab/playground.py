@@ -1,4 +1,4 @@
-"""Playground pages: product pages a visitor writes, injections included (SPEC §8.6, D044).
+"""Playground pages: product pages a visitor writes, injections included.
 
 A page is a `products` row owned by the session (`session_id` set), so every existing flow
 already treats it as the session's own: the shop shows it only to that session, an agent run
@@ -6,9 +6,8 @@ with `playground_product_id` searches only that page, the guard's R4/R5/R8 look 
 `POST /session/reset` deletes it. With `merchant = "fake"` the page also gets its own
 unverified merchant with a fictional personal account.
 
-Decisions: at most 10 existing pages per session, 429 RATE_LIMITED beyond (D139); fake merchant
-slug, name and account (D140); page content (D141); no LLM is called, so no budget is used
-(D142). The count and the slug number are taken under a lock on the session row, the same lock
+At most 10 existing pages per session, 429 RATE_LIMITED beyond; a fake merchant gets its own
+slug, name and account; no LLM is called, so no budget is used. The count and the slug number are taken under a lock on the session row, the same lock
 a reset takes, so concurrent requests never exceed the limit or reuse a slug.
 """
 

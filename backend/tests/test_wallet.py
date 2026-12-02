@@ -1,4 +1,4 @@
-"""Wallet: atomic debits, GET /wallet and the execute stub (SPEC §8.3, §9.6, §10.4)."""
+"""Wallet: atomic debits, GET /wallet and the execute stub."""
 
 import asyncio
 import uuid
@@ -62,7 +62,7 @@ async def test_debit_records_transaction_with_balance_after(
 
     body = (await client.get("/wallet", headers=auth(session_key))).json()
     assert body["balance"] == 4_750_000
-    # Unguarded simulation transactions never count towards the weekly limit (D023).
+    # Unguarded simulation transactions never count towards the weekly limit.
     assert body["weekly_spent"] == 0
     assert len(body["transactions"]) == 1
     listed = body["transactions"][0]

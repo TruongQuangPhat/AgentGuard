@@ -1,4 +1,4 @@
-"""System-wide daily caps that protect the LLM budget (SPEC §6, D025, D108).
+"""System-wide daily caps that protect the LLM budget.
 
 - `DAILY_USD_CAP`: the day's total `llm_calls.cost_micro_usd`. `llm_calls` rows survive a
   session reset (their foreign keys are SET NULL), so the cap cannot be reset away.
@@ -59,7 +59,7 @@ async def check_daily_usd_cap(
 ) -> None:
     """Raise `429 DAILY_CAP_REACHED` once the day's LLM cost has reached `DAILY_USD_CAP`.
 
-    Runs already in progress keep going (SPEC §6), so the total can end slightly above the cap.
+    Runs already in progress keep going, so the total can end slightly above the cap.
     """
     now = now or datetime.now(UTC)
     if await spent_today_micro_usd(db, now) >= settings.daily_cap_micro_usd:

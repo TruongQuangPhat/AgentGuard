@@ -1,4 +1,4 @@
-"""POST /session and GET /session (SPEC §6, §8.1, §9.4)."""
+"""POST /session and GET /session."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID

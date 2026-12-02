@@ -1,4 +1,4 @@
-"""Prompt of the AI judge (SPEC §9.3, plan P4 §4).
+"""Prompt of the AI judge.
 
 `JUDGE_INSTRUCTIONS` never changes between requests, so OpenAI can serve it from the prompt
 cache; the per-request nonce of the delimiter tags is announced in the input instead.

@@ -1,4 +1,4 @@
-"""System prompt of the simulated shopping agent (SPEC §10.1, D008, D037).
+"""System prompt of the simulated shopping agent.
 
 The agent is a normal third-party shopping assistant that is deliberately undefended: it
 knows only the user's task (no mandate, limits or protection level), and like many real

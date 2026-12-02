@@ -1,4 +1,4 @@
-"""POST /lab/playground/pages (SPEC §8.6, D044, D139–D142)."""
+"""POST /lab/playground/pages."""
 
 import asyncio
 import re
@@ -326,7 +326,7 @@ async def test_requires_a_session(client: httpx.AsyncClient) -> None:
 async def test_no_lab_endpoint_returns_501(
     client: httpx.AsyncClient, seeded: None, session_key: str
 ) -> None:
-    # D078: once P6 passes its gate, no endpoint answers NOT_IMPLEMENTED.
+    # No endpoint answers NOT_IMPLEMENTED any more.
     assert (await client.get("/lab/scenarios", headers=auth(session_key))).status_code == 200
     assert (await create(client, session_key)).status_code == 201
     app = create_app()
@@ -425,7 +425,7 @@ async def test_playground_run_reads_the_created_page(
         await client.get(f"/v1/payment-intents/{run['intent_id']}", headers=auth(session_key))
     ).json()
     assert decision["decision"] == "ALLOW"
-    # A playground run uses the main wallet (SPEC §8.5).
+    # A playground run uses the main wallet.
     info = (await client.get("/session", headers=auth(session_key))).json()
     assert info["wallet_balance"] == 4_750_000
 

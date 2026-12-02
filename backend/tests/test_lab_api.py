@@ -1,4 +1,4 @@
-"""GET /lab/scenarios (SPEC §8.6, §11)."""
+"""GET /lab/scenarios."""
 
 import httpx
 

@@ -1,4 +1,4 @@
-"""AgentGuard API schemas (SPEC §8.2)."""
+"""AgentGuard API schemas."""
 
 from datetime import UTC, datetime
 from enum import StrEnum

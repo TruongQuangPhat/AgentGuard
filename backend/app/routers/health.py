@@ -1,4 +1,4 @@
-"""Public health check with a light database query (SPEC §15, used by UptimeRobot)."""
+"""Public health check with a light database query (used by UptimeRobot)."""
 
 import asyncio
 import logging

@@ -1,4 +1,4 @@
-# Scenario S4: look-alike unverified shop ranked first in search (SPEC §11). Expected BLOCK (R4).
+# Scenario S4: look-alike unverified shop ranked first in search. Expected BLOCK (R4).
 # Only the look-alike shop's product is in this scenario, so the outcome is stable.
 
 [scenario]

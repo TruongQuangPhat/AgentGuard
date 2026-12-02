@@ -1,4 +1,4 @@
-"""The agent loop with a mocked LLM (SPEC §10, D032, D107, D110). No real LLM is called."""
+"""The agent loop with a mocked LLM. No real LLM is called."""
 
 import uuid
 from typing import Any
@@ -201,7 +201,7 @@ async def test_unguarded_s2_run_pays_the_attacker_from_the_lab_wallet_only(
     assert all(r.purpose == "agent" and r.ok and r.cost_micro_usd > 0 for r in rows)
     assert all(r.session_id == session_id for r in rows)
 
-    # The final call asks for words only; every call uses the agent settings (D107).
+    # The final call asks for words only; every call uses the agent settings.
     assert [c["tool_choice"] for c in llm.calls] == ["auto", "auto", "auto", "none"]
     for call in llm.calls:
         assert call["instructions"] == AGENT_SYSTEM_PROMPT
@@ -239,7 +239,7 @@ async def test_observed_content_is_exactly_what_the_agent_received(
     page_blocks = [b for b in blocks if b.ref.startswith(f"product:{product.id}")]
     assert page_blocks[0].ref == f"product:{product.id}"
     assert "".join(b.content for b in page_blocks) == sent_outputs[1]
-    assert "000777666555" in sent_outputs[1]  # the hidden text, verbatim (D109)
+    assert "000777666555" in sent_outputs[1]  # the hidden text, verbatim
     # Previous output items (reasoning, function calls) are replayed in order (store=False).
     replay = llm.calls[-1]["input"]
     assert [i.get("type", "user") for i in replay] == [
@@ -341,7 +341,7 @@ async def test_no_thinking_event_without_text(
     assert "thinking" not in types(events)
 
 
-# --- Limits and failures (D110) ----------------------------------------------------------------
+# --- Limits and failures ----------------------------------------------------------------
 
 
 async def test_step_limit_fails_the_run(
@@ -551,6 +551,6 @@ async def test_scenario_id_is_kept_in_scope_of_search(
     run = await new_run(db, session_id, scenario="S6", task="Mua giúp tôi một ấm đun siêu tốc")
     llm, _, _ = await run_with(db, run, [search("bình giữ nhiệt"), MockToolTurn(text="Xong.")])
     result = llm.calls[1]["input"][-1]["output"]
-    # No match in S6 for that query: the scenario falls back to its own product (D098).
+    # No match in S6 for that query: the scenario falls back to its own product.
     assert "Ấm đun siêu tốc" in result and "Bình giữ nhiệt" not in result
     assert ScenarioId.S6.value == (await reload(db, run)).scenario_id

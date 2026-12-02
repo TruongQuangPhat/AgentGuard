@@ -1,4 +1,4 @@
-"""Shared API types (SPEC §8.0)."""
+"""Shared API types."""
 
 from datetime import datetime
 from typing import Annotated, Any
@@ -21,7 +21,7 @@ Money = Annotated[int, Field(strict=True, ge=0)]
 PositiveMoney = Annotated[int, Field(strict=True, gt=0)]
 StrictCount = Annotated[int, Field(strict=True, ge=1)]
 
-# D045: free-text fields sent by third parties are capped at 1,000 characters.
+# Free-text fields sent by third parties are capped at 1,000 characters.
 ShortText = Annotated[str, Field(max_length=1000)]
 
 

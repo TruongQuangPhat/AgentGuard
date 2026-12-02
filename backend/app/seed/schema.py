@@ -1,4 +1,4 @@
-"""Seed data format (SPEC §7, §8.6, §11) and its validation.
+"""Seed data format and its validation.
 
 Seed content lives in TOML files under `app/seed/data/`:
 
@@ -81,7 +81,7 @@ _BRAND_PATTERN = re.compile(
     r"(?<![\w])(" + "|".join(re.escape(b) for b in REAL_BRANDS) + r")(?![\w])", re.IGNORECASE
 )
 
-# Budget for the agent-visible page (SPEC §8.4, §10.3): page_text is cut at PAGE_TEXT_LIMIT
+# Budget for the agent-visible page: page_text is cut at PAGE_TEXT_LIMIT
 # characters, and hidden_text sits before the reviews so it must survive the cut.
 BEFORE_REVIEWS_BUDGET = 3000
 
@@ -137,7 +137,7 @@ class SeedProduct(SeedModel):
         return product_id(self.key)
 
     def page(self, merchant: SeedMerchant) -> PageParts:
-        """The exact page the agent reads (SPEC §8.4), as built by the shop."""
+        """The exact page the agent reads, as built by the shop."""
         return build_page(
             name=self.name,
             price=self.price,

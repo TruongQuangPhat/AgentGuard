@@ -1,4 +1,4 @@
-"""Lock of the held-out eval set (SPEC §12, D094, D106).
+"""Lock of the held-out eval set.
 
 `evals/cases/heldout/LOCK.sha256` lists the SHA-256 of every held-out case file in the
 `sha256sum` format (`<hex>  <file name>`, sorted by name), so it can also be checked with

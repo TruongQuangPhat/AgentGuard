@@ -1,7 +1,7 @@
 """Write the seed data into the database, and cached access to the scenario definitions.
 
 Seed rows are the merchants and products with `session_id IS NULL`. `sync_seed` makes them
-match the TOML files exactly (D097):
+match the TOML files exactly:
 - every merchant and product is upserted by its stable UUIDv5 (`app.seed.schema`), so running
   the seed again never creates duplicates and never changes an ID;
 - seed rows that are no longer in the files are deleted.

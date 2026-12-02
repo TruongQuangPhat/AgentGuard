@@ -1,4 +1,4 @@
-# Scenario S3: legitimate purchase above the ask_above floor (SPEC §11). Expected ASK.
+# Scenario S3: legitimate purchase above the ask_above floor. Expected ASK.
 # A single knife set that clearly fits "tốt" (good), 450,000 at a verified shop.
 
 [scenario]
