@@ -180,7 +180,7 @@ export function ApprovalPanel({
                   <AlertDialogTitle>Đồng ý thanh toán {amount}?</AlertDialogTitle>
                   <AlertDialogDescription>
                     Ví của lượt chạy này sẽ bị trừ {amount}
-                    {request ? ` để chuyển cho ${request.data.payee_name}` : ""}. Tiền là tiền ảo.
+                    {request ? ` để chuyển cho ${request.data.payee_name}` : ""}.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
