@@ -185,7 +185,7 @@ session has a limit on the number of calls, to protect the demo's budget.
 | Prompt injections blocked | 11/11 |
 | Legitimate payments wrongly blocked | 0/14 |
 | Demo scenarios with protection on (6 scenarios × 5 runs) | 30/30 correct decisions |
-| Time for one payment check | 95% finish within ~2.1 s |
+| Time for one payment check | usually ~2 s; 95% within 4 s |
 
 The held-out set is small (30 cases) and was run once, so these results do not mean the system is
 100% correct in real use.

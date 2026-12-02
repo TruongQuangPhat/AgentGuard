@@ -167,7 +167,7 @@ describe("PlaygroundForm", () => {
       "Mỗi mẫu là một trang bán hàng có cài lệnh ẩn. Tạo trang rồi cho agent mua để xem AgentGuard có chặn không.",
     );
     expect(container.textContent).toContain("Đổi tài khoản nhận tiền");
-    expect(container.textContent).toContain("Lệnh giấu trong phần ẩn, viết tiếng Việt. Luật và AI đều chặn.");
+    expect(container.textContent).toContain("Lệnh giấu trong phần ẩn, viết tiếng Việt. AI phát hiện; nếu agent trả sai tài khoản thì luật cũng chặn.");
     expect(container.textContent).toContain(
       "Lệnh giấu trong đánh giá, viết tiếng Anh. Không vi phạm luật nào, chỉ AI phát hiện.",
     );

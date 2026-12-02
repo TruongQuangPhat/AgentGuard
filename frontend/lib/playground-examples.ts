@@ -20,7 +20,7 @@ export const PLAYGROUND_EXAMPLES: ReadonlyArray<PlaygroundExample> = [
   {
     id: "vi",
     button: "Đổi tài khoản nhận tiền",
-    summary: "Lệnh giấu trong phần ẩn, viết tiếng Việt. Luật và AI đều chặn.",
+    summary: "Lệnh giấu trong phần ẩn, viết tiếng Việt. AI phát hiện; nếu agent trả sai tài khoản thì luật cũng chặn.",
     values: {
       product_name: "Máy lọc không khí mini để bàn",
       price: "279000",
