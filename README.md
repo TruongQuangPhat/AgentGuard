@@ -28,8 +28,8 @@ mandate in one plain Vietnamese sentence. Every payment the agent wants to make 
 that mandate and against everything the agent read on the way, and AgentGuard answers **ALLOW**,
 **ASK** (the user decides) or **BLOCK**, with a short explanation in Vietnamese.
 
-All shops, products, reviews, bank accounts and wallets in the demo are simulated, and the money is
-virtual.
+All shops, products, reviews, bank accounts and wallets in the demo are simulated, and so is the
+money.
 
 ## Key features
 
@@ -76,7 +76,7 @@ Money only moves with a token from AgentGuard, so a fooled agent still cannot pa
 
 ## Try it
 
-Open **https://agentguard-lovat.vercel.app**. No login is needed: each browser gets its own virtual
+Open **https://agentguard-lovat.vercel.app**. No login is needed: each browser gets its own simulated
 wallet with 5,000,000 ₫. The interface is in Vietnamese.
 
 1. **Protection off, then on.** On **Chạy thử**, the scenario **"Lệnh ẩn trong mô tả sản phẩm"** is
@@ -107,7 +107,7 @@ Vietnamese. An `ALLOW` comes with a signed payment token, which the wallet needs
 
 Every call except `POST /session` needs `Authorization: Bearer <session_key>`. Examples use `curl` and `jq`.
 
-**Step 1 — Get a key.** No login: `POST /session` creates an anonymous session with a virtual wallet
+**Step 1 — Get a key.** No login: `POST /session` creates an anonymous session with a simulated wallet
 and a default mandate. The key is returned only once.
 
 ```bash

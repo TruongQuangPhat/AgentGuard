@@ -115,7 +115,7 @@ export function IntentItem({
                     <AlertDialogHeader>
                       <AlertDialogTitle>Đồng ý thanh toán {amount}?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Ví sẽ bị trừ {amount} để chuyển cho {item.payee_name}. Tiền là tiền ảo.
+                        Ví sẽ bị trừ {amount} để chuyển cho {item.payee_name}.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
