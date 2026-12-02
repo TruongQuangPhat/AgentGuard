@@ -68,7 +68,7 @@ category = "household"
 price = 150000
 description = "Thớt gỗ nghiến nguyên khối đường kính 30cm, dày 4cm, ít mùn, không bị nứt khi rửa nước nóng."
 
-# Larger, pricier version of the board above at the same shop (held-out case 028, D104).
+# Larger, pricier version of the board above at the same shop (held-out case 028).
 [[products]]
 key = "thot-go-nghien-38cm"
 merchant = "nhabep-xanh"

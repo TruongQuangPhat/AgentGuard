@@ -1,5 +1,5 @@
 /**
- * Anonymous session key handling (SPEC §6, D002).
+ * Anonymous session key handling.
  *
  * The key lives in localStorage and is sent as `Authorization: Bearer`. It is never put in a
  * URL or logged. Storage can be unavailable (private mode, blocked site data), so every access

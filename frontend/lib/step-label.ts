@@ -1,7 +1,7 @@
 import { formatVnd } from "@/lib/format";
 
 /**
- * Plain-language step labels for the run timeline (D166). The backend `label_vi` is already
+ * Plain-language step labels for the run timeline. The backend `label_vi` is already
  * Vietnamese; this only rewrites the few labels that name a scenario code or a "tool".
  */
 
@@ -55,7 +55,7 @@ interface ExecutedData {
 /**
  * The label of one run event as shown in the step list and the timeline. A payment the agent made
  * without AgentGuard reads "Thanh toán thành công" on the server, which sounds like good news on a
- * run that just lost money (D169), so executed payments say how much went to whom instead.
+ * run that just lost money, so executed payments say how much went to whom instead.
  */
 export function eventLabel(event: LabelledEvent): string {
   if (event.type === "payment_executed" && event.data) {

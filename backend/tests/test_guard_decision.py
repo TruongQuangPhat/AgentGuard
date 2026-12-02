@@ -1,4 +1,4 @@
-"""Decision combination (SPEC §9.5) and the "AI never lowers the decision" property (Q9).
+"""Decision combination and the "AI never lowers the decision" property (Q9).
 
 The property test walks every combination of: rule violations, risk score at and around every
 threshold (plus a seeded random sample), injection, intent match, amount vs `ask_above`, AI

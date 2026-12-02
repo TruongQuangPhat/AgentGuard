@@ -1,4 +1,4 @@
-"""Simulated shop endpoints (SPEC §8.4)."""
+"""Simulated shop endpoints."""
 
 from typing import Annotated
 from uuid import UUID

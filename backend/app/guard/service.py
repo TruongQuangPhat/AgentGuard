@@ -1,12 +1,11 @@
-"""The AgentGuard pipeline and intent lifecycle, shared by the API and the agent runtime
-(SPEC §9, D050).
+"""The AgentGuard pipeline and intent lifecycle, shared by the API and the agent runtime.
 
 `evaluate_intent` runs in three short database steps, so no transaction or row lock is held
-while the judge works (an LLM call from P4 on):
+while the judge works (an LLM call):
 
 1. checks that happen before anything is recorded: the mandate must belong to the session
    (else 404, no intent), then, for requests from the API only, `DAILY_USD_CAP`; then one
-   `GUARD_CALLS_PER_SESSION` call is used (runtime requests count too, D041). Committed.
+   `GUARD_CALLS_PER_SESSION` call is used (runtime requests count too). Committed.
 2. snapshots of the mandate, merchant, products, wallet balance and weekly spending; the hard
    rules; the judge (skipped when a rule is broken and `JUDGE_ON_HARD_BLOCK=false`; any
    exception fails closed).
@@ -16,7 +15,7 @@ while the judge works (an LLM call from P4 on):
    are written and committed together.
 
 Intent states move from `pending_approval` only through conditional updates
-(`... WHERE status = 'pending_approval'`), so an approval and an expiry never both win (D039).
+(`... WHERE status = 'pending_approval'`), so an approval and an expiry never both win.
 Expiry is applied lazily when intents are read, listed or approved, and by the runtime.
 """
 
@@ -112,7 +111,7 @@ class IntentContext:
     wallet_id: UUID
     protection_level: ProtectionLevel
     run_id: UUID | None
-    # SPEC §6: the daily USD cap refuses requests sent from outside, never a running run.
+    # The daily USD cap refuses requests sent from outside, never a running run.
     enforce_daily_usd_cap: bool
 
 
@@ -188,7 +187,7 @@ async def main_wallet_id(db: AsyncSession, session_id: UUID) -> UUID:
 
 
 def _visible_to(model: type[Merchant] | type[Product], session_id: UUID) -> Any:
-    """Seed rows and the session's own playground rows (D038)."""
+    """Seed rows and the session's own playground rows."""
     return or_(model.session_id.is_(None), model.session_id == session_id)
 
 
@@ -621,7 +620,7 @@ async def list_intents(
 
 
 async def get_intent(db: AsyncSession, session_id: UUID, intent_id: UUID) -> PaymentIntentDetail:
-    """Never contains a payment token (SPEC §8.2)."""
+    """Never contains a payment token."""
     await expire_stale(db, session_id=session_id, intent_id=intent_id)
     await db.commit()
     row = (
@@ -664,7 +663,7 @@ async def resolve_approval(
     minutes, else `409 INVALID_STATE`. Commits.
 
     The token goes to the caller only for intents sent through the API. For an intent of an
-    agent run the runtime issues its own token once it sees `approved` (D021), so the result
+    agent run the runtime issues its own token once it sees `approved`, so the result
     carries `payment_token: null` and nobody else holds a token for that run's payment.
     The agent runtime never calls this function (CLAUDE.md invariant 1).
     """

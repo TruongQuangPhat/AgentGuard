@@ -1,4 +1,4 @@
-"""Executing with a payment token (SPEC §9.6): atomicity and concurrency on real Postgres.
+"""Executing with a payment token: atomicity and concurrency on real Postgres.
 
 Concurrent cases run each side in its own database session (own connection) with
 `asyncio.gather`; nothing is mocked.

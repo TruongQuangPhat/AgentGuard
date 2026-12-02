@@ -1,4 +1,4 @@
-"""Server-Sent Events for one run (SPEC §8.5, §10.3, D048, D071).
+"""Server-Sent Events for one run.
 
 The stream reads `agent_steps` from the database (no in-memory queue), so reconnects and
 several viewers all see the same events:

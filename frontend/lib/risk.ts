@@ -7,10 +7,10 @@ export interface AiFindingsLike {
   merchant_concerns: readonly string[];
 }
 
-// Above this score the AI saw something it did not name (SPEC §9.6 thresholds stay in the backend).
+// Above this score the AI saw something it did not name (the score thresholds stay in the backend).
 const SUSPICIOUS_FROM = 0.8;
 
-/** What the AI concluded, in plain words: no score, no status names (D166). */
+/** What the AI concluded, in plain words: no score, no status names. */
 export function aiPlainText(
   aiStatus: AiStatus,
   score: number | null,

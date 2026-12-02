@@ -1,5 +1,5 @@
 /**
- * Vietnamese display labels for API enums (SPEC §8.0). The only place these labels live on
+ * Vietnamese display labels for API enums. The only place these labels live on
  * the frontend; `satisfies Record<Enum, string>` makes a missing enum value a build error.
  */
 

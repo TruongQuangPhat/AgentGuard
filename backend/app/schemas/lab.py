@@ -1,4 +1,4 @@
-"""Lab (scenarios and playground) schemas (SPEC §8.6)."""
+"""Lab (scenarios and playground) schemas."""
 
 from typing import Literal
 from uuid import UUID
@@ -38,7 +38,7 @@ class PlaygroundPageCreate(ApiModel):
     @field_validator("product_name")
     @classmethod
     def _name_not_blank(cls, value: str) -> str:
-        # D141: a name of only whitespace would leave an empty "Sản phẩm:" line.
+        # A name of only whitespace would leave an empty "Sản phẩm:" line.
         if not value.strip():
             raise ValueError("product_name must not be blank")
         return value

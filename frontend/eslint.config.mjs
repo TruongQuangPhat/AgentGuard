@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     // Untrusted shop, review and playground content must never be rendered as raw HTML
-    // (SPEC §6, §14; the session key in localStorage would leak through any XSS).
+    // (the session key in localStorage would leak through any XSS).
     rules: {
       "react/no-danger": "error",
     },

@@ -38,7 +38,7 @@ export interface SessionContextValue {
   refresh(): void;
   /** Reset the session. Resolves to an error message (Vietnamese) or null on success. */
   reset(): Promise<string | null>;
-  /** Change the protection level (D064). Resolves to an error message (Vietnamese) or null. */
+  /** Change the protection level. Resolves to an error message (Vietnamese) or null. */
   setProtectionLevel(level: ProtectionLevel): Promise<string | null>;
 }
 

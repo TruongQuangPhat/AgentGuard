@@ -1,5 +1,5 @@
 /**
- * The playground page form (SPEC §8.6, D139–D141): limits, the character budget of the page the
+ * The playground page form: limits, the character budget of the page the
  * agent reads, and the mapping of the server's 422 `details.fields` back to form fields.
  */
 

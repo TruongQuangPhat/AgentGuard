@@ -1,4 +1,4 @@
-"""CORS for the Vercel frontend and its previews (SPEC §15), and settings validation."""
+"""CORS for the Vercel frontend and its previews, and settings validation."""
 
 from decimal import Decimal
 

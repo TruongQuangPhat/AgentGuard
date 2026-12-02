@@ -1,6 +1,6 @@
-"""Executing a payment with a token (SPEC §9.6, D046): the only guarded way money moves.
+"""Executing a payment with a token: the only guarded way money moves.
 
-Shared by `POST /wallet/execute` and the agent runtime (D050). One database transaction, in
+Shared by `POST /wallet/execute` and the agent runtime. One database transaction, in
 this order, so any failure rolls everything back:
 
 0. the intent must belong to the calling session (else 404), and the token must be valid for
@@ -45,7 +45,7 @@ class ExecutionResult:
 
 
 def _refuse_token(intent_id: UUID, reason: str) -> AppError:
-    # The reason goes to the log only; the client gets the generic message (SPEC §9.6).
+    # The reason goes to the log only; the client gets the generic message.
     logger.info("payment token refused for intent %s: %s", intent_id, reason)
     return AppError(ErrorCode.TOKEN_INVALID)
 

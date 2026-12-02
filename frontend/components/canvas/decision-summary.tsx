@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { expectedOutcome } from "@/lib/scenario-graph";
 import type { ScenarioId } from "@/lib/types";
 
-// The Lab wallet starts every scenario at the same amount (SPEC §11).
+// The Lab wallet starts every scenario at the same amount.
 const LAB_WALLET = "5.000.000 ₫";
 
 /** One line under the home canvas, marked as a prediction before any run: the expected verdict, what happens to the money, and the Lab wallet. */

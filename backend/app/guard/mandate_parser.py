@@ -1,4 +1,4 @@
-"""Mandate parser: natural language → mandate draft (SPEC §8.2, plan P4 §6).
+"""Mandate parser: natural language → mandate draft.
 
 The LLM (structured outputs, no tools) only extracts; code decides every value:
 - money: the LLM copies the phrase ("1tr5"), `parse_vnd` converts it; an approximate phrase
@@ -160,7 +160,7 @@ def _expiry(draft: _Draft, parsed: ParsedMandate, now: datetime) -> None:
 
 
 def _check_order(draft: _Draft) -> None:
-    """`ask_above <= max_per_order <= max_per_week` (SPEC §8.2): contradictions are unclear."""
+    """`ask_above <= max_per_order <= max_per_week`: contradictions are unclear."""
     pairs = [
         (MandateField.ASK_ABOVE, MandateField.MAX_PER_ORDER),
         (MandateField.MAX_PER_ORDER, MandateField.MAX_PER_WEEK),

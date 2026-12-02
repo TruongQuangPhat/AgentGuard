@@ -1,4 +1,4 @@
-"""The only gateway to OpenAI (SPEC §4 rule 7, CLAUDE.md invariant 8).
+"""The only gateway to OpenAI (CLAUDE.md invariant 8).
 
 - This is the only module that imports `openai` and reads `OPENAI_API_KEY`.
 - `parse()` uses the Responses API with structured outputs validated by a Pydantic schema
@@ -6,11 +6,11 @@
   caller validates the tool arguments with Pydantic (`app/agent/tools.py`).
 - With `store=False` nothing is kept server-side: `call_tools()` returns every output item so
   the caller can send the whole conversation back, and callers of reasoning models ask for
-  `reasoning.encrypted_content` so reasoning items can be replayed (D107).
+  `reasoning.encrypted_content` so reasoning items can be replayed.
 - Every call (successful or not) is logged and stored in `llm_calls` with its cost in
   integer micro-USD, which feeds DAILY_USD_CAP and target Q8.
 - Errors are mapped to `LLMError` subclasses so callers can fail closed (judge → ASK).
-- Retries are the caller's job (D042, D110), so the SDK's built-in retries are disabled.
+- Retries are the caller's job, so the SDK's built-in retries are disabled.
   A 429 `insufficient_quota` is `LLMQuotaExceededError`, which no caller retries; a 429
   `rate_limit_exceeded` is a transient `LLMUnavailableError`.
 
@@ -45,7 +45,7 @@ class LLMError(Exception):
 
 
 class LLMTimeoutError(LLMError):
-    """The call exceeded its timeout. Not retried (D042)."""
+    """The call exceeded its timeout. Not retried."""
 
 
 class LLMUnavailableError(LLMError):
@@ -55,11 +55,11 @@ class LLMUnavailableError(LLMError):
 class LLMRequestError(LLMUnavailableError):
     """HTTP 4xx other than 408/409/429: the request itself was refused (bad parameter...).
     Retrying cannot help; the judge never retries it. Subclass of `LLMUnavailableError` so the
-    agent's existing handling (D110) is unchanged."""
+    agent's existing handling is unchanged."""
 
 
 class LLMQuotaExceededError(LLMError):
-    """429 `insufficient_quota`: the account has no credit left. Never retried (D110)."""
+    """429 `insufficient_quota`: the account has no credit left. Never retried."""
 
 
 class LLMSchemaError(LLMError):
@@ -154,7 +154,7 @@ def compute_cost_micro_usd(
     """Cost in integer micro-USD. Prices are USD per 1M tokens, so 1 token x price = micro-USD.
 
     `cached_tokens` (part of `input_tokens`) are charged at `cached_input` when the price has
-    one, else at the full input price (D125). An unknown model is charged at the highest
+    one, else at the full input price. An unknown model is charged at the highest
     configured price, so the daily cap can only over-count, never under-count.
     """
     price = prices.get(model)
@@ -506,7 +506,7 @@ def _dump_output_item(item: Any) -> dict[str, Any]:
 
 @dataclass(frozen=True)
 class ModelInfo:
-    """What `GET /v1/models/{model}` says about a model (pre-flight check, D107)."""
+    """What `GET /v1/models/{model}` says about a model (pre-flight check)."""
 
     id: str
     owned_by: str

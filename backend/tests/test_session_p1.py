@@ -1,4 +1,4 @@
-"""PATCH /session, POST /session/reset and the run quota (SPEC §6, §8.1, D020)."""
+"""PATCH /session, POST /session/reset and the run quota."""
 
 import asyncio
 import uuid

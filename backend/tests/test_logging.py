@@ -66,7 +66,7 @@ def bare_logging() -> Iterator[None]:
 def test_logs_go_to_stdout_and_stay_redacted(
     bare_logging: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """D157: Railway tags stderr lines as errors, so app logs are written to stdout."""
+    """Railway tags stderr lines as errors, so app logs are written to stdout."""
     logging.getLogger().handlers.clear()  # pytest's capture handler is added at call time
     uvicorn_handler = logging.StreamHandler(sys.stderr)
     logging.getLogger("uvicorn").addHandler(uvicorn_handler)

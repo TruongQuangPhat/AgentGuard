@@ -1,4 +1,4 @@
-"""Money phrases written by users → integer VND, in code (CLAUDE.md invariant 6, plan P4 §6).
+"""Money phrases written by users → integer VND, in code (CLAUDE.md invariant 6).
 
 The mandate parser's LLM only copies the phrase the user wrote ("1tr5", "nửa triệu"); this
 module turns it into a number or gives up (`None`), and never guesses. An approximate phrase

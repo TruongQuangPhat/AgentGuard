@@ -1,4 +1,4 @@
-"""Alembic environment (async). The database URL comes from DATABASE_URL (SPEC §15)."""
+"""Alembic environment (async). The database URL comes from DATABASE_URL."""
 
 import asyncio
 from logging.config import fileConfig

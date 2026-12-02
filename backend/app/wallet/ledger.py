@@ -1,7 +1,7 @@
-"""Atomic wallet debits (SPEC §9.6 step 3, §10.4).
+"""Atomic wallet debits.
 
 `debit` is the only code that takes money out of a wallet. It is shared by the unguarded
-simulation path of P2 (`guard_enabled=false` runs) and by `/wallet/execute` in P3, which calls
+simulation path (`guard_enabled=false` runs) and by `/wallet/execute`, which calls
 it after verifying the payment token, inside the same database transaction. It never commits:
 the caller owns the transaction, so a later failure rolls the debit back.
 """

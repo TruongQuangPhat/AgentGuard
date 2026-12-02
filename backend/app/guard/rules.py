@@ -1,9 +1,9 @@
-"""Hard rules R1–R9 (SPEC §9.2). Pure code: no AI, no I/O.
+"""Hard rules R1–R9. Pure code: no AI, no I/O.
 
 The service (`app.guard.service`) looks everything up in the database first and passes plain
 snapshots in, so these functions are easy to test exhaustively. All money is integer VND.
 
-Lookups follow D038:
+Lookups:
 - R3 uses the category stored in the shop, never the one the sender declares;
 - R8 fails closed: an item whose product does not exist, is not visible to the session, or
   does not belong to the paid merchant is a violation;
@@ -61,7 +61,7 @@ class RuleInput:
     payee_account: str
     wallet_balance: int
     # R2 of the wallet before this request: guarded transactions of the last 7 days plus
-    # allowed/approved intents that still hold a live token (D023).
+    # allowed/approved intents that still hold a live token.
     weekly_spent: int
     now: datetime
 

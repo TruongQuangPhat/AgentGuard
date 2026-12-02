@@ -51,7 +51,7 @@ export type RfGraphNode = Node<GraphNodeData, "step" | "guard">;
 const COUNT_DOWN_MS = 900;
 
 // Secondary node text: 11.2 px on small screens, 13.6 px from lg, so it reads at ≥ 12 px once the
-// wide canvas is fitted (D169).
+// wide canvas is fitted.
 const SMALL_TEXT = "text-[0.7rem] lg:text-[0.85rem]";
 
 const NODE_ICONS: Record<Exclude<GraphNodeId, typeof GROUP_ID>, LucideIcon> = {
@@ -216,7 +216,7 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
         <span
           data-testid="node-state-line"
           className={cn(
-            // Wraps, so a badge that does not fit next to the state takes its own line, never cut (D170).
+            // Wraps, so a badge that does not fit next to the state takes its own line, never cut.
             "flex flex-wrap items-center gap-x-1 gap-y-0.5",
             SMALL_TEXT,
             state.className,
@@ -232,7 +232,7 @@ export function StepNode({ data }: NodeProps<RfGraphNode>) {
             )}
           />
           {node.stateText}
-          {/* On the state line, not the label line: a wide pill there squeezed the label out (D169); left-aligned when it wraps (D171). */}
+          {/* On the state line, not the label line: a wide pill there squeezed the label out; left-aligned when it wraps. */}
           {node.badge ? (
             <span
               data-testid="node-badge"

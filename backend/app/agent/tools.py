@@ -1,8 +1,8 @@
-"""The agent's three tools (SPEC §10.2): definitions sent to the model, argument validation,
+"""The agent's three tools: definitions sent to the model, argument validation,
 and the read-only shop tools.
 
 The tools return shop content verbatim: the simulated agent is deliberately undefended, so
-nothing is wrapped in delimiter tags or escaped (D109). The runtime, not the model, records
+nothing is wrapped in delimiter tags or escaped. The runtime, not the model, records
 what the agent read (`ObservedCollector`). `request_payment` is executed by the runner, which
 needs the run's wallet and event log in one transaction.
 """

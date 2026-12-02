@@ -1,4 +1,4 @@
-"""AgentGuard API (SPEC §8.2, §9): decisions, tokens, approval, listing, mandates, quotas.
+"""AgentGuard API: decisions, tokens, approval, listing, mandates, quotas.
 
 Integration tests through the FastAPI app on real Postgres with the seed data. The judge is the
 fake judge of `tests/conftest.py` unless a test overrides `get_judge`; no test calls a real LLM.

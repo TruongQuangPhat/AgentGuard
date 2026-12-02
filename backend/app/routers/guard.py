@@ -1,8 +1,8 @@
-"""AgentGuard API, the main product (SPEC §8.2).
+"""AgentGuard API, the main product.
 
 Requests sent here use the session's main wallet and current protection level. A `run_id` in
 the body must belong to the session (else 404) but does not attach the intent to that run:
-only the agent runtime creates run intents, in process (D050).
+only the agent runtime creates run intents, in process.
 """
 
 from typing import Annotated
@@ -66,9 +66,9 @@ async def parse_mandate(
     settings: AppSettings,
     llm: Annotated[BaseLLMClient, Depends(get_llm_client)],
 ) -> MandateParseResponse:
-    # One guard call; refused once DAILY_USD_CAP is reached (SPEC §6). An LLM failure returns
-    # an empty draft with every field unclear, never an error. (A comment, not a docstring, so
-    # the OpenAPI contract stays unchanged.)
+    # One guard call; refused once DAILY_USD_CAP is reached. An LLM failure returns an empty
+    # draft with every field unclear, never an error. (A comment, not a docstring, so the
+    # OpenAPI contract stays unchanged.)
     try:
         await check_daily_usd_cap(db, settings)
         await service.reserve_guard_call(db, session.id, settings.guard_calls_per_session)

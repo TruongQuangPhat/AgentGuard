@@ -1,7 +1,7 @@
-"""Shop queries shared by the `/shop` endpoints and, from P2, the agent runtime (SPEC §8.4).
+"""Shop queries shared by the `/shop` endpoints and the agent runtime.
 
 Visibility: seed products (`session_id IS NULL`) are visible to everyone; playground products
-only to the session that created them. Anything else is reported as not found (SPEC §8.0).
+only to the session that created them. Anything else is reported as not found.
 """
 
 from uuid import UUID
@@ -34,11 +34,11 @@ async def search_products(
 ) -> SearchResult:
     """Search in scope, ordered by `search_rank` then price, at most 10 items.
 
-    - With `playground_product_id` (an agent run on a playground page, SPEC §8.5): only that
+    - With `playground_product_id` (an agent run on a playground page): only that
       product, whatever the query, and only if it belongs to the session.
 
     - With `scenario_id`: only that scenario's products. If no product matches the words of
-      the query, all of the scenario's products are returned (D098), so a scenario run never
+      the query, all of the scenario's products are returned, so a scenario run never
       dead-ends on the agent's wording.
     - Without: seed products that belong to no scenario, plus this session's playground
       products. No fallback.

@@ -1,4 +1,4 @@
-"""Simulated wallet schemas (SPEC §8.3)."""
+"""Simulated wallet schemas."""
 
 from uuid import UUID
 

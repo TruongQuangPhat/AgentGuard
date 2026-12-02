@@ -1,4 +1,4 @@
-"""Simulated shop schemas (SPEC §8.4)."""
+"""Simulated shop schemas."""
 
 from uuid import UUID
 

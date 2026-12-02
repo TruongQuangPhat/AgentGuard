@@ -1,4 +1,4 @@
-"""Creating and reading agent runs (SPEC §8.5, §11).
+"""Creating and reading agent runs.
 
 `create_run` does everything in one transaction, in this order, so that a refused run costs
 nothing: playground product must belong to the session → `DAILY_USD_CAP` → `GLOBAL_DAILY_RUN_CAP` → the session's run quota → the run row
@@ -50,7 +50,7 @@ async def create_run(
 
         run_id = uuid.uuid4()
         if body.scenario_id is not None:
-            # SPEC §11: a fresh Lab wallet, the fixed scenario mandate and `balanced`,
+            # A fresh Lab wallet, the fixed scenario mandate and `balanced`,
             # whatever the session's own settings are.
             mandate = await get_active_mandate(db, session, MandateKind.SCENARIO)
             wallet = Wallet(

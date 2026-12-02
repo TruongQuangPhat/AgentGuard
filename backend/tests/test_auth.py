@@ -1,4 +1,4 @@
-"""Bearer authentication matches the table in SPEC §8.0 for every route."""
+"""Bearer authentication is required or not, as expected, for every route."""
 
 import uuid
 
@@ -30,7 +30,7 @@ def concrete_path(path: str) -> str:
 
 
 def test_every_non_public_route_is_protected(app: FastAPI) -> None:
-    # 20 operations of SPEC §8 minus POST /session, plus nothing else.
+    # 20 operations of the v1 contract minus POST /session, plus nothing else.
     assert len(protected_routes(app)) == 19
 
 

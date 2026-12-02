@@ -1,4 +1,4 @@
-"""The held-out eval set is locked and must never change (SPEC §12, D094, D106)."""
+"""The held-out eval set is locked and must never change."""
 
 from app.evals.check import check_set
 from app.evals.lock import HELDOUT_DIR, LOCK_PATH, compute_lock

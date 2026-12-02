@@ -1,4 +1,4 @@
-"""Keyword matching for the simulated shop search (SPEC §8.4, D098).
+"""Keyword matching for the simulated shop search.
 
 Matching ignores case and Vietnamese diacritics ("noi chien" finds "Nồi chiên") and drops
 filler words of shopping requests ("mua giúp tôi một ..."). A product matches when every

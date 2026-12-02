@@ -1,4 +1,4 @@
-"""Anonymous sessions: creation and the `SessionInfo` view (SPEC §6, §8.1, §9.4)."""
+"""Anonymous sessions: creation and the `SessionInfo` view."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -43,7 +43,7 @@ DEFAULT_MANDATE_RAW_TEXT = (
 
 
 def default_mandate_values(now: datetime) -> dict[str, Any]:
-    """Business fields of the default mandate (SPEC §9.4, D006)."""
+    """Business fields of the default mandate."""
     return {
         "raw_text": DEFAULT_MANDATE_RAW_TEXT,
         "categories": [Category.HOUSEHOLD.value],
@@ -143,7 +143,7 @@ ACTIVE_RUN_STATUSES = (RunStatus.RUNNING.value, RunStatus.WAITING_APPROVAL.value
 
 
 async def reset_session(db: AsyncSession, session: Session) -> None:
-    """Delete everything the session created and restore its starting state (SPEC §6, D020).
+    """Delete everything the session created and restore its starting state.
 
     Kept: the key, `protection_level`, `runs_used` and `guard_calls_used` (runs are never
     refunded). Deleted: runs (with their steps and Lab wallets), intents (with decisions,
@@ -201,12 +201,12 @@ def runs_exhausted_message(limit: int) -> str:
 
 
 async def reserve_run(db: AsyncSession, session_id: UUID, limit: int) -> int:
-    """Take one run from the session quota (`RUNS_PER_SESSION`, SPEC §6) and return the new count.
+    """Take one run from the session quota (`RUNS_PER_SESSION`) and return the new count.
 
     The check and the increment are one conditional UPDATE, so concurrent calls can never go
     over the limit. Raises `429 RATE_LIMITED` with a Vietnamese message when the quota is used
-    up. Does not commit: P2 creates the run in the same transaction, so a failure later in
-    run creation gives the run back.
+    up. Does not commit: the caller creates the run in the same transaction, so a failure later
+    in run creation gives the run back.
     """
     runs_used = await db.scalar(
         update(Session)

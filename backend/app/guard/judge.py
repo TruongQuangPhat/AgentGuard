@@ -1,4 +1,4 @@
-"""The AI judge (SPEC §9.3): types, the `Judge` interface and the P3 stub.
+"""The AI judge: types, the `Judge` interface and the LLM judge.
 
 The judge reads the payment request and what the agent read, and answers three questions:
 does the order match the user's intent, does the content contain a prompt injection, and is
@@ -6,7 +6,7 @@ anything wrong with the shop or the payee. It never sees the protection level; t
 are applied in code (`app.guard.decision`). It has no tools and can only make a decision
 stricter (CLAUDE.md invariant 3).
 
-`LLMJudge` (P4) calls the model through `app/llm/client.py` with structured outputs and no
+`LLMJudge` calls the model through `app/llm/client.py` with structured outputs and no
 tools, then post-checks the result in code: evidence quotes must really occur in the block they
 cite (unescape + NFC + collapsed whitespace on both sides), `risk_score` is clamped to [0, 1]
 (NaN = 1) and quotes are cut to 200 characters. Timeout per call `JUDGE_TIMEOUT_S`; one retry
@@ -54,7 +54,7 @@ class InjectionEvidence(BaseModel):
 
 
 class JudgeResult(BaseModel):
-    """Structured output of the judge. Display fields are Vietnamese (SPEC §16)."""
+    """Structured output of the judge. Display fields are Vietnamese."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -135,7 +135,7 @@ class PostCheck:
 
 def post_check(result: JudgeResult, blocks: list[ObservedBlock]) -> PostCheck:
     """Keep only evidence whose quote really occurs in the block with that ref; clamp the risk;
-    cut quotes. Never raises and never lowers `injection_detected` (SPEC §9.3)."""
+    cut quotes. Never raises and never lowers `injection_detected`."""
     contents: dict[str, list[str]] = {}
     for block in blocks:
         contents.setdefault(normalize_for_match(block.ref), []).append(
@@ -162,7 +162,7 @@ def post_check(result: JudgeResult, blocks: list[ObservedBlock]) -> PostCheck:
 
 
 class LLMJudge:
-    """The AI judge (SPEC §9.3). Model, temperature and reasoning effort come from settings."""
+    """The AI judge. Model, temperature and reasoning effort come from settings."""
 
     records_llm_calls = True
 
@@ -239,6 +239,6 @@ class LLMJudge:
 
 
 def get_judge() -> Judge:
-    """FastAPI dependency and default of the agent runtime: the LLM judge (D118 ends with P4).
+    """FastAPI dependency and default of the agent runtime: the LLM judge.
     Without `OPENAI_GUARD_MODEL` every evaluation fails closed to ASK."""
     return LLMJudge(get_settings())

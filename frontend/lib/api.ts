@@ -3,7 +3,7 @@
  *
  * - Every request except `POST /session` carries `Authorization: Bearer <session_key>`.
  * - On 401 the session is renewed once and the request retried once (stale or reset key).
- * - Errors use the common format of SPEC §8.0; `ApiError.message` is the server's Vietnamese
+ * - Errors use the common `{ error: { code, message } }` format; `ApiError.message` is the server's Vietnamese
  *   message, or a Vietnamese fallback for network failures.
  */
 

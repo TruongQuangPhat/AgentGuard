@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The protection-level button of the wallet block (D064, D065, D148): it always shows the current
+ * The protection-level button of the wallet block: it always shows the current
  * level and opens a popover to change it. The API key copy, Swagger link and session reset that
- * P6 put here are hidden from the interface (D167); the wallet block keeps its own reset button.
+ * used to be here are hidden from the interface; the wallet block keeps its own reset button.
  */
 
 import { ChevronDown, Loader2, ShieldCheck } from "lucide-react";

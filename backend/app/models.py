@@ -1,10 +1,10 @@
-"""SQLAlchemy models for every table in SPEC §7.
+"""SQLAlchemy models for every table.
 
 Conventions:
 - Money is integer VND stored as BIGINT.
 - Timestamps are TIMESTAMPTZ in UTC.
 - Enum-like TEXT columns carry CHECK constraints built from `app.enums`.
-- Session-owned rows cascade on delete so that a session reset (P1) stays simple.
+- Session-owned rows cascade on delete so that a session reset stays simple.
   `llm_calls` uses SET NULL instead, so cost records survive resets (DAILY_USD_CAP).
 """
 
@@ -401,7 +401,7 @@ class Transaction(Base):
         enum_check("mode", TransactionMode),
         CheckConstraint("amount > 0", name="amount_positive"),
         CheckConstraint("balance_after >= 0", name="balance_after_non_negative"),
-        # D034: unguarded runs create no intent; guarded transactions always have one.
+        # Unguarded runs create no intent; guarded transactions always have one.
         CheckConstraint(
             "(mode = 'guarded' AND intent_id IS NOT NULL)"
             " OR (mode = 'unguarded_simulation' AND intent_id IS NULL)",
@@ -459,7 +459,7 @@ class LLMCall(Base):
 
 
 class DailyRunCounter(Base):
-    """Agent runs started per day (Asia/Ho_Chi_Minh) for GLOBAL_DAILY_RUN_CAP (SPEC §6, D108).
+    """Agent runs started per day (Asia/Ho_Chi_Minh) for GLOBAL_DAILY_RUN_CAP.
 
     Kept apart from `agent_runs` because a session reset deletes runs but must not give the
     global quota back.

@@ -2,15 +2,15 @@
 #
 # The source of truth for the Railway service configuration is the Railway dashboard
 # (service AgentGuard, environment production). Railway Config as Code is deprecated and
-# stops working on 2026-12-01, before the submission deadline (D087). This file keeps the
+# stops working on 2026-12-01, before the submission deadline. This file keeps the
 # intended values in version control; its name is deliberately not `railway.toml` so that
 # Railway never picks it up automatically. If a dashboard value changes, update this file
-# and SPEC §15 in the same commit.
+# too.
 #
 # Dashboard: Settings > Source
 #   Root Directory        = /backend
 #   Branch                = main (auto-deploy on)
-#   Watch Paths           = (empty: every push to main redeploys the backend, D095)
+#   Watch Paths           = (empty: every push to main redeploys the backend)
 # Dashboard: Settings > Build
 #   Builder               = Dockerfile
 #   Dockerfile Path       = /backend/Dockerfile

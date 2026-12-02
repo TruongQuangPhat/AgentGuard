@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * The playground form (SPEC §8.6, §14): a visitor writes a product page, injected text
- * included, for the agent to read, with a live preview beside it (D167). Everything typed here is
- * untrusted and is only ever shown as React text. Limits follow D141: at most 2,000 characters per
+ * The playground form: a visitor writes a product page, injected text
+ * included, for the agent to read, with a live preview beside it. Everything typed here is
+ * untrusted and is only ever shown as React text. Limits: at most 2,000 characters per
  * text (the counter shows near the limit), and a warning when the texts together pass about 3,500.
  */
 
@@ -41,7 +41,7 @@ const MERCHANT_OPTIONS = [
   { value: "fake", label: "Shop tự tạo", name: "Cửa hàng tự tạo", verified: false },
 ] as const;
 
-// Counters show only near the limit (D167): the number itself means nothing to most visitors.
+// Counters show only near the limit: the number itself means nothing to most visitors.
 const COUNTER_FROM = Math.round(FIELD_MAX * 0.8);
 
 const TEXT_INPUTS: ReadonlyArray<{

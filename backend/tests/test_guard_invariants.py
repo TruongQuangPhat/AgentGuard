@@ -1,4 +1,4 @@
-"""Static checks for two P3 quality-gate items (CLAUDE.md invariant 1):
+"""Static checks for CLAUDE.md invariant 1:
 
 - no code path takes money from a wallet without a verified payment token, except the
   unguarded simulation of `guard_enabled=false` runs;
@@ -74,7 +74,7 @@ def test_execute_verifies_and_consumes_the_token_before_debiting() -> None:
     verify_line, debit_line = order
     source = ast.unparse(func)
     assert verify_line < debit_line
-    # Step 1 of SPEC §9.6 (mark the jti used) comes before the debit too.
+    # Marking the jti used comes before the debit too.
     assert source.index("used_at.is_(None)") < source.index("debit(")
 
 
@@ -115,5 +115,5 @@ def test_tokens_are_issued_only_on_allow_and_on_approval() -> None:
     assert issuers == {
         ("guard/service.py", ("_record",)),  # ALLOW response
         ("guard/service.py", ("resolve_approval",)),  # approval through the API
-        ("agent/runner.py", ("_execute_guarded",)),  # runtime, after `approved` (D021)
+        ("agent/runner.py", ("_execute_guarded",)),  # runtime, after `approved`
     }

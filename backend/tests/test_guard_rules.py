@@ -1,4 +1,4 @@
-"""Hard rules R1–R9 (SPEC §9.2): one violating case and the boundary case of each rule.
+"""Hard rules R1–R9: one violating case and the boundary case of each rule.
 
 Pure unit tests on `check_rules`; the database lookups that feed it are tested through the
 service. Money is integer VND everywhere.

@@ -1,4 +1,4 @@
-"""Anonymous session endpoints (SPEC §8.1)."""
+"""Anonymous session endpoints."""
 
 from typing import Annotated
 

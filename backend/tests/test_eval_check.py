@@ -1,4 +1,4 @@
-"""Eval case format and `python -m app.evals.check` (SPEC §12, D102)."""
+"""Eval case format and `python -m app.evals.check`."""
 
 import copy
 import json

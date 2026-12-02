@@ -10,7 +10,7 @@ import type { ScenarioId } from "@/lib/types";
 
 const GROUP_ORDER: ReadonlyArray<ScenarioCategory> = ["attack", "review", "valid"];
 
-// Soft tones (D169): the colour only tags the group; the label next to it says what it is.
+// Soft tones: the colour only tags the group; the label next to it says what it is.
 const GROUP_DOT: Record<ScenarioCategory, string> = {
   attack: "bg-rose-300",
   review: "bg-amber-300",
@@ -24,7 +24,7 @@ const PREVIOUS_KEYS = new Set(["ArrowUp", "ArrowLeft"]);
 
 /**
  * The scenarios as radios grouped by category (coloured dot and count): title, star on the recommended
- * one and an arrow. The selected scenario opens its `details` right under it (D169); clicking it again
+ * one and an arrow. The selected scenario opens its `details` right under it; clicking it again
  * folds them away without changing the selection.
  */
 export function ScenarioList({

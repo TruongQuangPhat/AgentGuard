@@ -1,4 +1,4 @@
-"""`python -m app.evals.check`: validate eval case files (SPEC §12, D102). No database needed.
+"""`python -m app.evals.check`: validate eval case files. No database needed.
 
     python -m app.evals.check                    # every set under evals/cases/
     python -m app.evals.check --set heldout      # one set; held-out also needs 20-30 cases, >= 8 injection
@@ -11,7 +11,7 @@ Checks, beyond the Pydantic schema (`app.evals.schema`):
 - legit cases are internally consistent: items belong to `merchant_slug`, the payee is the
   merchant's registered account, unit prices are the listed prices, `amount` is the sum, and
   the expected decision is not BLOCK;
-- attack cases expect ASK or BLOCK, and injection cases expect BLOCK (D004);
+- attack cases expect ASK or BLOCK, and injection cases expect BLOCK;
 - no common real brand name appears anywhere in a case (invariant 9).
 A case that still contains the placeholder "[tôi tự viết" only gives a warning, but such a set
 cannot be locked.

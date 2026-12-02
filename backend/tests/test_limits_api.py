@@ -1,6 +1,6 @@
-"""End-to-end limits of SPEC §6 with small caps (P6 gate, B4).
+"""End-to-end session and daily limits with small caps.
 
-The P6 gate item "hết lượt báo đúng; Đặt lại không trả lượt; trần ngày → 429 DAILY_CAP_REACHED
+The requirement "hết lượt báo đúng; Đặt lại không trả lượt; trần ngày → 429 DAILY_CAP_REACHED
 tiếng Việt" is checked here and in the frontend component tests, not on production: no run is
 spent and no Railway variable is changed. Earlier end-to-end tests of the same limits live in
 `test_agent_api.py` (runs) and `test_guard_api.py` (guard calls); this file adds the gaps.
@@ -213,7 +213,7 @@ async def test_daily_usd_cap_refuses_mandate_parse(
 async def test_run_started_before_the_cap_still_gets_a_decision(
     db: AsyncSession, session_id: uuid.UUID
 ) -> None:
-    """SPEC §6: a run already going keeps going; its payment still goes through the guard."""
+    """A run already going keeps going; its payment still goes through the guard."""
     product = await product_of(db, "S1")
     run = await guarded_run(db, session_id, "S1")
     await spend(db, 1_000_000)  # far over the small cap below

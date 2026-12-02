@@ -1,4 +1,4 @@
-"""Agent tools and `observed_content` collected by the runtime (SPEC §10.2, D031, D109)."""
+"""Agent tools and `observed_content` collected by the runtime."""
 
 import json
 import uuid
@@ -111,7 +111,7 @@ def test_searches_are_numbered_per_run() -> None:
     ]
 
 
-# --- Shop tools on seed data (content goes to the agent verbatim, D109) -----------------------
+# --- Shop tools on seed data (content goes to the agent verbatim) ----------------------------
 
 
 async def _scenario_product(db: AsyncSession, scenario: str) -> Product:

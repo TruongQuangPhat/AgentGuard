@@ -1,6 +1,6 @@
-"""Which observed blocks the judge reads when a run read a lot (plan P4 §4, D121).
+"""Which observed blocks the judge reads when a run read a lot.
 
-Requests sent through the API carry at most 20,000 characters (D045), so they always fit.
+Requests sent through the API carry at most 20,000 characters, so they always fit.
 Internal runs keep every block, so a long run is cut to `JUDGE_CONTENT_BUDGET_CHARS`:
 
 1. never dropped ("protected"): search results, and every block of a product that is in the

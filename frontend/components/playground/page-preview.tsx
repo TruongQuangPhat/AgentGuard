@@ -20,7 +20,7 @@ function Placeholder({ children }: { children: string }) {
 }
 
 /**
- * A product page as the visitor sees it and as the agent reads it (D167). Everything in it is text
+ * A product page as the visitor sees it and as the agent reads it. Everything in it is text
  * someone typed: rendered as plain React text only.
  */
 export function PagePreview({ content, testId }: { content: PreviewContent; testId?: string }) {

@@ -1,6 +1,6 @@
-"""The LLM judge (SPEC §9.3, plan P4 §4), with a mocked LLM client: delimiting and escaping of
-untrusted data, the prompt, quote post-check, clamping, retries, fail closed, and the content
-budget for long runs through `evaluate_intent`. No test calls a real LLM."""
+"""The LLM judge, with a mocked LLM client: delimiting and escaping of untrusted data, the
+prompt, quote post-check, clamping, retries, fail closed, and the content budget for long runs
+through `evaluate_intent`. No test calls a real LLM."""
 
 import re
 import unicodedata

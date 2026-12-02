@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: "Thử phá · AgentGuard",
 };
 
-/** Thử phá (SPEC §8.6, §14): write a product page with your own injection, then let the agent read it. */
+/** Thử phá: write a product page with your own injection, then let the agent read it. */
 export default function PlaygroundPage({ searchParams }: PageProps<"/playground">) {
   return (
     <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-8 sm:px-8 sm:py-10">

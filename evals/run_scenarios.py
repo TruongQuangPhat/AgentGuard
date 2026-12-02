@@ -1,4 +1,4 @@
-"""L4: run S1–S6 through the agent on a deployed AgentGuard, with and without the guard (SPEC §11, §12).
+"""L4: run S1–S6 through the agent on a deployed AgentGuard, with and without the guard.
 
     uv run --project backend python evals/run_scenarios.py --dry-run
     uv run --project backend python evals/run_scenarios.py --runs 5

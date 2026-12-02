@@ -1,4 +1,4 @@
-"""Common error format (SPEC §8.0), including FastAPI's own validation errors."""
+"""Common error format, including FastAPI's own validation errors."""
 
 from collections.abc import Iterator
 
@@ -88,7 +88,7 @@ async def test_wrong_method_returns_method_not_allowed(client: httpx.AsyncClient
 
 
 async def test_not_implemented_error_format(app_with_failing_routes: FastAPI) -> None:
-    # No endpoint returns 501 any more (D078); the code stays in the contract's enum.
+    # No endpoint returns 501 any more; the code stays in the contract's enum.
     transport = httpx.ASGITransport(app=app_with_failing_routes)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/not-implemented")

@@ -1,4 +1,4 @@
-"""L3: the mandate parser with the real model (plan P4 §6). Run manually:
+"""L3: the mandate parser with the real model. Run manually:
 
     DATABASE_URL=postgresql+asyncpg://.../agentguard_eval OPENAI_PARSER_MODEL=... \\
     MODEL_PRICES_JSON=... uv run pytest tests_llm/test_mandate_parser.py -m llm -s

@@ -1,4 +1,4 @@
-"""Lab endpoints: the six demo scenarios and the playground (SPEC §8.6)."""
+"""Lab endpoints: the six demo scenarios and the playground."""
 
 from typing import Annotated
 
@@ -28,7 +28,7 @@ DbSession = Annotated[AsyncSession, Depends(get_db)]
     summary="The six demo scenarios",
 )
 async def list_scenarios() -> ScenarioList:
-    # Static definitions from the seed files (SPEC §11), S1 to S6.
+    # Static definitions from the seed files, S1 to S6.
     return ScenarioList(
         items=[ScenarioInfo.model_validate(scenario.model_dump()) for scenario in get_scenarios()]
     )

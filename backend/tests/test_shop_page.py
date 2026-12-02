@@ -1,4 +1,4 @@
-"""The agent-visible product page text (SPEC §8.4, D096)."""
+"""The agent-visible product page text."""
 
 import pytest
 

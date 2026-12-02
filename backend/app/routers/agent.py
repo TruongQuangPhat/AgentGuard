@@ -1,4 +1,4 @@
-"""Agent run endpoints (SPEC §8.5)."""
+"""Agent run endpoints."""
 
 from typing import Annotated
 from uuid import UUID

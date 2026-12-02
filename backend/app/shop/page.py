@@ -1,8 +1,8 @@
-"""The product page text the agent reads (`page_text`, SPEC §8.4, D096).
+"""The product page text the agent reads (`page_text`).
 
 The page is built as a head (everything that is not a review) followed by one segment per
-review, so that P2 can split what the agent received into `observed_content` blocks
-(`product:<id>` and `product:<id>#review-<n>`, D031) whose concatenation is exactly the text:
+review, so that the runtime can split what the agent received into `observed_content` blocks
+(`product:<id>` and `product:<id>#review-<n>`) whose concatenation is exactly the text:
 
     Sản phẩm: {name}
     Giá: {price} ₫

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Payment-intent history (SPEC §14): the items waiting for the user's approval and the full list.
+ * Payment-intent history: the items waiting for the user's approval and the full list.
  * The payment token that an approval of an API intent returns lives only in this component's
  * state, so a reload drops it; it is never written to storage, the URL or the console.
  */

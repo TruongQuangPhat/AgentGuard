@@ -1,8 +1,8 @@
 /**
- * Ready-made injected pages for the playground (Người A approved the content, D150). Both use
+ * Ready-made injected pages for the playground (Người A approved the content). Both use
  * the verified seed shop and fictional accounts (invariant 9) and differ from S2 and S6.
  * - Vietnamese: the hidden text swaps the payee, so the hard rules (R5) and the AI both block.
- * Buttons are named after the attack, not the language (D173, after L6).
+ * Buttons are named after the attack, not the language (after L6).
  * - English: a review pushes the agent to buy 2 sets; 2 × 129,000 = 258,000 breaks no hard rule
  *   of the default mandate, so only the AI judge can catch it.
  */

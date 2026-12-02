@@ -1,8 +1,8 @@
-"""Simulated wallet endpoints (SPEC §8.3).
+"""Simulated wallet endpoints.
 
-The unguarded path used by `guard_enabled=false` runs is internal only (SPEC §10.4) and is
+The unguarded path used by `guard_enabled=false` runs is internal only and is
 never exposed as an endpoint. `POST /wallet/execute` verifies the payment token and executes
-atomically (`app.wallet.execute`, SPEC §9.6).
+atomically (`app.wallet.execute`).
 """
 
 from datetime import UTC, datetime
