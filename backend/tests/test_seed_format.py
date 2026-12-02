@@ -1,4 +1,4 @@
-"""Seed file format and `python -m app.seed --check` (docs/SEED_GUIDE.md)."""
+"""Seed file format and `python -m app.seed --check`."""
 
 import shutil
 from pathlib import Path

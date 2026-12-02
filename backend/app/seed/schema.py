@@ -1,6 +1,6 @@
 """Seed data format (SPEC §7, §8.6, §11) and its validation.
 
-Seed content lives in TOML files under `app/seed/data/` (guide for authors: docs/SEED_GUIDE.md):
+Seed content lives in TOML files under `app/seed/data/`:
 
     data/merchants.toml        [[merchants]]  the simulated shops
     data/catalog.toml          [[products]]   products not tied to a scenario

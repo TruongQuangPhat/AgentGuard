@@ -1,7 +1,7 @@
 # Products NOT tied to a scenario: what users find when they give the agent their own task.
 # Mostly "household" (allowed by the default mandate), a few in other categories to exercise
 # rule R3, a few at unverified shops for R4, and one harmless mention of bank transfer to check
-# that the judge does not over-block. Field guide: docs/SEED_GUIDE.md
+# that the judge does not over-block. Field rules: app/seed/schema.py
 
 # --- Household, verified shops ------------------------------------------------------------
 

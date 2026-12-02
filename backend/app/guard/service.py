@@ -11,7 +11,7 @@ while the judge works (an LLM call from P4 on):
    rules; the judge (skipped when a rule is broken and `JUDGE_ON_HARD_BLOCK=false`; any
    exception fails closed).
 3. the wallet row is locked, the balance and weekly spending are read again and the rules run
-   again (decision 5 of `docs/plans/P3.md`), so two concurrent requests cannot both pass R2 or
+   again, so two concurrent requests cannot both pass R2 or
    R9. This can only add violations. Then the intent, its decision and, for `ALLOW`, a token
    are written and committed together.
 

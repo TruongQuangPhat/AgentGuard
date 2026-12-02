@@ -324,7 +324,7 @@ describe("RunView", () => {
     const { api } = fakeApi(detail([started]));
     const { container } = await renderRun(api);
     expect(container.querySelector('[data-testid="run-progress"]')?.textContent).toBe(
-      "Bắt đầu (không có AgentGuard) · thường mất 20–60 giây.",
+      "Bắt đầu (không có AgentGuard)",
     );
   });
 

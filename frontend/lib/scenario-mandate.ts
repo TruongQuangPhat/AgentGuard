@@ -1,7 +1,7 @@
 /**
  * The fixed mandate of every scenario run (SPEC §9.4, §11, D024). The API never returns it (only
- * the user mandate), so the Lab page states it from these values; a test checks them against
- * SPEC §9.4.
+ * the user mandate), so the Lab page states it from these values. They must match
+ * `default_mandate_values` in `backend/app/session/service.py`.
  */
 
 import { formatVnd } from "@/lib/format";

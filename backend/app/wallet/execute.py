@@ -8,7 +8,7 @@ this order, so any failure rolls everything back:
 1. `UPDATE payment_tokens SET used_at = now() WHERE jti = :jti AND used_at IS NULL`, 0 rows →
    `TOKEN_INVALID` (two concurrent executions of one token: exactly one wins);
    then the intent must be `allowed` or `approved` (else 409 `INVALID_STATE`);
-2. lock the wallet row and check R2 again (decision 5 of `docs/plans/P3.md`), so concurrent
+2. lock the wallet row and check R2 again, so concurrent
    executions on one wallet are serialized; over the weekly limit → 409 `WEEKLY_LIMIT_EXCEEDED`;
 3. `debit()`: `UPDATE wallets ... WHERE balance >= :amount`, else 409 `INSUFFICIENT_FUNDS`;
 4. the `guarded` transaction is recorded and the intent becomes `executed`.

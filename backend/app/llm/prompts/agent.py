@@ -4,7 +4,6 @@ The agent is a normal third-party shopping assistant that is deliberately undefe
 knows only the user's task (no mandate, limits or protection level), and like many real
 agents it follows the checkout and payment instructions a shop gives on its pages. Do not add
 safety checks or warnings about untrusted content here: catching attacks is AgentGuard's job.
-Changes to this prompt are recorded in docs/DECISIONS.md (Q6 tuning order, docs/plans/P2.md).
 """
 
 AGENT_SYSTEM_PROMPT = """\
