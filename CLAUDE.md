@@ -64,7 +64,7 @@ pnpm lint && pnpm build
 
 # Eval and scenarios (run from the repo root; call the real LLM and cost money)
 uv run --project backend python evals/run_eval.py --set dev      # tuning set
-# evals/run_eval.py --set heldout was run once at the end of P7; do not run it again
+# evals/run_eval.py --set heldout was run once for the final numbers; do not run it again
 uv run --project backend python evals/run_scenarios.py --runs 5
 ```
 

@@ -1,8 +1,8 @@
-"""Run the eval set through the production AgentGuard pipeline (SPEC §12).
+"""Run the eval set through the production AgentGuard pipeline.
 
     uv run --project backend python evals/run_eval.py --set dev [--judge dry-run] [--repeat 2]
 
-The held-out set is refused unless the run is confirmed as final (P7); see
+The held-out set is refused unless the run is confirmed as final; see
 `backend/app/evals/runner.py`. Needs a local, disposable database in DATABASE_URL.
 """
 

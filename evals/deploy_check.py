@@ -1,4 +1,4 @@
-"""Checks against a deployed AgentGuard (P4 step 7, reused in P7). Run from the repo root:
+"""Checks against a deployed AgentGuard. Run from the repo root:
 
     uv run --project backend python evals/deploy_check.py --checks 20 --runs 1
     uv run --project backend python evals/deploy_check.py --checks 0 --runs 5 --scenarios S2,S6
@@ -9,7 +9,7 @@
    includes the network round trip from where the script runs).
 2. Scenarios through the agent with the guard on (Lab wallet, mandate of the scenario): status,
    decision, rules, risk and the injection evidence (ref + quote). An ASK is answered "reject".
-   A run where the agent requested no payment is reported as such (Q5 rule, D130).
+   A run where the agent requested no payment is reported as such (counts as a pass for Q5).
 
 Each part uses a fresh anonymous session (POST /session); its key lives only in memory and is
 never printed or written. No secret is needed. Every check costs real LLM calls (about 0.004
